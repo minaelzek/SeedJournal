@@ -32,10 +32,13 @@ npx wrangler d1 migrations apply seedjournal --remote
 npx wrangler secret put ACCOUNT_WRAP_KEY
 npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put APPLE_CLIENT_ID
+npx wrangler secret put SEED_JOURNAL_PREVIEW_KEY
 npx wrangler deploy --config dist/server/wrangler.json
 ```
 
 Open [http://127.0.0.1:3000/welcome](http://127.0.0.1:3000/welcome). Outside production, “Continue in this garden” opens a local session. Google and Apple appear only when `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID` are set in the Worker environment. Put those in `.dev.vars` locally. That file is gitignored.
+
+Until Google and Apple are configured, production can open a shared test garden when `SEED_JOURNAL_PREVIEW_KEY` is set to at least 24 characters. The welcome page then asks for that key. Do not commit the key. Remove the secret when public sign-in is ready.
 
 Production also needs `ACCOUNT_WRAP_KEY`: a 32-byte key, base64-encoded, stored as a Worker secret. It wraps each account data key. Do not commit it. Entries are encrypted at rest; a signed-in session can open them. This is not a zero-knowledge vault.
 

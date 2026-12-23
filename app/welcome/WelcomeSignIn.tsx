@@ -6,6 +6,7 @@ interface AuthProviders {
   google: { enabled: boolean; clientId?: string };
   apple: { enabled: boolean; clientId?: string };
   localGarden: boolean;
+  previewGarden: boolean;
 }
 
 declare global {
@@ -51,6 +52,7 @@ export function WelcomeSignIn() {
   const [providers, setProviders] = useState<AuthProviders>();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [previewKey, setPreviewKey] = useState("");
   const googleButton = useRef<HTMLDivElement>(null);
 
   const completeSocial = useCallback(
@@ -93,6 +95,7 @@ export function WelcomeSignIn() {
           google: { enabled: false },
           apple: { enabled: false },
           localGarden: process.env.NODE_ENV !== "production",
+          previewGarden: false,
         });
       });
   }, []);
@@ -132,6 +135,28 @@ export function WelcomeSignIn() {
       script.remove();
     };
   }, [completeSocial, providers]);
+
+  const continuePreview = async () => {
+    setPending(true);
+    setError(undefined);
+    try {
+      const token = await ensureCsrf();
+      const response = await fetch("/api/auth/preview-session", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "content-type": "application/json",
+          "x-seedjournal-csrf": token,
+        },
+        body: JSON.stringify({ previewKey }),
+      });
+      if (!response.ok) throw new Error("preview");
+      window.location.assign("/?arrive=1");
+    } catch {
+      setError("That test garden key was not accepted.");
+      setPending(false);
+    }
+  };
 
   const continueLocal = async () => {
     setPending(true);
@@ -208,13 +233,44 @@ export function WelcomeSignIn() {
           Continue in this garden
         </button>
       ) : null}
+      {providers?.previewGarden ? (
+        <form
+          className="sj-welcome__preview"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void continuePreview();
+          }}
+        >
+          <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
+            Test garden key
+          </label>
+          <input
+            id="sj-preview-key"
+            className="sj-welcome__preview-input"
+            type="password"
+            name="previewKey"
+            autoComplete="off"
+            value={previewKey}
+            onChange={(event) => setPreviewKey(event.target.value)}
+            disabled={pending}
+          />
+          <button
+            type="submit"
+            className="sj-welcome__cta"
+            disabled={pending || previewKey.trim().length === 0}
+          >
+            Open a test garden
+          </button>
+        </form>
+      ) : null}
       {!providers ? (
         <p className="sj-welcome__footnote">Opening the gate…</p>
       ) : null}
       {providers &&
       !providers.google.enabled &&
       !providers.apple.enabled &&
-      !providers.localGarden ? (
+      !providers.localGarden &&
+      !providers.previewGarden ? (
         <p className="sj-welcome__footnote">
           This garden opens with Google or Apple. Sign-in is not ready on
           this host yet.
