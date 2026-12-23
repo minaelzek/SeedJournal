@@ -57,6 +57,7 @@ import {
   putEncryptedDraft,
   removeEncryptedDraft,
   removeEncryptedOperation,
+  removeEncryptedOperationsForEntry,
   type EncryptedOutboxOperation,
 } from "@/lib/storage";
 import "./app.css";
@@ -510,10 +511,13 @@ export function SeedJournalApp({
 
   useEffect(() => {
     if (!bootstrap || !vaultKey) return;
-    void loadJournal(vaultKey).catch((caught: unknown) => {
-      if (isAuthenticationFailure(caught)) return;
-      setError("Your memories could not be restored. Please try again.");
-    });
+    const timer = window.setTimeout(() => {
+      void loadJournal(vaultKey).catch((caught: unknown) => {
+        if (isAuthenticationFailure(caught)) return;
+        setError("Your memories could not be restored. Please try again.");
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [bootstrap, loadJournal, vaultKey]);
 
   const saveDraftNow = useCallback(
@@ -1165,6 +1169,33 @@ export function SeedJournalApp({
     [applyLocalDeletion, bootstrap, mutate, runEntryMutation],
   );
 
+  const abandonUnfinishedDraft = useCallback(
+    async (entryId: string) => {
+      suppressDraftResumeRef.current = true;
+      setResumedEntryId(null);
+      const accountId = bootstrapRef.current?.account.id;
+      if (accountId) {
+        try {
+          await removeEncryptedDraft(accountId, entryId);
+          await removeEncryptedOperationsForEntry(accountId, entryId);
+        } catch {
+          // Local cleanup should not block starting a fresh page.
+        }
+      }
+      if (envelopeRef.current.has(entryId)) {
+        try {
+          await deleteEntry(entryId);
+          return;
+        } catch {
+          applyLocalDeletion(entryId);
+          return;
+        }
+      }
+      applyLocalDeletion(entryId);
+    },
+    [applyLocalDeletion, deleteEntry],
+  );
+
   const deleteAccount = useCallback(async () => {
     const session = bootstrapRef.current;
     if (!session) return;
@@ -1277,12 +1308,18 @@ export function SeedJournalApp({
 
   const memories = useMemo<GardenMemoryRecord[]>(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]));
-    let journalOrdinal = 0;
-    return displayedGrowthEvents.flatMap((event) => {
+    return displayedGrowthEvents.flatMap((event, index, events) => {
       if (!event.entryId || !event.kind.startsWith("memory_")) return [];
       const entry = byId.get(event.entryId);
       if (!entry) return [];
-      journalOrdinal += 1;
+      const journalOrdinal = events
+        .slice(0, index + 1)
+        .filter(
+          (candidate) =>
+            Boolean(candidate.entryId) &&
+            candidate.kind.startsWith("memory_") &&
+            byId.has(candidate.entryId ?? ""),
+        ).length;
       const form = event.kind.replace("memory_", "").replaceAll("_", "-") as
         | "leaf"
         | "bud"
@@ -1307,9 +1344,14 @@ export function SeedJournalApp({
   }, [displayedGrowthEvents, entries]);
 
   const pendingGrowthReveal = growthRevealQueue[0] ?? null;
-  useEffect(() => {
+  const pendingRevealKey = pendingGrowthReveal
+    ? `${pendingGrowthReveal.entryId}:${pendingGrowthReveal.delta.nextSequence}`
+    : "";
+  const [ceremonyRevealKey, setCeremonyRevealKey] = useState(pendingRevealKey);
+  if (ceremonyRevealKey !== pendingRevealKey) {
+    setCeremonyRevealKey(pendingRevealKey);
     setCeremonyComplete(false);
-  }, [pendingGrowthReveal?.entryId, pendingGrowthReveal?.delta.nextSequence]);
+  }
 
   if (localCleanupFailure) {
     return (
@@ -1453,17 +1495,9 @@ export function SeedJournalApp({
           resumed={resumedEntryId === activeEntryId && Boolean(restoredEntry)}
           onFresh={() => {
             const leaving = activeEntryId;
-            suppressDraftResumeRef.current = true;
-            setResumedEntryId(null);
-            void removeEncryptedDraft(bootstrap.account.id, leaving);
-            envelopeRef.current.delete(leaving);
-            setEnvelopes(Array.from(envelopeRef.current.values()));
-            setEntries((current) =>
-              current.filter(
-                (entry) => entry.completedAt !== undefined || entry.id !== leaving,
-              ),
-            );
-            setActiveEntryId(crypto.randomUUID());
+            void abandonUnfinishedDraft(leaving).finally(() => {
+              setActiveEntryId(crypto.randomUUID());
+            });
           }}
           onExit={() => {
             window.clearTimeout(weatherTimerRef.current);
@@ -1518,6 +1552,11 @@ export function SeedJournalApp({
             navigate({ name: "home" });
           }}
           onRevisit={revisit}
+          onContinueDraft={(entryId) => {
+            setResumedEntryId(entryId);
+            setActiveEntryId(entryId);
+            navigate({ name: "new" });
+          }}
         />
       );
     }
@@ -1584,20 +1623,11 @@ export function SeedJournalApp({
         }}
         onStartFreshJournal={() => {
           const leaving = unfinishedReflection?.id;
-          suppressDraftResumeRef.current = true;
-          setResumedEntryId(null);
-          if (leaving) {
-            void removeEncryptedDraft(bootstrap.account.id, leaving);
-            envelopeRef.current.delete(leaving);
-            setEnvelopes(Array.from(envelopeRef.current.values()));
-            setEntries((current) =>
-              current.filter(
-                (entry) => entry.completedAt !== undefined || entry.id !== leaving,
-              ),
-            );
-          }
-          setActiveEntryId(crypto.randomUUID());
-          navigate({ name: "new" });
+          void (async () => {
+            if (leaving) await abandonUnfinishedDraft(leaving);
+            setActiveEntryId(crypto.randomUUID());
+            navigate({ name: "new" });
+          })();
         }}
         onOpenReturnBud={(entryId) =>
           resolveReturnBud(entryId, "opened")
@@ -1725,6 +1755,14 @@ function SettingsScreen({
       setGentleCareNote(module.readGentleCareNoteEnabled());
     });
   }, []);
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onBack();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onBack]);
 
   const download = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);

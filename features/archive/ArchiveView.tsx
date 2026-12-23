@@ -56,17 +56,21 @@ export function ArchiveView({
   const [category, setCategory] = useState<PromptCategory | "all">("all");
   const [tag, setTag] = useState("");
   const [onThisDay, setOnThisDay] = useState(false);
-  const tags = useMemo(() => collectArchiveTags(entries), [entries]);
+  const memories = useMemo(
+    () => entries.filter((entry) => Boolean(entry.completedAt)),
+    [entries],
+  );
+  const tags = useMemo(() => collectArchiveTags(memories), [memories]);
   const todayLocalDay = useMemo(() => todayLocalDayEnCa(), []);
   const results = useMemo(
     () =>
-      searchEntries(entries, {
+      searchEntries(memories, {
         query: deferredQuery,
         category,
         tag,
         onThisDayLocalDay: onThisDay ? todayLocalDay : undefined,
       }),
-    [category, deferredQuery, entries, onThisDay, tag, todayLocalDay],
+    [category, deferredQuery, memories, onThisDay, tag, todayLocalDay],
   );
   const searching = Boolean(
     query || category !== "all" || tag || onThisDay,
@@ -95,7 +99,7 @@ export function ArchiveView({
         </header>
 
         <div className="sj-archive__intro">
-          <p className="sj-archive__eyebrow">Held with the tree</p>
+          <p className="sj-archive__eyebrow">Held with the sakura</p>
           <h1>Journal</h1>
           <p className="sj-archive__lede">
             Every page remains private to your unlocked session. Each one is an
@@ -130,7 +134,7 @@ export function ArchiveView({
             ) : null}
           </div>
 
-          <div className="sj-archive__chips" role="group" aria-label="Filter by path">
+          <div className="sj-archive__chips" role="group" aria-label="Filter by topic">
             {CATEGORIES.map((item) => (
               <button
                 key={item.value}
@@ -271,7 +275,7 @@ function EmptyArchive({
       <p>
         {searching
           ? "Try a different word, path, tag, or clear On this day."
-          : "The record will grow quietly as you return to care for the tree."}
+          : "The record will grow quietly as you return to care for the sakura."}
       </p>
       <button
         type="button"

@@ -168,6 +168,23 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+.sj-skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  color: #f5f3ed;
+  background: #a75d58;
+  transform: translateY(-180%);
+  transition: transform 160ms ease;
+}
+
+.sj-skip-link:focus {
+  transform: translateY(0);
+}
+
 /**
  * Shared 100k control craft — press / hover / focus physics for product CTAs.
  * Feature sheets opt in via .sj-control or semantic button classes.

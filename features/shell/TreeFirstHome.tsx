@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowRightIcon,
   FlowerLotusIcon,
@@ -8,6 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import {
   careInvitation,
+  careRhythmDetail,
   gentleCareNoteCopy,
   nextNamedGrowth,
   readGentleCareNoteEnabled,
@@ -106,15 +107,16 @@ export function TreeFirstHome({
     limit: 3,
   });
 
-  const [gentleCareEnabled, setGentleCareEnabled] = useState(false);
+  const gentleCareEnabled = useSyncExternalStore(
+    () => () => undefined,
+    readGentleCareNoteEnabled,
+    () => false,
+  );
   const [arrivalPlaying, setArrivalPlaying] = useState(false);
-  useEffect(() => {
-    setGentleCareEnabled(readGentleCareNoteEnabled());
-  }, []);
   useLayoutEffect(() => {
     if (!isSeed || hasBegun) {
-      setArrivalPlaying(false);
-      return;
+      const idle = window.setTimeout(() => setArrivalPlaying(false), 0);
+      return () => window.clearTimeout(idle);
     }
     const reducedMotion =
       typeof window !== "undefined" &&
@@ -136,10 +138,10 @@ export function TreeFirstHome({
         reducedMotion,
       })
     ) {
-      setArrivalPlaying(false);
-      return;
+      const idle = window.setTimeout(() => setArrivalPlaying(false), 0);
+      return () => window.clearTimeout(idle);
     }
-    setArrivalPlaying(true);
+    const start = window.setTimeout(() => setArrivalPlaying(true), 0);
     const doneTimer = window.setTimeout(() => {
       setArrivalPlaying(false);
       try {
@@ -155,6 +157,7 @@ export function TreeFirstHome({
       }
     }, FIRST_OPEN_ARRIVAL_MS);
     return () => {
+      window.clearTimeout(start);
       window.clearTimeout(doneTimer);
     };
   }, [hasBegun, isSeed]);
@@ -231,6 +234,9 @@ export function TreeFirstHome({
               Garden petal taps set selectedEntryId in SeedJournalApp/AppFrame.
               MemoryNavigator opens the petal viewer for that entry (no body in 3D).
             */}
+            <p className="sr-only">
+              Use Explore memory petals to open a journal with the keyboard.
+            </p>
             <MemoryNavigator
               memories={memories}
               selectedEntryId={selectedEntryId}
@@ -296,6 +302,32 @@ export function TreeFirstHome({
               onOpen={onOpenReturnBud}
               onRelease={onReleaseReturnBud}
             />
+          ) : null}
+
+          {!arrivalPlaying && hasBegun && careRhythm && !hasReturnBud ? (
+            <section
+              className="sj-care-rhythm"
+              data-tended-today={careRhythm.tendedToday || undefined}
+              aria-label="This week in the garden"
+            >
+              <div className="sj-care-rhythm__days" aria-hidden="true">
+                {careRhythm.days.map((day) => (
+                  <span
+                    key={day.localDay}
+                    className="sj-care-rhythm__day"
+                    data-tended={day.tended || undefined}
+                    data-today={day.isToday || undefined}
+                    data-open={day.isToday && !day.tended ? true : undefined}
+                    title={day.fullLabel}
+                  >
+                    <i />
+                  </span>
+                ))}
+              </div>
+              <p className="sj-care-rhythm__detail">
+                {careRhythmDetail(careRhythm)}
+              </p>
+            </section>
           ) : null}
 
           {!arrivalPlaying &&

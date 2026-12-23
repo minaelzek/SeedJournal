@@ -23,6 +23,10 @@
   border-color: color-mix(in srgb, var(--color-destructive) 30%, var(--sj-color-border));
 }
 
+.sj-app-frame__content:has(.sj-home) .sj-sync-status {
+  bottom: max(8.5rem, calc(env(safe-area-inset-bottom) + 7.5rem));
+}
+
 .sj-app-frame__content:has(.sj-converse) .sj-sync-status {
   top: max(4.25rem, calc(env(safe-area-inset-top) + 3.25rem));
   bottom: auto;
@@ -31,7 +35,7 @@
 
 .sj-sync-status button {
   flex: 0 0 auto;
-  min-height: 2rem;
+  min-height: 2.75rem;
   padding: 0.35rem 0.7rem;
   border: 1px solid var(--sj-color-border);
   border-radius: 999px;
@@ -298,7 +302,8 @@
   width: min(100%, 42rem);
   min-height: 100svh;
   margin-inline: auto;
-  padding: 8rem max(1.25rem, env(safe-area-inset-right))
+  padding: calc(5.5rem + env(safe-area-inset-top))
+    max(1.25rem, env(safe-area-inset-right))
     max(4rem, env(safe-area-inset-bottom))
     max(1.25rem, env(safe-area-inset-left));
 }
@@ -481,6 +486,12 @@
   to {
     opacity: 1;
     transform: scale(1.04);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sj-status-orb--busy {
+    animation: none;
   }
 }
 

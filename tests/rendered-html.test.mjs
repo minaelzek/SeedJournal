@@ -12,7 +12,10 @@ test("ships Seed Journal product metadata and protected routes", async () => {
 
   assert.match(page, /ProtectedSeedJournal/);
   assert.match(layout, /Seed Journal/);
-  assert.match(layout, /Nurture what grows within\./);
+  assert.match(
+    layout,
+    /A private reflection ritual that nurtures a living sakura tree\./,
+  );
   assert.match(layout, /\/og\.png/);
   assert.doesNotMatch(page, /SkeletonPreview|codex-preview/);
   assert.doesNotMatch(layout, /Starter Project|codex-preview/);
@@ -34,8 +37,22 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
       "features/archive/ArchiveView.tsx",
       "lib/crypto/vault.ts",
       "public/og.png",
+      "app/icon.svg",
+      "app/robots.ts",
+      "lib/lab-surfaces.ts",
     ].map((path) => access(new URL(`../${path}`, import.meta.url))),
   );
+
+  const [livingLab, imgLab, robots] = await Promise.all([
+    readFile(new URL("../app/living-sakura/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/img2threejs/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/robots.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(livingLab, /labSurfacesEnabled/);
+  assert.match(livingLab, /notFound/);
+  assert.match(imgLab, /labSurfacesEnabled/);
+  assert.match(robots, /\/living-sakura/);
+  assert.match(robots, /\/img2threejs/);
 
   await assert.rejects(
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),

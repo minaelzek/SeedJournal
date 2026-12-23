@@ -1128,6 +1128,10 @@
   --sj-converse-limit: min(40dvh, 22rem);
 }
 
+.sj-converse[data-return-bud] {
+  --sj-converse-limit: min(56dvh, 30rem);
+}
+
 /* Keyboard only. A closed keyboard must stay at the phase cap so the crown remains visible. */
 .sj-converse[data-keyboard="open"] {
   --sj-converse-limit: var(--sj-converse-above, min(40dvh, 22rem));
@@ -1291,23 +1295,12 @@
   text-align: right;
 }
 
-.sj-converse__save-line,
-.sj-converse__save-line--out {
-  position: absolute;
-  inset: 0 0 auto 0;
+.sj-converse__save-line {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   text-align: right;
-}
-
-.sj-converse__save-line {
-  animation: sj-converse-save-in 320ms ease both;
-}
-
-.sj-converse__save-line--out {
-  animation: sj-converse-save-out 320ms ease both;
-  pointer-events: none;
 }
 
 .sj-converse__thread {
@@ -1531,6 +1524,10 @@
 .sj-converse__carry input:focus-visible,
 .sj-converse__carry-line:focus-visible {
   border-bottom-color: color-mix(in srgb, var(--sj-color-leaf) 70%, transparent);
+}
+
+.sj-converse__return-bud {
+  margin-top: 0.75rem;
 }
 
 .sj-converse__actions {

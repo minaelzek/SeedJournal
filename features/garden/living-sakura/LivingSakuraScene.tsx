@@ -108,6 +108,18 @@ function usePointerPrecision(): PointerPrecision {
   return precision;
 }
 
+function useCompactGarden(): boolean {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 48rem)");
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
+
 function ResponsiveCamera({
   journalCount,
   aboveCard = false,
@@ -296,7 +308,7 @@ function collectIdleOrgans(root: THREE.Object3D): IdleOrganFlutter[] {
  * order: trunk, leader, primary, secondary, tertiary
  */
 // Design bands: trunk 0.15–0.35 · primary ~0.3–0.8 · secondary 0.8–1.8 · twigs 1.5–3.5
-const WIND_AMPLITUDE_DEGREES = [0.42, 0.78, 1.22, 1.92, 3.35] as const;
+const WIND_AMPLITUDE_DEGREES = [0.32, 0.72, 1.18, 1.86, 3.2] as const;
 
 function LivingTree({
   journalCount,
@@ -757,6 +769,7 @@ export function LivingSakuraScene({
   const prefersReducedMotion = usePrefersReducedMotion();
   const reducedMotion = reducedMotionProp ?? prefersReducedMotion;
   const pointerPrecision = usePointerPrecision();
+  const compactGarden = useCompactGarden();
   // Ceremony stages never take pointer; garden may still orbit when interactive.
   const allowInteraction = interactive && !revealMode && !structureOnly;
   const onContextLostRef = useRef(onContextLost);
@@ -780,8 +793,8 @@ export function LivingSakuraScene({
       aria-hidden={revealMode || structureOnly ? true : undefined}
     >
       <Canvas
-        dpr={[1, 1.5]}
-        shadows
+        dpr={compactGarden ? [1, 1.25] : [1, 1.5]}
+        shadows={!compactGarden && !reducedMotion}
         gl={{
           antialias: true,
           alpha: true,

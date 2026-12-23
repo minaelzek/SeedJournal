@@ -1,6 +1,6 @@
 "use client";
 
-import { MicrophoneIcon, XIcon } from "@phosphor-icons/react";
+import { FlowerLotusIcon, MicrophoneIcon, XIcon } from "@phosphor-icons/react";
 import {
   useEffect,
   useRef,
@@ -41,29 +41,9 @@ const FIELD_LIMIT: Record<VoiceField, number> = {
 };
 
 function SaveStatus({ label }: { label: string }) {
-  const [shown, setShown] = useState(label);
-  const [leaving, setLeaving] = useState("");
-
-  useEffect(() => {
-    if (label === shown) return;
-    setLeaving(shown);
-    setShown(label);
-  }, [label, shown]);
-
-  useEffect(() => {
-    if (!leaving) return;
-    const timeout = window.setTimeout(() => setLeaving(""), 360);
-    return () => window.clearTimeout(timeout);
-  }, [leaving]);
-
   return (
     <p className="sj-converse__save" role="status" aria-live="polite">
-      {leaving ? (
-        <span className="sj-converse__save-line sj-converse__save-line--out" aria-hidden="true">
-          {leaving}
-        </span>
-      ) : null}
-      <span className="sj-converse__save-line">{shown}</span>
+      <span className="sj-converse__save-line">{label}</span>
     </p>
   );
 }
@@ -81,6 +61,7 @@ export interface ConversationCardProps {
   /** Focus has left the card, so a garden line can arrive without a button. */
   onSettle: (field: "body" | "follow-up", value: string) => void;
   onInsight: (seedInsight: string) => void;
+  onReturnBud?: (scheduled: boolean) => void;
   resumed?: boolean;
   onFresh?: () => void;
   onSkip: () => void;
@@ -101,6 +82,7 @@ export function ConversationCard({
   onBlur,
   onSettle,
   onInsight,
+  onReturnBud,
   resumed = false,
   onFresh,
   onSkip,
@@ -152,6 +134,8 @@ export function ConversationCard({
   const saidBody = question ? state.entry.body.trim() : "";
   const awaitingSeed = !question && !receiving;
   const quietReply = Boolean(question && !asks && !receiving && hasBody);
+  const returnBudWaiting = state.entry.returnBud?.state === "waiting";
+  const showReturnBud = Boolean(onReturnBud) && hasBody && !awaitingSeed;
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -382,6 +366,7 @@ export function ConversationCard({
         id="main-content"
         data-phase={phase}
         data-stage={state.stage}
+        data-return-bud={showReturnBud || undefined}
         data-alert={completionError ? "true" : undefined}
         aria-labelledby={showOpening ? "sj-converse-prompt" : undefined}
         aria-label={showOpening ? undefined : "Journal"}
@@ -592,6 +577,23 @@ export function ConversationCard({
             }}
           />
         ) : null}
+        {showReturnBud ? (
+          <button
+            type="button"
+            className="sj-return-bud-choice sj-converse__return-bud"
+            data-converse-control="return-bud"
+            aria-pressed={returnBudWaiting}
+            data-selected={returnBudWaiting || undefined}
+            onClick={() => onReturnBud?.(!returnBudWaiting)}
+          >
+            <FlowerLotusIcon aria-hidden size={20} weight="regular" />
+            <span>
+              <strong>Bring this back tomorrow</strong>
+              <small>A patient bud, only when you return.</small>
+            </span>
+            <i aria-hidden />
+          </button>
+        ) : null}
         </div>
 
         <div className="sj-converse__actions">
@@ -605,7 +607,7 @@ export function ConversationCard({
                 onSkip();
               }}
             >
-              Skip
+              Leave open
             </button>
           ) : null}
           <button
