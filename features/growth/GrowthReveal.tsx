@@ -240,7 +240,7 @@ export function growthCelebration(
 
   // Equal beauty: every completion is a permanent memory petal.
   const petalLead = hasMemory
-    ? "A bud opened on your sakura."
+    ? "A memory petal opened on your sakura."
     : "Your sakura received quiet care.";
 
   let title = petalLead;

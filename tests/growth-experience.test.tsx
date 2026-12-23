@@ -166,7 +166,7 @@ describe("seed-to-sakura growth experience", () => {
     );
     // Equal beauty: no structural grade claims from server twig/branch events.
     expect(celebration.detail).not.toMatch(/\b(score|grade|points?)\b/i);
-    expect(celebration.title).toContain("A bud opened");
+    expect(celebration.title).toContain("memory petal");
     expect(celebration.returnLabel).toBe("Return to your sakura");
 
     const markup = renderToStaticMarkup(
@@ -179,7 +179,7 @@ describe("seed-to-sakura growth experience", () => {
       />,
     );
 
-    expect(markup).toContain("A bud opened on your sakura.");
+    expect(markup).toContain("A memory petal opened on your sakura.");
     expect(markup).toContain("Return to your sakura");
     expect(markup).not.toContain("A new leaf unfurled");
   });
@@ -198,7 +198,7 @@ describe("seed-to-sakura growth experience", () => {
 
     const celebration = growthCelebration(delta(8), "sapling", "micro");
     // Equal beauty: memory petal leads; stage copy may still appear in detail.
-    expect(celebration.title).toContain("A bud opened");
+    expect(celebration.title).toContain("memory petal");
     expect(
       `${celebration.formLabel} ${celebration.title} ${celebration.detail}`,
     ).not.toMatch(/\b(xp|points?|score|leaderboard|gems?)\b/i);

@@ -1,4 +1,5 @@
 export { AppFrame, type AppFrameProps, type GardenMode } from "./AppFrame";
+export { SkipLink } from "./SkipLink";
 export {
   SeedJournalHeader,
   type SeedJournalHeaderProps,

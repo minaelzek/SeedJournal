@@ -8,14 +8,14 @@ export async function ProtectedSeedJournal({
   initialPath: string;
 }) {
   const principal = await getRequestPrincipal();
-  if (!principal && process.env.NODE_ENV === "production") {
+  if (!principal) {
     redirect("/welcome");
   }
 
   const displayName =
     principal && principal.kind === "legacy"
       ? (principal.displayName ?? principal.email ?? "Gardener")
-      : "Gardener";
+      : "Your journal";
 
   return (
     <SeedJournalApp initialPath={initialPath} displayName={displayName} />

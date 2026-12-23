@@ -21,6 +21,7 @@ export interface EntryReaderProps {
   ) => Promise<void> | void;
   onDelete: (entryId: string) => Promise<void> | void;
   onRevisit: (entryId: string) => void;
+  onContinueDraft?: (entryId: string) => void;
 }
 
 export function EntryReader({
@@ -29,7 +30,9 @@ export function EntryReader({
   onSave,
   onDelete,
   onRevisit,
+  onContinueDraft,
 }: EntryReaderProps) {
+  const isDraft = !entry.completedAt;
   const [draft, setDraft] = useState(entry.payload);
   const [editing, setEditing] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -87,7 +90,15 @@ export function EntryReader({
             <ArrowLeft aria-hidden size={20} />
           </button>
           <div className="sj-entry-reader__actions">
-            {editing ? (
+            {isDraft ? (
+              <button
+                type="button"
+                onClick={() => onContinueDraft?.(entry.id)}
+                className="sj-entry-reader__btn sj-entry-reader__btn--primary"
+              >
+                Continue writing
+              </button>
+            ) : editing ? (
               <button
                 type="button"
                 onClick={() => void save()}
@@ -173,7 +184,7 @@ export function EntryReader({
           </p>
         ) : null}
 
-        {!editing ? (
+        {!editing && !isDraft ? (
           <footer className="sj-entry-reader__footer">
             <button
               type="button"

@@ -7,6 +7,7 @@ export {
   putEncryptedDraft,
   removeEncryptedDraft,
   removeEncryptedOperation,
+  removeEncryptedOperationsForEntry,
   type EncryptedOutboxOperation,
 } from "./encrypted-outbox";
 export {

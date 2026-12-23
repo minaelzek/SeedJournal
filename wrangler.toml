@@ -1,13 +1,17 @@
-# Local-only Wrangler config (not ChatGPT Sites).
-# Used for D1 migrations and local Miniflare state under .wrangler/
+# Cloudflare Workers config. Local Miniflare and production deploys share this file.
+# Production hostname is the workers.dev URL printed by `wrangler deploy`
+# (https://seed-journal.mina-playundercut.workers.dev). No custom domain yet.
+# Binding name `DB` matches db/index.ts and cloudflare-env.d.ts.
 
+account_id = "7642aefd370cf6a69cd4130786ea06cc"
 name = "seed-journal"
 main = "worker/index.ts"
 compatibility_date = "2026-04-01"
 compatibility_flags = ["nodejs_compat"]
+workers_dev = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "seed-journal-d1"
-database_id = "00000000-0000-4000-8000-000000000000"
+database_name = "seedjournal"
+database_id = "7dec0e1e-ac67-46ac-9a6a-ad1ab91fae68"
 migrations_dir = "drizzle"

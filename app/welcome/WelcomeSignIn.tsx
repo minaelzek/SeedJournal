@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface AuthProviders {
   google: { enabled: boolean; clientId?: string };
@@ -53,6 +53,35 @@ export function WelcomeSignIn() {
   const [pending, setPending] = useState(false);
   const googleButton = useRef<HTMLDivElement>(null);
 
+  const completeSocial = useCallback(
+    async (provider: "google" | "apple", idToken: string) => {
+      setPending(true);
+      setError(undefined);
+      try {
+        const token = await ensureCsrf();
+        const response = await fetch("/api/auth/social", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "content-type": "application/json",
+            "x-seedjournal-csrf": token,
+          },
+          body: JSON.stringify({ provider, idToken }),
+        });
+        if (!response.ok) {
+          throw new Error("sign-in");
+        }
+        window.location.assign("/?arrive=1");
+      } catch {
+        setError(
+          "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
+        );
+        setPending(false);
+      }
+    },
+    [],
+  );
+
   useEffect(() => {
     void fetch("/api/auth/providers", { cache: "no-store" })
       .then(async (response) => {
@@ -86,43 +115,23 @@ export function WelcomeSignIn() {
           void completeSocial("google", response.credential);
         },
       });
+      const width = Math.max(
+        240,
+        Math.min(320, Math.floor(mount.getBoundingClientRect().width) || 320),
+      );
       window.google.accounts.id.renderButton(mount, {
         theme: "outline",
         size: "large",
         shape: "pill",
         text: "continue_with",
-        width: 320,
+        width,
       });
     };
     document.head.appendChild(script);
     return () => {
       script.remove();
     };
-  }, [providers]);
-
-  const completeSocial = async (provider: "google" | "apple", idToken: string) => {
-    setPending(true);
-    setError(undefined);
-    try {
-      const token = await ensureCsrf();
-      const response = await fetch("/api/auth/social", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: {
-          "content-type": "application/json",
-          "x-seedjournal-csrf": token,
-        },
-        body: JSON.stringify({ provider, idToken }),
-      });
-      if (!response.ok) {
-        throw new Error("sign-in");
-      }
-      window.location.assign("/?arrive=1");
-    } catch {
-      setError("The garden could not open that sign-in. Please try again.");
-      setPending(false);
-    }
-  };
+  }, [completeSocial, providers]);
 
   const continueLocal = async () => {
     setPending(true);
@@ -163,7 +172,9 @@ export function WelcomeSignIn() {
       if (!idToken) throw new Error("apple");
       await completeSocial("apple", idToken);
     } catch {
-      setError("Apple sign-in did not finish.");
+      setError(
+        "Apple sign-in did not finish. You can try again, or continue with Google.",
+      );
       setPending(false);
     }
   };
