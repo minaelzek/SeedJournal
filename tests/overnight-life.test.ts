@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { absenceSleep, nextNamedGrowth } from "../features/growth/overnightLife";
+import {
+  describeTreeStage,
+  seasonalCanopyCopy,
+  stageGrowthMessage,
+} from "../features/growth/stages";
 
 const FORBIDDEN = /\b(streak|missed|fail|guilt|xp|score)\b/i;
+const DEAD_ZONE = /crown is still answering/i;
 
 describe("nextNamedGrowth", () => {
   it("names week-one previews without streak language", () => {
@@ -22,12 +28,50 @@ describe("nextNamedGrowth", () => {
     expect(nextNamedGrowth(191)?.label).toBe("The mature vase is gathering.");
   });
 
-  it("answers mid-chapter growth gently and rests after the mature vase", () => {
-    expect(nextNamedGrowth(12)?.label).toBe("The crown is still answering.");
-    expect(nextNamedGrowth(48)?.label).toBe("The crown is still answering.");
-    expect(nextNamedGrowth(96)?.label).toBe("The crown is still answering.");
-    expect(nextNamedGrowth(192)).toBeNull();
-    expect(nextNamedGrowth(400)).toBeNull();
+  it("names botanical micro-milestones through the former dead zones", () => {
+    expect(nextNamedGrowth(12)?.label).toBe("A first lantern bud is gathering.");
+    expect(nextNamedGrowth(18)?.label).toBe("Rain-washed bark is gathering.");
+    expect(nextNamedGrowth(24)?.label).toBe("A spring breeze is gathering.");
+    expect(nextNamedGrowth(30)?.label).toBe("Twilight petals are gathering.");
+    expect(nextNamedGrowth(48)?.label).toBe("Low lanterns are gathering.");
+    expect(nextNamedGrowth(96)?.label).toBe(
+      "Lanterns along the bough are gathering.",
+    );
+  });
+
+  it("keeps a living seasonal cycle after the mature vase", () => {
+    const spring = nextNamedGrowth(192, "2026-04-12");
+    const later = nextNamedGrowth(250, "2026-04-12");
+    expect(spring).toBeTruthy();
+    expect(later).toBeTruthy();
+    expect(spring!.label).not.toBe(later!.label);
+    expect(nextNamedGrowth(400, "2026-12-02")?.description).toMatch(/season/i);
+  });
+
+  it("has no dead-zone fallback through 250+ entries", () => {
+    const labels = new Set<string>();
+    for (let count = 0; count <= 260; count += 1) {
+      const named = nextNamedGrowth(count, "2026-07-01");
+      expect(named).toBeTruthy();
+      expect(named!.label).toBeTruthy();
+      expect(named!.description).toBeTruthy();
+      expect(`${named!.label} ${named!.description}`).not.toMatch(FORBIDDEN);
+      expect(`${named!.label} ${named!.description}`).not.toMatch(DEAD_ZONE);
+      labels.add(named!.label);
+    }
+    expect(labels.size).toBeGreaterThan(24);
+
+    for (const [start, end] of [
+      [12, 46],
+      [48, 94],
+      [96, 190],
+    ] as const) {
+      const span = new Set<string>();
+      for (let count = start; count <= end; count += 1) {
+        span.add(nextNamedGrowth(count)!.label);
+      }
+      expect(span.size).toBeGreaterThanOrEqual(5);
+    }
   });
 
   it("keeps every preview free of score and absence-shame language", () => {
@@ -38,6 +82,31 @@ describe("nextNamedGrowth", () => {
       expect(named!.description).toBeTruthy();
       expect(`${named!.label} ${named!.description}`).not.toMatch(FORBIDDEN);
     }
+  });
+});
+
+describe("seasonal mature canopy", () => {
+  it("describes post-mature seasonal life without changing earlier stages", () => {
+    expect(seasonalCanopyCopy(191, "2026-04-01")).toBeNull();
+    expect(seasonalCanopyCopy(192, "2026-04-01")?.title).toMatch(/spring/i);
+    expect(describeTreeStage("mature", { memoryCount: 30, branchCount: 8 })).toBe(
+      "Mature sakura with an open crown, 8 branches, and 30 memories.",
+    );
+    expect(
+      describeTreeStage("mature", {
+        memoryCount: 200,
+        branchCount: 8,
+        growthUnits: 200,
+        localDay: "2026-10-02",
+      }),
+    ).toMatch(/autumn/i);
+    expect(stageGrowthMessage("mature").title).toBe(
+      "A full sakura stands in bloom.",
+    );
+    expect(
+      stageGrowthMessage("mature", { growthUnits: 210, localDay: "2026-01-08" })
+        .title,
+    ).toMatch(/winter/i);
   });
 });
 

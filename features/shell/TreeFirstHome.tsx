@@ -82,7 +82,14 @@ export function TreeFirstHome({
   const isSeed = growthUnits === 0;
   const tendedToday = careRhythm?.tendedToday ?? false;
   const hasReturnBud = Boolean(returnBud);
-  const nextGrowth = nextNamedGrowth(reflectionCount);
+  const todayLocalDay =
+    careRhythm?.days.find((day) => day.isToday)?.localDay ??
+    new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  const nextGrowth = nextNamedGrowth(reflectionCount, todayLocalDay);
   const invitation = careInvitation({
     hasBegun,
     hasUnfinishedReflection,
@@ -94,14 +101,6 @@ export function TreeFirstHome({
   // Body copy only for first visit / draft — never over the living tree.
   const showWelcomeCopy =
     invitation.state === "first" || invitation.state === "draft";
-
-  const todayLocalDay =
-    careRhythm?.days.find((day) => day.isToday)?.localDay ??
-    new Intl.DateTimeFormat("en-CA", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
   const onThisDay = selectOnThisDayMemories(memories, todayLocalDay, {
     excludeToday: true,
     limit: 3,

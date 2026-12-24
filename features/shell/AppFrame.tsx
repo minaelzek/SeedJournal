@@ -225,6 +225,10 @@ export function AppFrame({
           {describeTreeStage(treeStage, {
             memoryCount,
             branchCount,
+            growthUnits: snapshot.events.reduce(
+              (total, event) => total + event.growthUnits,
+              0,
+            ),
           })}
         </p>
       ) : null}

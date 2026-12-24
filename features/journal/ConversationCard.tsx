@@ -9,6 +9,8 @@ import {
   type FocusEvent,
   type MouseEvent,
 } from "react";
+import type { JournalMood } from "@/lib/contracts";
+import { MoodCheckIn } from "./MoodCheckIn";
 import type { RitualState } from "./ritual-machine";
 import type { SaveState } from "./types";
 import {
@@ -61,6 +63,7 @@ export interface ConversationCardProps {
   /** Focus has left the card, so a garden line can arrive without a button. */
   onSettle: (field: "body" | "follow-up", value: string) => void;
   onInsight: (seedInsight: string) => void;
+  onMood?: (mood: JournalMood | undefined) => void;
   onReturnBud?: (scheduled: boolean) => void;
   resumed?: boolean;
   onFresh?: () => void;
@@ -82,6 +85,7 @@ export function ConversationCard({
   onBlur,
   onSettle,
   onInsight,
+  onMood,
   onReturnBud,
   resumed = false,
   onFresh,
@@ -367,6 +371,7 @@ export function ConversationCard({
         data-phase={phase}
         data-stage={state.stage}
         data-return-bud={showReturnBud || undefined}
+        data-mood={onMood && !receiving ? true : undefined}
         data-alert={completionError ? "true" : undefined}
         aria-labelledby={showOpening ? "sj-converse-prompt" : undefined}
         aria-label={showOpening ? undefined : "Journal"}
@@ -541,6 +546,13 @@ export function ConversationCard({
           <p className="sj-converse__hint" id="sj-send-hint">
             Send this to the seed. It answers before the tree grows.
           </p>
+        ) : null}
+        {onMood && !receiving ? (
+          <MoodCheckIn
+            compact
+            value={state.entry.mood}
+            onChange={onMood}
+          />
         ) : null}
 
         {listening ? (

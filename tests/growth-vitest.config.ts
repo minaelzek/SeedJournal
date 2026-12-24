@@ -22,6 +22,9 @@ export default defineConfig({
       "tests/attachment-loop.test.ts",
       "tests/garden-living-fallback.test.ts",
       "tests/first-open-arrival.test.ts",
+      "tests/welcome-sandbox.test.ts",
+      "tests/archive-calendar.test.ts",
+      "tests/prompt-library.test.ts",
     ],
   },
 });
