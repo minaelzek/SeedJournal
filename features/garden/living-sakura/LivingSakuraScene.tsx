@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MutableRefObject,
 } from "react";
 import * as THREE from "three";
@@ -94,6 +95,44 @@ function usePrefersReducedMotion(): boolean {
     return () => media.removeEventListener("change", update);
   }, []);
   return reduced;
+}
+
+function subscribeDocumentHidden(onStoreChange: () => void) {
+  document.addEventListener("visibilitychange", onStoreChange);
+  return () => document.removeEventListener("visibilitychange", onStoreChange);
+}
+
+function documentHiddenSnapshot() {
+  return document.hidden;
+}
+
+function documentVisibleSnapshot() {
+  return false;
+}
+
+function useDocumentHidden(): boolean {
+  return useSyncExternalStore(
+    subscribeDocumentHidden,
+    documentHiddenSnapshot,
+    documentVisibleSnapshot,
+  );
+}
+
+function useElementInView(target: MutableRefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const node = target.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [target]);
+  return inView;
 }
 
 function usePointerPrecision(): PointerPrecision {
@@ -770,6 +809,10 @@ export function LivingSakuraScene({
   const reducedMotion = reducedMotionProp ?? prefersReducedMotion;
   const pointerPrecision = usePointerPrecision();
   const compactGarden = useCompactGarden();
+  const isDocumentHidden = useDocumentHidden();
+  const sceneRef = useRef<HTMLDivElement | null>(null);
+  const isInView = useElementInView(sceneRef);
+  const pauseLoop = reducedMotion || isDocumentHidden || !isInView;
   // Ceremony stages never take pointer; garden may still orbit when interactive.
   const allowInteraction = interactive && !revealMode && !structureOnly;
   const onContextLostRef = useRef(onContextLost);
@@ -783,16 +826,19 @@ export function LivingSakuraScene({
   // garden frame). Do not put aria-label on the R3F host div — it has no role.
   return (
     <div
+      ref={sceneRef}
       className={styles.scene}
       data-living-sakura-scene
       data-reveal-mode={revealMode || undefined}
       data-reduced-motion={reducedMotion || undefined}
+      data-frameloop={pauseLoop ? "demand" : "always"}
       data-structure-only={structureOnly || undefined}
       data-weather={weatherKind}
       data-context-lost-wired={onContextLost ? "true" : undefined}
       aria-hidden={revealMode || structureOnly ? true : undefined}
     >
       <Canvas
+        frameloop={pauseLoop ? "demand" : "always"}
         dpr={compactGarden ? [1, 1.25] : [1, 1.5]}
         shadows={!compactGarden && !reducedMotion}
         gl={{

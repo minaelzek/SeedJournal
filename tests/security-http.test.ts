@@ -350,6 +350,44 @@ describe("worker security headers", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
+  it("edge-caches anonymous public welcome HTML", async () => {
+    vinextMocks.fetch.mockResolvedValueOnce(
+      new Response("<html>welcome</html>", {
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store, must-revalidate",
+        },
+      }),
+    );
+    const response = await worker.fetch(
+      new Request("https://seed.example/welcome"),
+      {} as never,
+      {} as never,
+    );
+    expect(response.headers.get("cache-control")).toBe(
+      "public, s-maxage=300, stale-while-revalidate=86400",
+    );
+  });
+
+  it("strips font preload Link headers from HTML 404 responses", async () => {
+    vinextMocks.fetch.mockResolvedValueOnce(
+      new Response("<html>missing</html>", {
+        status: 404,
+        headers: {
+          "content-type": "text/html; charset=utf-8",
+          Link: "</assets/inter.woff2>; rel=preload; as=font; type=font/woff2; crossorigin",
+        },
+      }),
+    );
+    const response = await worker.fetch(
+      new Request("https://seed.example/missing-page"),
+      {} as never,
+      {} as never,
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("link")).toBeNull();
+  });
+
   it("marks workers.dev responses noindex", async () => {
     vinextMocks.fetch.mockResolvedValueOnce(new Response("ok"));
     const response = await worker.fetch(

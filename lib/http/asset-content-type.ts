@@ -12,6 +12,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".woff": "font/woff",
   ".txt": "text/plain; charset=utf-8",
   ".map": "application/json; charset=utf-8",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
+  ".html": "text/html; charset=utf-8",
 };
 
 export function isStaticAssetPath(pathname: string): boolean {
@@ -20,7 +22,13 @@ export function isStaticAssetPath(pathname: string): boolean {
     pathname === "/og.png" ||
     pathname === "/og.svg" ||
     pathname === "/favicon.ico" ||
-    pathname === "/icon.svg"
+    pathname === "/icon.svg" ||
+    pathname === "/apple-touch-icon.png" ||
+    pathname === "/icons/icon-192.png" ||
+    pathname === "/icons/icon-512.png" ||
+    pathname === "/sw.js" ||
+    pathname === "/offline.html" ||
+    pathname === "/manifest.webmanifest"
   );
 }
 

@@ -48,8 +48,12 @@ declare global {
   }
 }
 
-export function WelcomeSignIn() {
-  const [providers, setProviders] = useState<AuthProviders>();
+export function WelcomeSignIn({
+  initialProviders,
+}: {
+  initialProviders: AuthProviders;
+}) {
+  const [providers] = useState<AuthProviders>(initialProviders);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
   const [previewKey, setPreviewKey] = useState("");
@@ -83,22 +87,6 @@ export function WelcomeSignIn() {
     },
     [],
   );
-
-  useEffect(() => {
-    void fetch("/api/auth/providers", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("providers");
-        setProviders((await response.json()) as AuthProviders);
-      })
-      .catch(() => {
-        setProviders({
-          google: { enabled: false },
-          apple: { enabled: false },
-          localGarden: process.env.NODE_ENV !== "production",
-          previewGarden: false,
-        });
-      });
-  }, []);
 
   useEffect(() => {
     if (!providers?.google.enabled || !providers.google.clientId) return;
@@ -270,11 +258,7 @@ export function WelcomeSignIn() {
           </button>
         </form>
       ) : null}
-      {!providers ? (
-        <p className="sj-welcome__footnote">Opening the gate…</p>
-      ) : null}
-      {providers &&
-      !providers.google.enabled &&
+      {!providers.google.enabled &&
       !providers.apple.enabled &&
       !providers.localGarden &&
       !providers.previewGarden ? (

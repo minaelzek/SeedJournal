@@ -10,6 +10,9 @@ describe("static asset content types", () => {
     expect(isStaticAssetPath("/assets/framework-CiyC4r-H.js")).toBe(true);
     expect(isStaticAssetPath("/og.svg")).toBe(true);
     expect(isStaticAssetPath("/welcome")).toBe(false);
+    expect(isStaticAssetPath("/sw.js")).toBe(true);
+    expect(isStaticAssetPath("/manifest.webmanifest")).toBe(true);
+    expect(isStaticAssetPath("/icons/icon-192.png")).toBe(true);
   });
 
   it("fills a missing JavaScript content type", async () => {
