@@ -29,6 +29,10 @@ import { weatherForEntry, type GardenWeather } from "@/features/reflection";
 import { AppFrame, TreeFirstHome } from "@/features/shell";
 import { ViewErrorBoundary } from "@/features/shell/ViewErrorBoundary";
 import { welcomePathFor } from "@/lib/auth/safe-next";
+import {
+  completeInactivityLock,
+  rememberLockSignOutWarning,
+} from "./lockJournal";
 import { StatusScreen } from "./StatusScreen";
 import type {
   EncryptedEntryEnvelope,
@@ -1150,19 +1154,14 @@ export function SeedJournalApp({
     );
 
     function lockJournal() {
-      void (async () => {
-        const signedOut = await requestServerSignOut(
-          bootstrapRef.current?.csrfToken,
-        );
-        if (!signedOut) {
-          setSignOutWarning(
-            "Sign-out did not finish. You may still be signed in on this device.",
-          );
-          return;
-        }
-        clearWelcomeTryDraftSafe();
-        clearPlaintextSession("timeout");
-      })();
+      void completeInactivityLock({
+        signOut: () => requestServerSignOut(bootstrapRef.current?.csrfToken),
+        clearPlaintext: () => {
+          clearWelcomeTryDraftSafe();
+          clearPlaintextSession("timeout");
+        },
+        rememberWarning: rememberLockSignOutWarning,
+      });
     }
 
     function scheduleTimers() {

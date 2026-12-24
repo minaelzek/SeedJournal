@@ -12,6 +12,7 @@ export default defineConfig({
     include: [
       "tests/garden-*.test.ts",
       "tests/living-sakura-*.test.ts",
+      "tests/livingSakuraFraming.test.ts",
       "tests/lab-surfaces.test.ts",
       "tests/visual-craft.test.ts",
     ],

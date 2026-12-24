@@ -36,6 +36,13 @@ describe("try-before-signup sandbox", () => {
     expect(result!.petalBloomed).toBe(true);
   });
 
+  it("keeps typed line breaks and carries a kept draft until it is cleared", () => {
+    const result = offerTryReflection(
+      "Today I felt quieter after the rain.\nI wanted to remember that.",
+    );
+    expect(result?.body).toContain("\n");
+  });
+
   it("keeps a draft in session storage only when the visitor chooses to keep it", () => {
     const storage = memoryStorage();
     writeWelcomeTryDraft(

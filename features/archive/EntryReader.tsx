@@ -64,7 +64,10 @@ export function EntryReader({
   const warningRef = useRef<HTMLParagraphElement>(null);
   const discardRef = useRef<HTMLParagraphElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const cancelRef = useRef<HTMLButtonElement>(null);
   const restoreDeleteFocus = useRef(false);
+  const restoreCancelFocus = useRef(false);
+  const editGuardPushed = useRef(false);
   const date = entry.completedAt ?? entry.updatedAt;
   const dirty = useMemo(
     () => !payloadsEqual(draft, entry.payload),
@@ -80,10 +83,15 @@ export function EntryReader({
       discardRef.current?.focus();
       return;
     }
+    if (restoreCancelFocus.current && editing) {
+      restoreCancelFocus.current = false;
+      cancelRef.current?.focus();
+      return;
+    }
     if (!restoreDeleteFocus.current) return;
     restoreDeleteFocus.current = false;
     deleteTriggerRef.current?.focus();
-  }, [confirmingDelete, confirmingDiscard]);
+  }, [confirmingDelete, confirmingDiscard, editing]);
 
   const flushTagDraft = (payload: JournalEntryPayloadV1 = draft) => {
     const next = tagDraft.trim();
@@ -148,6 +156,7 @@ export function EntryReader({
       }
       if (confirmingDiscard) {
         event.preventDefault();
+        restoreCancelFocus.current = true;
         setConfirmingDiscard(false);
       }
     };
@@ -156,26 +165,48 @@ export function EntryReader({
   }, [confirmingDelete, confirmingDiscard]);
 
   useEffect(() => {
+    if (!editing) {
+      if (!editGuardPushed.current) return;
+      editGuardPushed.current = false;
+      window.history.back();
+      return;
+    }
+    if (!editGuardPushed.current) {
+      window.history.pushState({ sjEntryEdit: true }, "", window.location.href);
+      editGuardPushed.current = true;
+    }
+    const onPopState = () => {
+      if (!editGuardPushed.current) return;
+      requestCancelRef.current();
+      window.history.pushState({ sjEntryEdit: true }, "", window.location.href);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [editing]);
+
+  useEffect(() => {
+    return () => {
+      if (!editGuardPushed.current) return;
+      editGuardPushed.current = false;
+      window.history.back();
+    };
+  }, []);
+
+  useEffect(() => {
     if (!editing || (!dirty && !tagDraft.trim())) return;
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
       event.returnValue = "";
     };
-    const onPopState = () => {
-      requestCancelRef.current();
-      window.history.pushState(null, "", window.location.href);
-    };
-    window.history.pushState(null, "", window.location.href);
     window.addEventListener("beforeunload", onBeforeUnload);
-    window.addEventListener("popstate", onPopState);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      window.removeEventListener("popstate", onPopState);
-    };
-  }, [dirty, editing, entry.payload, tagDraft]);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [dirty, editing, tagDraft]);
 
   const discardEdits = () => {
     setDraft(entry.payload);
+    setTagDraft("");
     setEditing(false);
     setConfirmingDiscard(false);
     setError(undefined);
@@ -213,6 +244,7 @@ export function EntryReader({
             {editing ? (
               <>
                 <button
+                  ref={cancelRef}
                   type="button"
                   onClick={requestCancel}
                   disabled={Boolean(pending)}
@@ -297,7 +329,10 @@ export function EntryReader({
               </button>
               <button
                 type="button"
-                onClick={() => setConfirmingDiscard(false)}
+                onClick={() => {
+                  restoreCancelFocus.current = true;
+                  setConfirmingDiscard(false);
+                }}
                 className="sj-entry-reader__btn"
               >
                 Keep editing

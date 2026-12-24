@@ -97,6 +97,9 @@ describe("archive drafts and reader edits", () => {
     expect(screen.getByText(/Discard unsaved changes/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Keep editing" }));
     expect(screen.getByDisplayValue("A revised first paragraph.")).toBeTruthy();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: "Cancel" }),
+    );
     fireEvent.click(screen.getByRole("button", { name: "Cancel" }));
     fireEvent.click(screen.getByRole("button", { name: "Discard edits" }));
     expect(screen.getByText("A page that can be found later.")).toBeTruthy();

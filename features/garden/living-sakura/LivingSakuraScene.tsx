@@ -183,7 +183,13 @@ function ResponsiveCamera({
   const framing = revealMode
     ? revealShootFraming(journalCount, narrow)
     : welcomeStage
-      ? welcomeSeedFraming({ narrow, short, beside })
+      ? welcomeSeedFraming({
+          narrow,
+          short,
+          beside,
+          width: size.width,
+          height: size.height,
+        })
       : productTreeFraming(journalCount, { narrow, aboveCard });
   const focus = useMemo(
     () => new THREE.Vector3(framing.lookX ?? 0, framing.focusY, 0),

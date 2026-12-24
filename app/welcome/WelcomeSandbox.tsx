@@ -84,8 +84,7 @@ export function WelcomeSandbox() {
             </p>
           ) : (
             <p className="sj-welcome__footnote">
-              Keep this reflection if you want it to come with you after you
-              sign in.
+              Signing in carries this reflection into your garden automatically.
             </p>
           )}
         </div>

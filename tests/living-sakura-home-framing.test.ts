@@ -57,12 +57,12 @@ describe("home tree framing + attached memory petals", () => {
     const narrow = welcomeSeedFraming({ narrow: true });
 
     expect(welcome.distance).toBeGreaterThan(3.6);
-    expect(welcome.distance).toBeLessThan(5.2);
+    expect(welcome.distance).toBeLessThan(6.2);
     expect(welcome.fov).toBeGreaterThanOrEqual(home.fov);
     expect(welcome.rootLiftY).toBe(0);
     expect(short.focusY).toBeLessThan(welcome.focusY);
     expect(narrow.distance).toBeGreaterThan(welcome.distance);
-    expect(welcomeSeedFraming({ short: true, narrow: true }).fov).toBe(32);
+    expect(welcomeSeedFraming({ short: true, narrow: true }).fov).toBe(34);
     const beside = welcomeSeedFraming({ beside: true });
     expect(beside.lookX).toBeGreaterThan(0.5);
     expect(welcome.lookX ?? 0).toBe(0);

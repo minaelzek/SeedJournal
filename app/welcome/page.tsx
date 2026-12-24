@@ -3,6 +3,7 @@ import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import { resolveWelcomeAuthProviders } from "@/lib/auth/welcome-providers";
 import { WelcomeLivingCompanion } from "./WelcomeLivingCompanion";
+import { WelcomeLockNotice } from "./WelcomeLockNotice";
 import { WelcomeSandbox } from "./WelcomeSandbox";
 import { WelcomeSignIn } from "./WelcomeSignIn";
 import "./welcome.css";
@@ -38,6 +39,7 @@ export default function WelcomePage() {
         </span>
       </nav>
       <main id="main-content" tabIndex={-1}>
+        <WelcomeLockNotice />
         <section className="sj-welcome__hero" aria-labelledby="sj-welcome-title">
           <p className="sj-eyebrow sj-welcome__eyebrow">Private daily reflection</p>
           <h1 id="sj-welcome-title">Write. Be met. Watch it bloom.</h1>
