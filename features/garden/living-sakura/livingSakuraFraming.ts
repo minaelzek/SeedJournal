@@ -168,6 +168,34 @@ export function revealShootFraming(
 }
 
 /**
+ * Welcome hero framing. The cherry stone sits in the clear band above the
+ * welcome card; the camera stays close enough that the seed, nest, and
+ * gravel wash read as a Zen stage rather than a distant brown dome.
+ */
+export function welcomeSeedFraming(
+  options: { narrow?: boolean; short?: boolean } = {},
+): ProductTreeFraming {
+  const narrow = options.narrow === true;
+  const short = options.short === true;
+  const distance = narrow ? 4.05 : short ? 4.45 : 3.85;
+  const fov = narrow ? 32 : 30;
+  // Higher camera looks down onto the nest so the mound never becomes a dune horizon.
+  const cameraY = narrow ? 2.22 : short ? 2.12 : 2.18;
+  // Short viewports lift the stone and bloom fully above the welcome card.
+  const targetFromTop = short ? 0.098 : narrow ? 0.26 : 0.28;
+  const ndc = (0.5 - targetFromTop) * 2;
+  const halfH = distance * Math.tan(((fov * Math.PI) / 180) / 2);
+  const seedY = 0.17;
+  return {
+    focusY: seedY - ndc * halfH,
+    distance,
+    cameraY,
+    fov,
+    rootLiftY: 0,
+  };
+}
+
+/**
  * Home-stage framing. `aboveCard` parks the stone or shoot in the clear
  * band above the journal card (~40dvh). It does not change the tree.
  */

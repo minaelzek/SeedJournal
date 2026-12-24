@@ -202,7 +202,7 @@ export function TreeFirstHome({
             aria-labelledby="sj-home-title"
           >
             {invitation.eyebrow ? (
-              <p className="sj-home__eyebrow">{invitation.eyebrow}</p>
+              <p className="sj-eyebrow sj-home__eyebrow">{invitation.eyebrow}</p>
             ) : null}
             <h1 id="sj-home-title">{invitation.title}</h1>
             {invitation.description ? (

@@ -14,7 +14,7 @@
   background: color-mix(in srgb, var(--sj-color-surface) 94%, transparent);
   box-shadow: 0 0.75rem 2rem rgb(32 26 51 / 12%);
   backdrop-filter: blur(0.85rem);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.35;
 }
 
@@ -54,7 +54,7 @@
   color: var(--sj-color-text);
   background: var(--sj-color-surface);
   cursor: pointer;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -143,12 +143,8 @@
   height: 1.35rem;
 }
 
-.sj-eyebrow {
-  margin: 0 0 0.75rem;
-  color: var(--sj-color-text-muted);
-  font: 650 0.72rem/1.125rem var(--sj-font-ui);
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+.sj-settings .sj-eyebrow {
+  margin-bottom: 0.75rem;
 }
 
 .sj-vault-card h1,
@@ -156,7 +152,7 @@
 .sj-status-screen h1 {
   margin: 0;
   color: var(--sj-color-text);
-  font: 400 clamp(2rem, 7vw, 2.75rem) / 1.05 var(--sj-font-poetic);
+  font: 400 var(--text-title) / 1.05 var(--sj-font-poetic);
   letter-spacing: -0.04em;
   text-wrap: balance;
 }
@@ -165,7 +161,7 @@
 .sj-status-screen p {
   margin: 1rem 0 2rem;
   color: var(--sj-color-text-muted);
-  font-size: 0.9375rem;
+  font-size: var(--text-sm);
   line-height: 1.6;
 }
 
@@ -176,7 +172,7 @@
   align-items: flex-start;
   gap: 0.65rem;
   margin-top: 0.85rem;
-  font-size: 0.92rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
   cursor: pointer;
 }
@@ -215,7 +211,7 @@
 .sj-vault-card label {
   gap: 0.5rem;
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .sj-vault-card input,
@@ -272,14 +268,14 @@
   display: block;
   margin-top: 1.25rem;
   color: var(--color-text-secondary);
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   line-height: 1.5;
 }
 
 .sj-form-error {
   margin: 0;
   color: var(--color-destructive);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .sj-status-screen > div {
@@ -332,15 +328,13 @@
 
 .sj-settings h2 {
   margin: 0;
-  font: 400 1.4rem/1.25 var(--sj-font-poetic);
+  font: 400 var(--text-2xl)/1.25 var(--sj-font-poetic);
   letter-spacing: -0.02em;
 }
 
-.sj-settings .sj-eyebrow,
 .sj-settings section p,
 .sj-settings__danger > p {
-  /* Paper is near-white. This ink clears WCAG AA at body size. */
-  color: #24302a !important;
+  color: var(--color-text-primary);
   line-height: 1.6;
 }
 
@@ -351,7 +345,7 @@
   border-radius: 0.9rem;
   color: #6a3d3a;
   background: rgb(255 244 240 / 92%);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -375,7 +369,7 @@
   background: color-mix(in srgb, var(--sj-color-surface) 70%, transparent);
   cursor: pointer;
   text-decoration: none;
-  font-size: 0.875rem;
+  font-size: var(--text-sm);
   font-weight: 560;
   transition:
     transform var(--sj-motion-press, 100ms) var(--sj-ease-press, cubic-bezier(0.2, 0.9, 0.3, 1)),
@@ -429,7 +423,7 @@
 
 .sj-settings__choice strong {
   display: block;
-  font-size: 0.95rem;
+  font-size: var(--text-md);
   font-weight: 600;
 }
 
@@ -437,7 +431,7 @@
   display: block;
   margin-top: 0.2rem;
   color: #3d4a44;
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
   font-weight: 450;
 }
@@ -470,7 +464,7 @@
   display: grid;
   gap: 0.4rem;
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .sj-settings__confirm-actions {
@@ -487,7 +481,7 @@
   background: transparent;
   color: #3d4a44;
   font: inherit;
-  font-size: 0.9rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -496,7 +490,7 @@
 }
 
 .sj-settings__danger {
-  border-color: rgb(241 154 165 / 28%) !important;
+  border-color: color-mix(in srgb, var(--color-destructive) 42%, var(--sj-color-border));
 }
 
 .sj-settings__button--danger {

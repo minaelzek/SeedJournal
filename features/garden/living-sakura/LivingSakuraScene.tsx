@@ -32,7 +32,11 @@ import {
   type PointerPrecision,
 } from "./memoryInteraction";
 import { createLivingSakuraModel } from "./livingSakuraModel";
-import { productTreeFraming, revealShootFraming } from "./livingSakuraFraming";
+import {
+  productTreeFraming,
+  revealShootFraming,
+  welcomeSeedFraming,
+} from "./livingSakuraFraming";
 import {
   CourtyardAir,
   CourtyardEnvironment,
@@ -76,6 +80,8 @@ export interface LivingSakuraSceneProps {
   weatherKind?: GardenWeatherKind;
   /** Shift the crown upward while the journal card covers the lower frame. */
   aboveCard?: boolean;
+  /** Welcome hero: close seed framing above the sign-in card, no CSS lift. */
+  welcomeStage?: boolean;
   onModelStats?: (stats: {
     branches: number;
     memories: number;
@@ -163,16 +169,21 @@ function ResponsiveCamera({
   journalCount,
   aboveCard = false,
   revealMode = false,
+  welcomeStage = false,
 }: {
   journalCount: number;
   aboveCard?: boolean;
   revealMode?: boolean;
+  welcomeStage?: boolean;
 }) {
   const { size } = useThree();
   const narrow = size.width / Math.max(size.height, 1) < 0.82;
+  const short = size.height < 760;
   const framing = revealMode
     ? revealShootFraming(journalCount, narrow)
-    : productTreeFraming(journalCount, { narrow, aboveCard });
+    : welcomeStage
+      ? welcomeSeedFraming({ narrow, short })
+      : productTreeFraming(journalCount, { narrow, aboveCard });
   const focus = useMemo(
     () => new THREE.Vector3(0, framing.focusY, 0),
     [framing.focusY],
@@ -356,6 +367,7 @@ function LivingTree({
   reducedMotion,
   revealMode,
   structureOnly,
+  welcomeStage,
   onCeremonyComplete,
   onModelStats,
   viewYaw,
@@ -372,6 +384,7 @@ function LivingTree({
   reducedMotion: boolean;
   revealMode: boolean;
   structureOnly: boolean;
+  welcomeStage: boolean;
   onCeremonyComplete?: () => void;
   onModelStats?: LivingSakuraSceneProps["onModelStats"];
   viewYaw: number;
@@ -403,6 +416,7 @@ function LivingTree({
         // Reveal progress is sampled on this same model — do not rebuild as it changes.
         revealProgress: revealMode ? 0.001 : 1,
         structureOnly,
+        welcomeBloom: welcomeStage,
       }),
     [
       journalCount,
@@ -411,6 +425,7 @@ function LivingTree({
       revealMode,
       rootSeed,
       structureOnly,
+      welcomeStage,
     ],
   );
   const modelRef = useRef(model);
@@ -801,6 +816,7 @@ export function LivingSakuraScene({
   structureOnly = false,
   weatherKind = "still",
   aboveCard = false,
+  welcomeStage = false,
   onCeremonyComplete,
   onContextLost,
   onModelStats,
@@ -834,6 +850,7 @@ export function LivingSakuraScene({
       data-frameloop={pauseLoop ? "demand" : "always"}
       data-structure-only={structureOnly || undefined}
       data-weather={weatherKind}
+      data-welcome-stage={welcomeStage || undefined}
       data-context-lost-wired={onContextLost ? "true" : undefined}
       aria-hidden={revealMode || structureOnly ? true : undefined}
     >
@@ -851,6 +868,7 @@ export function LivingSakuraScene({
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.04;
           gl.outputColorSpace = THREE.SRGBColorSpace;
+          if (welcomeStage) gl.setClearColor(0x000000, 0);
           // Runtime context loss must demote the product garden (not blank canvas).
           registerWebGLContextLost(gl.domElement, () => {
             onContextLostRef.current?.();
@@ -862,9 +880,14 @@ export function LivingSakuraScene({
           journalCount={journalCount}
           aboveCard={aboveCard}
           revealMode={revealMode}
+          welcomeStage={welcomeStage}
         />
         <WeatherGrade kind={weatherKind} />
-        <CourtyardAir journalCount={journalCount} weatherKind={weatherKind} />
+        <CourtyardAir
+          journalCount={journalCount}
+          weatherKind={weatherKind}
+          welcomeStage={welcomeStage}
+        />
         <CourtyardEnvironment weatherKind={weatherKind} />
         <ambientLight
           intensity={weatherKind === "rain" ? 0.22 : 0.18}
@@ -932,7 +955,7 @@ export function LivingSakuraScene({
           structureOnly={structureOnly}
         />
         <Suspense fallback={null}>
-          <StageGround weatherKind={weatherKind} />
+          <StageGround weatherKind={weatherKind} welcomeStage={welcomeStage} />
           <LivingTree
             journalCount={journalCount}
             newestGrowthUnits={newestGrowthUnits}
@@ -944,13 +967,14 @@ export function LivingSakuraScene({
             reducedMotion={reducedMotion}
             revealMode={revealMode}
             structureOnly={structureOnly}
+            welcomeStage={welcomeStage}
             weatherKind={weatherKind}
             focusWorld={focusWorld}
             onCeremonyComplete={onCeremonyComplete}
             onModelStats={onModelStats}
             viewYaw={viewYaw}
           />
-          <SoftContactShadows />
+          {welcomeStage ? null : <SoftContactShadows />}
         </Suspense>
         {allowInteraction ? (
           <ControlledOrbit

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import "../privacy/privacy.css";
 
@@ -15,12 +16,14 @@ export default function TermsPage() {
     <main className="sj-privacy" id="main-content">
       <SkipLink />
       <nav className="sj-privacy__nav" aria-label="Terms">
-        <Link href="/welcome">Seed Journal</Link>
-        {" · "}
+        <Link className="sj-privacy__brand" href="/welcome">
+          <SeedJournalMark size="sm" />
+          Seed Journal
+        </Link>
         <Link href="/privacy">Privacy</Link>
       </nav>
       <article>
-        <p className="sj-privacy__eyebrow">Before you plant</p>
+        <p className="sj-eyebrow sj-privacy__eyebrow">Before you plant</p>
         <h1>Terms of the garden.</h1>
         <p className="sj-privacy__lede">
           Seed Journal is a private reflection journal. These terms say what

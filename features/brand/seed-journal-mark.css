@@ -1,0 +1,27 @@
+.sj-mark {
+  display: block;
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
+.sj-mark--sm {
+  width: 2.35rem;
+  height: 2.35rem;
+}
+
+.sj-mark--md {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.sj-mark--lg {
+  width: 4.5rem;
+  height: 4.5rem;
+}
+
+.sj-mark--tile {
+  border-radius: 28%;
+  box-shadow:
+    0 0 0 1px rgb(38 51 45 / 8%),
+    0 0.35rem 1.1rem rgb(38 51 45 / 8%);
+}
