@@ -94,15 +94,13 @@
 .sj-welcome__garden-fallback {
   display: grid;
   place-items: center;
-  background:
-    radial-gradient(circle at 50% 18%, rgb(255 248 243 / 88%), transparent 46%),
-    linear-gradient(180deg, #f7f0e8 0%, #f2e8dc 54%, #efe3d8 100%);
+  background: transparent;
 }
 
 .sj-welcome__seed-scene {
-  width: min(70vw, 20rem);
+  width: min(72vw, 22rem);
   height: auto;
-  margin-top: -18vh;
+  margin-top: -22vh;
   filter: drop-shadow(0 1.1rem 1.8rem rgb(90 61 44 / 12%));
   animation: sj-welcome-seed-breath 3.6s ease-in-out infinite;
 }
@@ -202,8 +200,8 @@
   }
 
   .sj-welcome__seed-scene {
-    width: min(78vw, 18rem);
-    margin-top: -26vh;
+    width: min(82vw, 19rem);
+    margin-top: -28vh;
   }
 
   .sj-welcome__garden,
@@ -219,8 +217,8 @@
 
 @media (max-height: 46rem) {
   .sj-welcome__seed-scene {
-    width: min(64vw, 16rem);
-    margin-top: -30vh;
+    width: min(58vw, 15rem);
+    margin-top: -34vh;
   }
 
   .sj-welcome__hero {

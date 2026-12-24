@@ -20,10 +20,6 @@ export function WelcomeSeedFallback({
         role="presentation"
       >
         <defs>
-          <radialGradient id="sj-welcome-sky" cx="50%" cy="28%" r="62%">
-            <stop offset="0" stopColor="#fff8f3" />
-            <stop offset="1" stopColor="#f2e8dc" />
-          </radialGradient>
           <radialGradient id="sj-welcome-soil" cx="42%" cy="32%" r="70%">
             <stop offset="0" stopColor="#c4a07a" />
             <stop offset="0.55" stopColor="#8d684c" />
@@ -40,7 +36,6 @@ export function WelcomeSeedFallback({
             <stop offset="1" stopColor="#f2e8dc" stopOpacity="0" />
           </linearGradient>
         </defs>
-        <rect width="640" height="640" fill="url(#sj-welcome-sky)" />
         <ellipse
           cx="320"
           cy="392"

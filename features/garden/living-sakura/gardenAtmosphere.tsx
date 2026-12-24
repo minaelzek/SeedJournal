@@ -73,7 +73,7 @@ function createWelcomeSoilMoundGeometry(): THREE.BufferGeometry {
     let red = nest[0] * nestMix + soil[0] * (1 - nestMix) * (1 - shade) + warm[0] * shade * (1 - nestMix);
     let green = nest[1] * nestMix + soil[1] * (1 - nestMix) * (1 - shade) + warm[1] * shade * (1 - nestMix);
     let blue = nest[2] * nestMix + soil[2] * (1 - nestMix) * (1 - shade) + warm[2] * shade * (1 - nestMix);
-    const rim = Math.min(1, Math.max(0, (rr - 0.28) / 0.78));
+    const rim = Math.min(1, Math.max(0, (rr - 0.4) / 0.68));
     const fade = rim * rim * (3 - 2 * rim);
     red += (cream[0] - red) * fade;
     green += (cream[1] - green) * fade;
@@ -180,12 +180,12 @@ function createWelcomeGravelWashGeometry(): THREE.BufferGeometry {
     const grain = Math.sin(x * 11.2 + z * 8.4) * Math.cos(x * 5.1 - z * 7.3);
     pos.setXYZ(i, x, -0.02 + grain * 0.002 * Math.max(0, 1 - r / 5.6), z);
     // Keep the wash close to paper cream so the disc never draws a horizon.
-    const near = Math.exp(-(r * r) / 1.15);
-    const grit = ((grain + 1) * 0.5) * 0.08 * near;
-    const red = cream[0] + (wash[0] - cream[0]) * near * 0.55 - grit * 0.04;
-    const green = cream[1] + (wash[1] - cream[1]) * near * 0.55 - grit * 0.04;
-    const blue = cream[2] + (wash[2] - cream[2]) * near * 0.55 - grit * 0.03;
-    const alpha = Math.max(0, 1 - Math.min(1, Math.max(0, (r - 0.55) / 1.7)));
+    const near = Math.exp(-(r * r) / 1.45);
+    const grit = ((grain + 1) * 0.5) * 0.1 * near;
+    const red = cream[0] + (wash[0] - cream[0]) * near * 0.72 - grit * 0.05;
+    const green = cream[1] + (wash[1] - cream[1]) * near * 0.72 - grit * 0.05;
+    const blue = cream[2] + (wash[2] - cream[2]) * near * 0.72 - grit * 0.04;
+    const alpha = Math.max(0, 1 - Math.min(1, Math.max(0, (r - 0.72) / 1.85)));
     colors[i * 4] = red;
     colors[i * 4 + 1] = green;
     colors[i * 4 + 2] = blue;
@@ -209,7 +209,6 @@ function createGravelWashGeometry(): THREE.BufferGeometry {
     const x0 = pos.getX(i);
     const z0 = pos.getZ(i);
     const angle = Math.atan2(z0, x0);
-    const r0 = Math.hypot(x0, z0);
     const lobe = 1 + 0.04 * Math.sin(angle * 2.4 + 0.7);
     const x = x0 * lobe;
     const z = z0 * lobe;
