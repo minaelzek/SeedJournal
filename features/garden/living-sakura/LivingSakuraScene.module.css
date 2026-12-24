@@ -57,7 +57,7 @@
 /* Founder still-pack: full-bleed stage, no chrome, screenshot-stable background. */
 .lab[data-clean-capture="true"] {
   padding: 0;
-  background: #f7f2ec;
+  background: #f8f4ee;
 }
 
 .lab[data-clean-capture="true"] .stage {
@@ -170,7 +170,7 @@
   border-radius: clamp(1.5rem, 3vw, 2.8rem);
   /* Soft product stage — matches canvas fog/background for screenshot continuity. */
   background:
-    radial-gradient(ellipse 70% 55% at 50% 38%, #faf5ef 0%, #f7f2ec 52%, #f3e6e0 100%);
+    radial-gradient(ellipse 70% 55% at 50% 38%, #fffdf9 0%, #f8f4ee 52%, #f3e6e0 100%);
   box-shadow:
     0 2rem 6rem rgb(98 66 61 / 12%),
     inset 0 1px rgb(255 255 255 / 70%);

@@ -137,7 +137,7 @@
   border: 1px solid transparent;
   border-radius: 999px;
   color: var(--sj-primary-text, #fffdf9);
-  background: var(--sj-primary-ink, #2d3a32);
+  background: var(--sj-primary-ink, #2f3b33);
   font: inherit;
   font-size: var(--text-sm);
   font-weight: 600;
@@ -155,7 +155,7 @@
 .sj-archive__primary-btn:hover,
 .sj-entry-reader__btn--primary:hover {
   transform: translateY(-1px);
-  background: var(--sj-primary-ink-hover, #24312a);
+  background: var(--sj-primary-ink-hover, #26332d);
   box-shadow:
     0 2px 4px rgb(45 34 28 / 10%),
     0 14px 28px rgb(45 34 28 / 14%);
@@ -916,7 +916,7 @@
 }
 
 .sj-entry-reader__btn--danger:hover {
-  background: color-mix(in srgb, var(--color-destructive) 88%, #2d3a32);
+  background: color-mix(in srgb, var(--color-destructive) 88%, #2f3b33);
 }
 
 .sj-entry-reader__btn--quiet {

@@ -36,8 +36,8 @@ body > .sj-growth-reveal {
   background: linear-gradient(
     to bottom,
     transparent 44%,
-    color-mix(in srgb, var(--color-background, #f7f2ec) 28%, transparent) 62%,
-    color-mix(in srgb, var(--color-background, #f7f2ec) 92%, transparent) 100%
+    color-mix(in srgb, var(--color-background, #f8f4ee) 28%, transparent) 62%,
+    color-mix(in srgb, var(--color-background, #f8f4ee) 92%, transparent) 100%
   );
 }
 
@@ -245,8 +245,8 @@ body > .sj-growth-reveal {
   font-family: var(--font-ui, inherit);
   font-size: var(--text-md);
   font-weight: 600;
-  color: white;
-  background: var(--sj-color-text);
+  color: var(--sj-primary-text, #fffdf9);
+  background: var(--sj-primary-ink, #2f3b33);
   box-shadow: 0 10px 28px rgb(38 51 45 / 14%);
   cursor: pointer;
   transition:

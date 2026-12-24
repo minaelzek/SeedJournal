@@ -4,10 +4,10 @@
   color-scheme: light;
 
   /* Primitive palette */
-  --primitive-void: #faf6f0;
+  --primitive-void: #f8f4ee;
   --primitive-indigo: #f3ebe3;
   --primitive-wash: #efe4da;
-  --primitive-moon: #26332d;
+  --primitive-moon: #2f3b33;
   --primitive-moon-muted: #4e5953;
   --primitive-trunk: #665044;
   --primitive-trunk-highlight: #a17c5e;
@@ -21,7 +21,7 @@
   --primitive-destructive: #9e2a35;
 
   /* Warm washi paper system */
-  --sj-paper-canvas: #faf6f0;
+  --sj-paper-canvas: #f8f4ee;
   --sj-paper-canvas-deep: #f7f1e9;
   --sj-paper-elevated: #fffdf9;
   --sj-paper-elevated-glass: rgb(255 253 249 / 88%);
@@ -36,8 +36,8 @@
   --sj-pill-active-fill: rgb(214 134 152 / 16%);
   --sj-pill-active-text: #5a2d3c;
   --sj-pill-active-border: rgb(196 108 130 / 30%);
-  --sj-primary-ink: #2d3a32;
-  --sj-primary-ink-hover: #24312a;
+  --sj-primary-ink: #2f3b33;
+  --sj-primary-ink-hover: #26332d;
   --sj-primary-text: #fffdf9;
   --sj-ink-warm: #3a2e28;
 
@@ -46,7 +46,7 @@
   --color-background-elevated: var(--sj-paper-elevated);
   --color-surface: var(--sj-paper-elevated-glass);
   --color-surface-raised: var(--sj-paper-elevated);
-  --color-text-primary: #26332d;
+  --color-text-primary: #2f3b33;
   --color-text-secondary: #4e5953;
   --color-border: var(--sj-control-border);
   --color-border-strong: rgb(58 46 40 / 16%);

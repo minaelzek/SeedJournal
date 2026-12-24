@@ -26,7 +26,7 @@
   background:
     radial-gradient(circle at 50% 16%, rgb(255 246 240 / 90%), transparent 44%),
     radial-gradient(ellipse 70% 50% at 50% 92%, rgb(232 200 196 / 18%), transparent 58%),
-    linear-gradient(165deg, #f7f0e8 0%, #f2e8dc 48%, #efe3d8 100%);
+    linear-gradient(165deg, #f8f4ee 0%, #f3ebe3 48%, #efe4da 100%);
 }
 
 .sj-welcome__sky {

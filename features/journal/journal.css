@@ -1709,8 +1709,8 @@
   padding: 0 1.1rem;
   border: 0;
   border-radius: 999px;
-  color: var(--sj-color-blossom-light);
-  background: var(--sj-color-text);
+  color: var(--sj-primary-text, #fffdf9);
+  background: var(--sj-primary-ink, #2f3b33);
   font-family: var(--sj-font-ui);
   font-size: var(--text-sm);
   font-weight: 600;
@@ -1719,10 +1719,10 @@
 }
 
 .sj-converse__leave:not(:disabled) {
-  background: color-mix(in srgb, var(--sj-color-text) 84%, white);
+  background: color-mix(in srgb, var(--sj-primary-ink, #2f3b33) 84%, white);
   box-shadow:
     inset 0 1px 0 rgb(255 255 255 / 24%),
-    0 0.3rem 0.85rem color-mix(in srgb, var(--sj-color-text) 14%, transparent);
+    0 0.3rem 0.85rem color-mix(in srgb, var(--sj-primary-ink, #2f3b33) 14%, transparent);
 }
 
 .sj-converse__leave:disabled {

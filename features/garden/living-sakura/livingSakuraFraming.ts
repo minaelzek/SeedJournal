@@ -19,7 +19,7 @@ export interface ProductTreeFraming {
 }
 
 /** Warm courtyard air — ivory-blush washi, never a banded desert horizon. */
-export const COURTYARD_AIR_COLOR = "#F7F2EC";
+export const COURTYARD_AIR_COLOR = "#F8F4EE";
 
 export interface ProductCourtyardAtmosphere {
   color: string;

@@ -1144,8 +1144,8 @@
   padding: 0 var(--sj-space-6, 1.5rem);
   border: 1px solid var(--sj-color-text);
   border-radius: 999px;
-  color: var(--sj-color-blossom-light);
-  background: var(--sj-color-text);
+  color: var(--sj-primary-text, #fffdf9);
+  background: var(--sj-primary-ink, #2f3b33);
   box-shadow:
     0 0.55rem 2.1rem color-mix(in srgb, var(--sj-color-void) 30%, transparent),
     0 0 2.2rem color-mix(in srgb, var(--sj-color-blossom) 20%, transparent);
@@ -1163,7 +1163,7 @@
 }
 
 .sj-journal-cta:hover {
-  background: color-mix(in srgb, var(--sj-color-text) 88%, var(--sj-color-leaf));
+  background: color-mix(in srgb, var(--sj-primary-ink, #2f3b33) 88%, var(--sj-color-leaf));
   box-shadow:
     0 0.8rem 2.5rem color-mix(in srgb, var(--sj-color-void) 38%, transparent),
     0 0 2.6rem color-mix(in srgb, var(--sj-color-blossom) 28%, transparent);

@@ -47,7 +47,7 @@ describe("home tree framing + attached memory petals", () => {
     const sproutAir = productCourtyardAtmosphere(1);
     expect(seedAir.fogNear).toBeGreaterThan(stone.distance);
     expect(sproutAir.fogNear).toBeGreaterThan(productTreeFraming(1).distance);
-    expect(seedAir.color).toBe("#F7F2EC");
+    expect(seedAir.color).toBe("#F8F4EE");
   });
 
   it("frames the welcome seed as a nest above the card, not a close brown dome", () => {

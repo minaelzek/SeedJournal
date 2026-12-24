@@ -9,7 +9,7 @@
   background:
     radial-gradient(circle at 50% 0%, rgb(255 253 249 / 92%), transparent 28rem),
     radial-gradient(ellipse 70% 40% at 50% 100%, rgb(232 180 176 / 10%), transparent 46%),
-    linear-gradient(165deg, #faf6f0 0%, #f7f1e9 52%, #f3ebe3 100%);
+    linear-gradient(165deg, #f8f4ee 0%, #f7f1e9 52%, #f3ebe3 100%);
 }
 
 .sj-privacy__nav {
