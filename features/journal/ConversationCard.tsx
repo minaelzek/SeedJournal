@@ -15,6 +15,7 @@ import {
 } from "@/features/reflection";
 import type { JournalMood, PromptCategory } from "@/lib/contracts";
 import { MoodCheckIn } from "./MoodCheckIn";
+import { JOURNAL_MOOD_LABELS } from "./mood";
 import type { RitualState } from "./ritual-machine";
 import type { SaveState } from "./types";
 import {
@@ -157,6 +158,7 @@ export function ConversationCard({
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
   const [tagDraft, setTagDraft] = useState("");
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const activeField: VoiceField =
     state.stage === "second-reflection-offered"
       ? "second"
@@ -499,7 +501,7 @@ export function ConversationCard({
               placeholder="Write to the seed…"
               onKeyDown={continueFromKeyboard}
               maxLength={FIELD_LIMIT.body}
-              rows={asks ? 2 : 3}
+              rows={asks ? 3 : 5}
               autoFocus={!asks}
               spellCheck
               onFocus={() =>
@@ -559,64 +561,107 @@ export function ConversationCard({
           </div>
         )}
         {showCrisis && !receiving ? <CrisisSupportCard /> : null}
-        {!receiving && (onCategory || onTags) ? (
-          <div className="sj-converse__meta">
-            {onCategory ? (
-              <div
-                className="sj-converse__chips"
-                role="group"
-                aria-label="Optional category"
-              >
-                {CATEGORY_CHIPS.map((item) => (
-                  <button
-                    key={item.value}
-                    type="button"
-                    className="sj-converse__chip"
-                    aria-pressed={state.entry.prompt.category === item.value}
-                    onClick={() => onCategory(item.value)}
+        {!receiving && (onCategory || onTags || onMood) ? (
+          <div className="sj-converse__details" data-open={detailsOpen || undefined}>
+            <button
+              type="button"
+              className="sj-converse__details-toggle"
+              data-converse-control="details"
+              aria-expanded={detailsOpen}
+              aria-controls="sj-converse-details"
+              onClick={() => {
+                if (detailsOpen && tagDraft.trim()) addTag();
+                setDetailsOpen((open) => !open);
+              }}
+            >
+              <span>Add details</span>
+              <small>
+                {[
+                  onCategory
+                    ? CATEGORY_CHIPS.find(
+                        (item) => item.value === state.entry.prompt.category,
+                      )?.label
+                    : null,
+                  onMood && state.entry.mood
+                    ? JOURNAL_MOOD_LABELS[state.entry.mood]
+                    : null,
+                  onTags && state.entry.tags.length > 0
+                    ? `${state.entry.tags.length} tag${state.entry.tags.length === 1 ? "" : "s"}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "Category · Mood · Tag"}
+              </small>
+            </button>
+            {detailsOpen ? (
+              <div className="sj-converse__meta" id="sj-converse-details">
+                {onCategory ? (
+                  <div
+                    className="sj-converse__chips"
+                    role="group"
+                    aria-label="Optional category"
                   >
-                    {item.label}
-                  </button>
-                ))}
+                    {CATEGORY_CHIPS.map((item) => (
+                      <button
+                        key={item.value}
+                        type="button"
+                        className="sj-converse__chip"
+                        aria-pressed={state.entry.prompt.category === item.value}
+                        onClick={() => onCategory(item.value)}
+                      >
+                        {item.label}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+                {onTags ? (
+                  <div className="sj-converse__tags">
+                    {state.entry.tags.map((tag) => (
+                      <button
+                        key={tag}
+                        type="button"
+                        className="sj-converse__tag"
+                        aria-label={`Remove tag ${tag}`}
+                        onClick={() =>
+                          onTags(state.entry.tags.filter((item) => item !== tag))
+                        }
+                      >
+                        {tag}
+                      </button>
+                    ))}
+                    <label className="sj-converse__sr" htmlFor="journal-tag">
+                      Add a tag
+                    </label>
+                    <input
+                      id="journal-tag"
+                      className="sj-converse__tag-input"
+                      value={tagDraft}
+                      maxLength={32}
+                      placeholder="Add a tag"
+                      onChange={(event) => setTagDraft(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key !== "Enter") return;
+                        event.preventDefault();
+                        addTag();
+                      }}
+                      onBlur={() => {
+                        if (tagDraft.trim()) addTag();
+                        onBlur();
+                      }}
+                    />
+                  </div>
+                ) : null}
+                {onMood ? (
+                  <MoodCheckIn
+                    compact
+                    value={state.entry.mood}
+                    onChange={onMood}
+                  />
+                ) : null}
               </div>
-            ) : null}
-            {onTags ? (
-              <div className="sj-converse__tags">
-                {state.entry.tags.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className="sj-converse__tag"
-                    aria-label={`Remove tag ${tag}`}
-                    onClick={() =>
-                      onTags(state.entry.tags.filter((item) => item !== tag))
-                    }
-                  >
-                    {tag}
-                  </button>
-                ))}
-                <label className="sj-converse__sr" htmlFor="journal-tag">
-                  Add a tag
-                </label>
-                <input
-                  id="journal-tag"
-                  className="sj-converse__tag-input"
-                  value={tagDraft}
-                  maxLength={32}
-                  placeholder="Add a tag"
-                  onChange={(event) => setTagDraft(event.target.value)}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter") return;
-                    event.preventDefault();
-                    addTag();
-                  }}
-                  onBlur={() => {
-                    if (tagDraft.trim()) addTag();
-                    onBlur();
-                  }}
-                />
-              </div>
-            ) : null}
+            ) : (
+              <div id="sj-converse-details" hidden />
+            )}
           </div>
         ) : null}
         {awaitingSeed ? (
@@ -628,13 +673,6 @@ export function ConversationCard({
             {continueHint()}.
           </p>
         )}
-        {onMood && !receiving ? (
-          <MoodCheckIn
-            compact
-            value={state.entry.mood}
-            onChange={onMood}
-          />
-        ) : null}
 
         {listening ? (
           <p className="sj-converse__listening" role="status">

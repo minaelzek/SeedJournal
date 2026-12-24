@@ -242,58 +242,39 @@ export function TreeFirstHome({
           aria-hidden="true"
         />
 
-        {memories.length > 0 ? (
-          <div
-            className="sj-home__memory-control"
-            data-memory-selected={selectedEntryId ? "true" : undefined}
-          >
-            {/*
-              Garden petal taps set selectedEntryId in SeedJournalApp/AppFrame.
-              MemoryNavigator opens the petal viewer for that entry (no body in 3D).
-            */}
-            <p className="sr-only">
-              Use Explore memory petals to open a journal with the keyboard.
-            </p>
-            <MemoryNavigator
-              memories={memories}
-              selectedEntryId={selectedEntryId}
-              onSelectEntry={(entryId) => onSelectEntry?.(entryId)}
-              onReadEntry={onReadEntry}
-              onRevisitEntry={onRevisitEntry}
-            />
-          </div>
-        ) : null}
-
         {/*
-          Bottom dock system — single safe-area stack so return bud, On This Day,
-          care rhythm, and primary CTA never absolute-collide on ~375px.
+          Bottom dock system — one frosted sanctuary stack so growth copy,
+          care rhythm, Memories, and the primary CTA never collide on ~360px.
         */}
-        <div className="sj-home__dock">
-          <div className="sj-home__stage-inspect">
-            <button
-              type="button"
-              className="sj-home__stage-label"
-              aria-expanded={stageOpen}
-              onClick={() => setStageOpen((open) => !open)}
-            >
-              {stageCopy.title.replace(/\.$/u, "")}
-            </button>
-            {stageOpen ? (
-              <p className="sj-home__stage-detail" role="status">
-                {stageDetail}{" "}
-                {nextGrowth
-                  ? nextGrowth.description
-                  : "The tree keeps growing with each page you leave."}
-              </p>
+        <div className="sj-home__sanctuary">
+          <div className="sj-home__dock">
+          <div className="sj-home__growth">
+            <div className="sj-home__stage-inspect">
+              <button
+                type="button"
+                className="sj-home__stage-label"
+                aria-expanded={stageOpen}
+                onClick={() => setStageOpen((open) => !open)}
+              >
+                {stageCopy.title.replace(/\.$/u, "")}
+              </button>
+              {stageOpen ? (
+                <p className="sj-home__stage-detail" role="status">
+                  {stageDetail}{" "}
+                  {nextGrowth
+                    ? nextGrowth.description
+                    : "The tree keeps growing with each page you leave."}
+                </p>
+              ) : null}
+            </div>
+            {nextGrowth && hasBegun ? (
+              <p className="sj-home__milestone">{nextGrowth.label}</p>
             ) : null}
           </div>
           {showDockTitle ? (
             <h1 id="sj-home-title" className="sj-home__arrival">
               {dockTitle}
             </h1>
-          ) : null}
-          {nextGrowth && hasBegun ? (
-            <p className="sj-home__milestone">{nextGrowth.label}</p>
           ) : null}
           {onThisDay.length > 0 && !hasReturnBud ? (
             <section
@@ -422,6 +403,31 @@ export function TreeFirstHome({
             >
               Start a fresh page
             </button>
+          ) : null}
+        </div>
+
+          {memories.length > 0 ? (
+            <div
+              className="sj-home__memory-control"
+              data-memory-selected={selectedEntryId ? "true" : undefined}
+            >
+              {/*
+                Garden petal taps set selectedEntryId in SeedJournalApp/AppFrame.
+                MemoryNavigator opens the petal viewer for that entry (no body in 3D).
+                Kept outside the frosted dock so the memory sheet is not trapped by
+                the dock's backdrop-filter containing block.
+              */}
+              <p className="sr-only">
+                Use Explore memory petals to open a journal with the keyboard.
+              </p>
+              <MemoryNavigator
+                memories={memories}
+                selectedEntryId={selectedEntryId}
+                onSelectEntry={(entryId) => onSelectEntry?.(entryId)}
+                onReadEntry={onReadEntry}
+                onRevisitEntry={onRevisitEntry}
+              />
+            </div>
           ) : null}
         </div>
       </HomeRoot>
