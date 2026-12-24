@@ -179,14 +179,15 @@ function ResponsiveCamera({
   const { size } = useThree();
   const narrow = size.width / Math.max(size.height, 1) < 0.82;
   const short = size.height < 760;
+  const beside = welcomeStage && !narrow && size.width >= 900;
   const framing = revealMode
     ? revealShootFraming(journalCount, narrow)
     : welcomeStage
-      ? welcomeSeedFraming({ narrow, short })
+      ? welcomeSeedFraming({ narrow, short, beside })
       : productTreeFraming(journalCount, { narrow, aboveCard });
   const focus = useMemo(
-    () => new THREE.Vector3(0, framing.focusY, 0),
-    [framing.focusY],
+    () => new THREE.Vector3(framing.lookX ?? 0, framing.focusY, 0),
+    [framing.focusY, framing.lookX],
   );
   // Pull back so the volumetric crown stays framed through a full walk-around.
   // Early journals use closer framing so the companion sits above the home dock.

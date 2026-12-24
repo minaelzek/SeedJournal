@@ -94,14 +94,15 @@
 
 .sj-welcome__garden-fallback {
   display: grid;
-  place-items: center;
+  place-items: start center;
+  padding-top: min(10vh, 5.5rem);
   background: transparent;
 }
 
 .sj-welcome__seed-scene {
   width: min(72vw, 22rem);
   height: auto;
-  margin-top: -22vh;
+  margin-top: 0;
   filter: drop-shadow(0 1.1rem 1.8rem rgb(90 61 44 / 12%));
   animation: sj-welcome-seed-breath 3.6s ease-in-out infinite;
 }
@@ -181,19 +182,25 @@
 .sj-welcome > main {
   position: relative;
   z-index: 1;
-  align-self: end;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  align-self: stretch;
   justify-self: stretch;
   width: 100%;
+  min-height: 100%;
+  padding-top: min(34vh, 17.5rem);
 }
 
 .sj-welcome__hero {
   position: relative;
   z-index: 1;
-  align-self: end;
+  align-self: center;
   justify-self: center;
   width: min(100%, 34rem);
   max-width: 34rem;
-  margin: 0;
+  margin: 0 auto;
   padding: 1.15rem 1rem max(1.75rem, env(safe-area-inset-bottom));
   border-radius: 1.5rem;
   text-align: center;
@@ -208,9 +215,12 @@
     max-width: none;
   }
 
+  .sj-welcome__garden-fallback {
+    padding-top: min(8vh, 4.25rem);
+  }
+
   .sj-welcome__seed-scene {
-    width: min(82vw, 19rem);
-    margin-top: -28vh;
+    width: min(78vw, 17.5rem);
   }
 
   .sj-welcome__garden,
@@ -225,9 +235,16 @@
 }
 
 @media (max-height: 46rem) {
+  .sj-welcome > main {
+    padding-top: min(22vh, 9.5rem);
+  }
+
+  .sj-welcome__garden-fallback {
+    padding-top: min(6vh, 2.75rem);
+  }
+
   .sj-welcome__seed-scene {
     width: min(58vw, 15rem);
-    margin-top: -34vh;
   }
 
   .sj-welcome__hero {
@@ -246,6 +263,43 @@
 
   .sj-welcome__auth {
     margin-top: 1.05rem;
+  }
+}
+
+@media (min-width: 56rem) {
+  .sj-welcome {
+    grid-template-columns: minmax(16rem, 1fr) min(36rem, 40vw);
+    column-gap: clamp(1.25rem, 3vw, 2.75rem);
+  }
+
+  .sj-welcome__nav {
+    grid-column: 1 / -1;
+  }
+
+  .sj-welcome > main {
+    grid-column: 2;
+    grid-row: 2;
+    justify-content: center;
+    align-self: stretch;
+    padding-top: 0.5rem;
+    padding-bottom: 0.75rem;
+  }
+
+  .sj-welcome__hero {
+    width: 100%;
+    max-width: none;
+    margin: 0;
+  }
+
+  .sj-welcome__garden-fallback {
+    place-items: center start;
+    padding-top: 0;
+    padding-left: clamp(2.5rem, 11vw, 9rem);
+    padding-right: min(42vw, 38rem);
+  }
+
+  .sj-welcome__seed-scene {
+    width: min(26vw, 20rem);
   }
 }
 
@@ -511,8 +565,8 @@
 
 .sj-welcome__sandbox {
   width: 100%;
-  margin-top: 1.35rem;
-  padding: 1rem 0.9rem 1.05rem;
+  margin-top: 1rem;
+  padding: 0.85rem 0.85rem 0.9rem;
   border: 1px solid rgb(38 51 45 / 10%);
   border-radius: 1.15rem;
   background: rgb(255 252 248 / 72%);
@@ -552,7 +606,7 @@
 
 .sj-welcome__sandbox-field {
   width: 100%;
-  min-height: 5.5rem;
+  min-height: 4.5rem;
   padding: 0.75rem 0.85rem;
   border: 1px solid rgb(38 51 45 / 16%);
   border-radius: 0.9rem;
@@ -563,9 +617,8 @@
 }
 
 .sj-welcome__sandbox-field:focus-visible {
-  outline: 2px solid
-    color-mix(in srgb, var(--sj-color-blossom-shadow, var(--color-focus)) 72%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-welcome__cta--sandbox {
