@@ -101,7 +101,7 @@ test("garden reply stays with the sister page and the tree grows", async () => {
     });
 
     await page.getByRole("button", { name: "Leave with the tree" }).click();
-    const back = page.getByRole("button", { name: "Return to your sakura" });
+    const back = page.getByRole("button", { name: "Continue" });
     await back.waitFor({ state: "visible", timeout: 20_000 });
     await page.screenshot({
       path: resolve(shots, "living-conversation-grew.png"),

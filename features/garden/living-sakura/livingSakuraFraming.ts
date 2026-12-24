@@ -18,8 +18,8 @@ export interface ProductTreeFraming {
   lookX?: number;
 }
 
-/** Warm courtyard air — matches living stage cream, not a greyer canvas void. */
-export const COURTYARD_AIR_COLOR = "#f2e8dc";
+/** Warm courtyard air — ivory-blush washi, never a banded desert horizon. */
+export const COURTYARD_AIR_COLOR = "#F7F2EC";
 
 export interface ProductCourtyardAtmosphere {
   color: string;
