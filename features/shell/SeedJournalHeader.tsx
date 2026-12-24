@@ -64,7 +64,7 @@ export function SeedJournalHeader({
               title={weather.description}
             >
               <span aria-hidden />
-              {weather.label}
+              <span className="sj-header__weather-label">{weather.label}</span>
             </p>
             <p className="sr-only">
               Garden weather: {weather.label}. {weather.description}

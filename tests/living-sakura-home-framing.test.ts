@@ -160,7 +160,7 @@ describe("home tree framing + attached memory petals", () => {
     expect(model).toContain("resolveVisibleHost");
     expect(model).toContain("localOnVisibleHost");
     expect(css).toContain("sj-home__dock");
-    expect(css).toContain("max-height: min(42dvh, 22rem)");
+    expect(css).toContain("max-height: min(52dvh, 28rem)");
   });
 
   it("living CSS cascade lock beats stage and mobile garden transforms", () => {
