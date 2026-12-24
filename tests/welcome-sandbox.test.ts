@@ -98,7 +98,7 @@ describe("welcome first-impression craft", () => {
     expect(sandbox).toContain("Continue to sign in");
     expect(sandbox).toContain("Signing in carries this reflection into your garden automatically.");
     expect(sandbox).toContain("sj-welcome__petal-svg");
-    expect(signIn).toContain("Preview garden — a shared test space, not a private journal.");
+    expect(signIn).toContain("Preview garden, not a private journal.");
     expect(signIn).toContain("persistTryDraftBeforeSignIn");
   });
 });

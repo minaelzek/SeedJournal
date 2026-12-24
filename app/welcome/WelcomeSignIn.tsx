@@ -262,7 +262,7 @@ export function WelcomeSignIn({
           }}
         >
           <p className="sj-welcome__preview-banner" role="status">
-            Preview garden — a shared test space, not a private journal.
+            Preview garden, not a private journal.
           </p>
           <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
             Test garden key

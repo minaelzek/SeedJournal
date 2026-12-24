@@ -89,31 +89,31 @@ export function WelcomeSandbox() {
             >
               <svg
                 className="sj-welcome__petal-svg"
-                viewBox="0 0 36 44"
+                viewBox="0 0 48 56"
                 focusable="false"
               >
                 <path
-                  d="M18 3.2c6.4 3.4 12.4 10.2 12.6 18.1.2 7.4-4.6 14.8-12.6 19.5C10 36.1 5.2 28.7 5.4 21.3 5.6 13.4 11.6 6.6 18 3.2Z"
+                  d="M24 6.2c1.4 3.6 3.2 5.4 6.6 6.2 5.8 1.4 10.8 7.2 10.6 14.4-.2 8.2-6.4 16.6-17.2 22.4C13 43.4 6.8 35 6.6 26.8 6.4 19.6 11.4 13.8 17.2 12.4 20.6 11.6 22.6 9.8 24 6.2Z"
                   fill="url(#sj-welcome-petal-fill)"
                 />
                 <path
-                  d="M18 8.4c.2 8.6.4 17.4 0 26.4"
+                  d="M24 12.4c.15 9.2.2 18.6 0 28.2"
                   fill="none"
-                  stroke="rgb(255 253 249 / 55%)"
-                  strokeWidth="1.1"
+                  stroke="rgb(255 253 249 / 58%)"
+                  strokeWidth="1.15"
                   strokeLinecap="round"
                 />
                 <defs>
                   <linearGradient
                     id="sj-welcome-petal-fill"
-                    x1="10"
-                    y1="6"
-                    x2="28"
-                    y2="40"
+                    x1="12"
+                    y1="8"
+                    x2="36"
+                    y2="50"
                     gradientUnits="userSpaceOnUse"
                   >
                     <stop stopColor="#fff8f4" />
-                    <stop offset="0.42" stopColor="#f0b7c4" />
+                    <stop offset="0.38" stopColor="#f3c0cb" />
                     <stop offset="1" stopColor="#c78179" />
                   </linearGradient>
                 </defs>
