@@ -1924,11 +1924,6 @@ export function SeedJournalApp({
           </button>
         </div>
       ) : null}
-      <SyncStatus
-        state={syncState}
-        message={syncMessage}
-        onRetry={() => void flushEncryptedOutbox()}
-      />
       {editingConflict ? (
         <p className="sj-editing-conflict" role="status">
           {editingConflict}

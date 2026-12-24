@@ -175,7 +175,11 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
 
     await page.getByRole("button", { name: "Return to garden" }).click();
     await page.getByRole("button", { name: "Open journal archive" }).click();
-    await page.locator(".sj-archive__row").first().click();
+    await page
+      .locator(".sj-archive__row")
+      .filter({ has: page.locator(".sj-archive__row-form") })
+      .first()
+      .click();
     await page.getByRole("button", { name: "Delete entry" }).click();
     await page.getByRole("button", { name: "Delete entry" }).last().click();
     await page.locator("main.sj-home").waitFor({ state: "visible" });
@@ -194,10 +198,13 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
       .filter({ hasText: "Offline. Changes will sync when you reconnect." })
       .waitFor({ state: "visible", timeout: 15_000 });
     const syncedDraft = page.waitForResponse(
-      (response) =>
-        response.url().endsWith("/api/entries") &&
-        response.request().method() === "POST" &&
-        response.ok(),
+      (response) => {
+        const path = new URL(response.url()).pathname;
+        const method = response.request().method();
+        const created = path === "/api/entries" && method === "POST";
+        const updated = /^\/api\/entries\/[^/]+$/.test(path) && method === "PUT";
+        return (created || updated) && response.ok();
+      },
       { timeout: 15_000 },
     );
     await context.setOffline(false);
