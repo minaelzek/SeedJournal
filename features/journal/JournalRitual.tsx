@@ -74,7 +74,7 @@ export interface JournalRitualProps extends NewJournalOptions {
   onFresh?: () => void;
 }
 
-/** Kept for existing imports. The card offers only after focus leaves, not on a typing timer. */
+/** Kept for existing imports. The card offers a garden line only after Send or ⌘↵. */
 export const CONVERSATION_OFFER_MS = 1_400;
 
 export function JournalRitual({
@@ -113,7 +113,6 @@ export function JournalRitual({
   const [isCompleting, setIsCompleting] = useState(false);
   const saveVersion = useRef(0);
   const pendingCompletionId = useRef<string | undefined>(undefined);
-  const cardOffered = useRef({ writing: false, reflection: false });
 
   const previousBodies = useMemo(
     () => previousEntries.slice(0, 10).map((entry) => entry.payload.body),
@@ -162,7 +161,7 @@ export function JournalRitual({
     dispatch({ type: "begin-writing" });
   }, [layout, state.stage]);
 
-  // The card offers a garden line after Send or when focus leaves, never on a typing timer.
+  // The card offers a garden line after Send or ⌘↵, never on blur or a typing timer.
 
   useEffect(() => {
     if (layout !== "card" || state.stage !== "nurtured") return;
@@ -400,40 +399,13 @@ export function JournalRitual({
           dispatch({ type: "answer-second-follow-up", response })
         }
         onBlur={() => void saveImmediately()}
-        onSettle={(field, value) => {
-          if (field === "body") {
-            if (state.stage !== "writing" || cardOffered.current.writing) return;
-            if (!value.trim()) return;
-            dispatch({ type: "set-body", body: value });
-            const preview = composeGardenReply({
-              text: value,
-              renderedPrompt: state.entry.prompt.renderedText,
-              turn: 1,
-            });
-            if (preview.kind === "silent") return;
-            cardOffered.current.writing = true;
-            dispatch({
-              type: "offer-reflection",
-              previousBodies,
-              previousFollowUpIds,
-            });
-            return;
-          }
-          if (state.stage !== "reflection-offered" || cardOffered.current.reflection) {
-            return;
-          }
-          if (!value.trim()) return;
-          cardOffered.current.reflection = true;
-          dispatch({ type: "answer-follow-up", response: value });
-          dispatch({
-            type: "offer-second-reflection",
-            previousBodies,
-            previousFollowUpIds,
-          });
-        }}
         onInsight={(seedInsight) =>
           dispatch({ type: "set-seed-insight", seedInsight })
         }
+        onCategory={(category) =>
+          dispatch({ type: "set-category", category })
+        }
+        onTags={(tags) => dispatch({ type: "set-tags", tags })}
         onReturnBud={(scheduled) =>
           dispatch({ type: "set-return-bud", scheduled })
         }
@@ -447,7 +419,8 @@ export function JournalRitual({
           dispatch({ type: "skip-follow-up" });
         }}
         onSend={() => {
-          if (!state.entry.body.trim() || state.stage !== "writing") return;
+          if (!state.entry.body.trim()) return;
+          if (state.stage !== "writing" && state.stage !== "new") return;
           dispatch({
             type: "offer-reflection",
             previousBodies,

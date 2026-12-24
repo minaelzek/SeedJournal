@@ -28,6 +28,7 @@ export interface RitualState extends JournalRitualDraft {
 
 export type RitualAction =
   | { type: "choose-category"; category: PromptCategory }
+  | { type: "set-category"; category: PromptCategory }
   | { type: "different-opening" }
   | { type: "begin-writing" }
   | { type: "set-title"; title: string }
@@ -226,7 +227,7 @@ function withSecondFollowUp(
     turn: 2,
     heavy: pageIsHeavy(state.entry.body),
   });
-  if (!followUp.asks) return state;
+  if (!followUp.asks && followUp.kind !== "distress") return state;
 
   return {
     ...state,
@@ -271,6 +272,15 @@ export function ritualReducer(
   switch (action.type) {
     case "choose-category":
       return replacePrompt(state, action.category, 0);
+    case "set-category":
+      return {
+        ...state,
+        category: action.category,
+        entry: {
+          ...state.entry,
+          prompt: { ...state.entry.prompt, category: action.category },
+        },
+      };
     case "different-opening":
       return replacePrompt(
         state,

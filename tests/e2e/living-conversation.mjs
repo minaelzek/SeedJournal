@@ -75,7 +75,7 @@ async function beginReflection(page) {
 async function settleJournal(page, text) {
   const body = page.getByLabel("Journal entry");
   await body.fill(text);
-  await body.blur();
+  await page.getByRole("button", { name: "Send" }).click();
   const ask = page.locator("#sj-converse-ask, .sj-converse__ask").last();
   await ask.waitFor({ state: "visible", timeout: 20_000 });
   const reply = (await ask.innerText()).replace(/\s+/g, " ").trim();
@@ -152,7 +152,7 @@ test("a phone journal keeps the question and leave control on screen", async () 
       await body.fill(
         "I felt sad and still grateful for the quiet in the kitchen.",
       );
-      await body.blur();
+      await page.getByRole("button", { name: "Send" }).click();
 
       const question = page.locator("#sj-converse-ask, .sj-converse__ask").last();
       await question.waitFor({ state: "visible", timeout: 20_000 });
