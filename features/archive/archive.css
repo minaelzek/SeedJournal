@@ -637,6 +637,38 @@
   color: var(--color-text-secondary);
 }
 
+@media (max-width: 39.99rem) {
+  .sj-archive__row-wrap {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .sj-archive__draft-delete,
+  .sj-archive__draft-confirm {
+    margin-top: 0;
+    margin-left: 2.15rem;
+    justify-self: start;
+  }
+
+  .sj-archive__row {
+    grid-template-columns: 1.1rem minmax(0, 1fr);
+    grid-template-areas:
+      "petal date"
+      "petal body";
+  }
+
+  .sj-archive__petal-mark {
+    grid-area: petal;
+  }
+
+  .sj-archive__row time {
+    grid-area: date;
+  }
+
+  .sj-archive__row > span:last-child {
+    grid-area: body;
+  }
+}
+
 @media (min-width: 40rem) {
   .sj-archive__row {
     grid-template-columns: 1.1rem 8.5rem minmax(0, 1fr);
@@ -922,6 +954,7 @@
 }
 
 .sj-entry-reader #journal-title,
+.sj-entry-reader #journal-body,
 .sj-entry-reader__edit-layer textarea,
 .sj-entry-reader__tags input {
   width: 100%;
@@ -935,7 +968,16 @@
   box-shadow: inset 0 1px 2px rgb(45 34 28 / 4%);
 }
 
+.sj-entry-reader #journal-body {
+  min-height: 12rem;
+  padding: 1rem 1.05rem;
+  font-family: var(--sj-font-poetic);
+  font-size: var(--text-lg);
+  line-height: 1.7;
+}
+
 .sj-entry-reader #journal-title:focus-visible,
+.sj-entry-reader #journal-body:focus-visible,
 .sj-entry-reader__edit-layer textarea:focus-visible,
 .sj-entry-reader__tags input:focus-visible {
   border-color: var(--color-focus);
