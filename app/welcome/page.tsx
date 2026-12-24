@@ -12,7 +12,7 @@ export const metadata = {
 
 export default function WelcomePage() {
   return (
-    <main className="sj-welcome" id="main-content">
+    <div className="sj-welcome">
       <SkipLink />
       <div className="sj-welcome__sky" aria-hidden="true" />
       <div className="sj-welcome__garden" aria-hidden="true">
@@ -32,15 +32,17 @@ export default function WelcomePage() {
           </Link>
         </span>
       </nav>
-      <section className="sj-welcome__hero" aria-labelledby="sj-welcome-title">
-        <p className="sj-welcome__eyebrow">A private garden</p>
-        <h1 id="sj-welcome-title">A seed is waiting.</h1>
-        <p className="sj-welcome__lede">
-          Write when you are ready. Each finished page becomes a memory petal
-          on a living sakura that stays yours.
-        </p>
-        <WelcomeSignIn />
-      </section>
-    </main>
+      <main id="main-content" tabIndex={-1}>
+        <section className="sj-welcome__hero" aria-labelledby="sj-welcome-title">
+          <p className="sj-welcome__eyebrow">A private garden</p>
+          <h1 id="sj-welcome-title">A seed is waiting.</h1>
+          <p className="sj-welcome__lede">
+            Write when you are ready. Each finished page becomes a memory petal
+            on a living sakura that stays yours.
+          </p>
+          <WelcomeSignIn />
+        </section>
+      </main>
+    </div>
   );
 }

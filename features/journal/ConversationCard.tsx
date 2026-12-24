@@ -114,7 +114,7 @@ export function ConversationCard({
   const bodyRef = useRef<HTMLTextAreaElement>(null);
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const leaveRef = useRef<HTMLButtonElement>(null);
-  const cardRef = useRef<HTMLElement>(null);
+  const cardRef = useRef<HTMLElement | null>(null);
   const settleTimer = useRef<number | null>(null);
   const controlHoldTimer = useRef<number | null>(null);
   const controlHeld = useRef(false);
@@ -360,16 +360,16 @@ export function ConversationCard({
   return (
     <>
       <div className="sj-converse__veil" aria-hidden="true" />
-      <section
+      <main
         ref={cardRef}
         className="sj-converse"
         id="main-content"
+        tabIndex={-1}
         data-phase={phase}
         data-stage={state.stage}
         data-return-bud={showReturnBud || undefined}
         data-alert={completionError ? "true" : undefined}
-        aria-labelledby={showOpening ? "sj-converse-prompt" : undefined}
-        aria-label={showOpening ? undefined : "Journal"}
+        aria-labelledby="sj-converse-heading"
         onMouseDown={focusSheet}
         onPointerDown={(event) => {
           const target = event.target;
@@ -377,6 +377,9 @@ export function ConversationCard({
           if (target.closest("button")) holdForControl();
         }}
       >
+        <h1 id="sj-converse-heading" className="sj-converse__sr">
+          {showOpening ? "Revisit this memory" : "Journal"}
+        </h1>
         <div className="sj-converse__bar">
           <button
             type="button"
@@ -642,7 +645,7 @@ export function ConversationCard({
             {completionError}
           </p>
         ) : null}
-      </section>
+      </main>
     </>
   );
 }

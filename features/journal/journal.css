@@ -163,7 +163,7 @@
 
 .sj-ritual-progress__label {
   color: var(--color-text-secondary);
-  font-size: 0.69rem;
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1;
   letter-spacing: 0.12em;
@@ -254,7 +254,7 @@
   gap: 0.35rem;
   padding-inline: 0.25rem;
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -335,7 +335,7 @@
 .sj-ritual-field-label {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 650;
   line-height: 1.4;
   letter-spacing: 0.11em;
@@ -616,8 +616,8 @@
 
 .sj-writing-canvas label[for="journal-title"] {
   margin-bottom: 0.2rem;
-  color: color-mix(in srgb, var(--color-text-secondary) 72%, transparent);
-  font-size: 0.64rem;
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
   font-weight: 550;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -631,7 +631,7 @@
 }
 
 .sj-writing-canvas #journal-title {
-  min-height: 2.15rem;
+  min-height: 2.75rem;
   padding: 0;
   border: 0;
   border-radius: 0;
@@ -643,14 +643,16 @@
 }
 
 .sj-writing-canvas #journal-title::placeholder {
-  color: color-mix(in srgb, var(--color-text-secondary) 52%, transparent);
+  color: var(--color-text-secondary);
+  opacity: 1;
 }
 
 .sj-writing-canvas #journal-title:focus,
 .sj-writing-canvas #journal-title:focus-visible {
   border: 0;
   box-shadow: none;
-  outline: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-writing-canvas textarea {
@@ -662,7 +664,8 @@
 
 .sj-writing-canvas textarea:focus,
 .sj-writing-canvas textarea:focus-visible {
-  outline: none;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
   box-shadow: none;
 }
 
@@ -672,7 +675,7 @@
   align-items: center;
   margin-top: 1rem;
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.4;
 }
 
@@ -687,7 +690,7 @@
 }
 
 .sj-ritual-thread {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 0.9rem;
   border: 1px solid var(--color-border);
   border-radius: 999px;
@@ -774,7 +777,6 @@
   font-size: 1.12rem;
   line-height: 1.7;
   caret-color: var(--color-blossom-shadow);
-  outline: none;
   transition:
     border-color var(--motion-interface) ease,
     background-color var(--motion-interface) ease,
@@ -791,9 +793,12 @@
   box-shadow: none;
 }
 
-.sj-ritual-textarea:focus {
-  border-color: color-mix(in srgb, var(--color-focus) 62%, transparent);
+.sj-ritual-textarea:focus,
+.sj-ritual-textarea:focus-visible {
+  border-color: var(--color-focus);
   background: rgb(255 255 255 / 62%);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
   box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--color-focus) 8%, transparent);
 }
 
@@ -801,11 +806,14 @@
 .sj-writing-well .sj-ritual-textarea:focus-visible {
   border: 0;
   background: transparent;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
   box-shadow: none;
 }
 
 .sj-ritual-textarea::placeholder {
-  color: color-mix(in srgb, var(--color-text-secondary) 58%, transparent);
+  color: var(--color-text-secondary);
+  opacity: 1;
 }
 
 .sj-ritual-textarea--insight {
@@ -866,7 +874,7 @@
 
 .sj-return-bud-choice small {
   color: var(--color-text-secondary);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   line-height: 1.35;
 }
 
@@ -901,7 +909,7 @@
 
 .sj-return-bud-choice:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .sj-return-bud-choice:disabled {
@@ -1271,14 +1279,10 @@
 .sj-converse__leave:focus-visible,
 .sj-converse__quiet:focus-visible,
 .sj-converse__field:focus-visible,
-.sj-converse__carry input:focus-visible {
-  outline: 2px solid var(--sj-color-focus, var(--color-focus));
-  outline-offset: 3px;
-}
-
-.sj-converse__field:focus-visible {
-  outline: none;
-  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--sj-color-leaf) 70%, transparent);
+.sj-converse__carry input:focus-visible,
+.sj-converse__carry-line:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-converse__save {
@@ -1366,7 +1370,7 @@
 
 .sj-turn__who {
   font-family: var(--sj-font-ui);
-  font-size: 0.68rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1428,6 +1432,7 @@
   resize: none;
   overflow: auto;
   border: 0;
+  border-bottom: 1px solid var(--color-border);
   background: transparent;
   color: var(--sj-color-text);
   caret-color: var(--sj-color-blossom);
@@ -1435,6 +1440,12 @@
   font-size: 1.0625rem;
   line-height: 1.55;
   pointer-events: auto;
+}
+
+.sj-converse__field::placeholder,
+.sj-converse__carry-line::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
 }
 
 .sj-converse__field--answer {
@@ -1523,7 +1534,9 @@
 
 .sj-converse__carry input:focus-visible,
 .sj-converse__carry-line:focus-visible {
-  border-bottom-color: color-mix(in srgb, var(--sj-color-leaf) 70%, transparent);
+  border-bottom-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-converse__return-bud {

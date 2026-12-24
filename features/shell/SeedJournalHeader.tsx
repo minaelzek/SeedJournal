@@ -17,6 +17,8 @@ export interface SeedJournalHeaderProps {
   onBack?: () => void;
   compact?: boolean;
   weather?: GardenWeather;
+  /** Companion or composer is covering the garden. Keep header out of tab order. */
+  inert?: boolean;
 }
 
 export function SeedJournalHeader({
@@ -26,9 +28,15 @@ export function SeedJournalHeader({
   onBack,
   compact = false,
   weather,
+  inert = false,
 }: SeedJournalHeaderProps) {
   return (
-    <header className="sj-header" data-compact={compact || undefined}>
+    <header
+      className="sj-header"
+      data-compact={compact || undefined}
+      aria-hidden={inert || undefined}
+      inert={inert || undefined}
+    >
       <div className="sj-header__identity">
         {onBack ? (
           <button

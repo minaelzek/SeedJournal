@@ -76,7 +76,7 @@ export const EntryEditor = forwardRef<EntryEditorHandle, EntryEditorProps>(
               disabled={disabled}
               maxLength={160}
               placeholder="A quiet title"
-              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-4 font-[var(--font-poetic)] text-[18px] leading-[28px] text-[var(--color-text-primary)] outline-none transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--color-text-secondary)] focus-visible:border-[var(--color-focus)] focus-visible:ring-2 focus-visible:ring-[color:var(--color-focus)]/20 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 w-full rounded-[var(--radius-control)] border border-[var(--color-border)] bg-transparent px-4 font-[var(--font-poetic)] text-[18px] leading-[28px] text-[var(--color-text-primary)] transition-[border-color,box-shadow] duration-150 placeholder:text-[var(--color-text-secondary)] focus-visible:border-[var(--color-focus)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-50"
             />
           </div>
         ) : null}
@@ -95,7 +95,7 @@ export const EntryEditor = forwardRef<EntryEditorHandle, EntryEditorProps>(
           maxLength={200_000}
           placeholder={bodyPlaceholder}
           spellCheck
-          className="min-h-60 w-full resize-none overflow-hidden bg-transparent font-[var(--font-poetic)] text-[18px] leading-[30px] text-[var(--color-text-primary)] caret-[var(--color-blossom)] outline-none placeholder:text-[var(--color-text-secondary)]/60 disabled:cursor-not-allowed disabled:opacity-50"
+          className="min-h-60 w-full resize-none overflow-hidden bg-transparent font-[var(--font-poetic)] text-[18px] leading-[30px] text-[var(--color-text-primary)] caret-[var(--color-blossom)] placeholder:text-[var(--color-text-secondary)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--color-focus)] disabled:cursor-not-allowed disabled:opacity-50"
         />
       </div>
     );
