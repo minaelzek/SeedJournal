@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import { WelcomeLivingCompanion } from "./WelcomeLivingCompanion";
 import { WelcomeSignIn } from "./WelcomeSignIn";
@@ -20,7 +21,7 @@ export default function WelcomePage() {
       </div>
       <nav className="sj-welcome__nav" aria-label="Welcome">
         <span className="sj-welcome__wordmark">
-          <span aria-hidden className="sj-welcome__seed" />
+          <SeedJournalMark size="sm" />
           Seed Journal
         </span>
         <span className="sj-welcome__legal">
@@ -33,7 +34,7 @@ export default function WelcomePage() {
         </span>
       </nav>
       <section className="sj-welcome__hero" aria-labelledby="sj-welcome-title">
-        <p className="sj-welcome__eyebrow">A private garden</p>
+        <p className="sj-eyebrow sj-welcome__eyebrow">A private garden</p>
         <h1 id="sj-welcome-title">A seed is waiting.</h1>
         <p className="sj-welcome__lede">
           Write when you are ready. Each finished page becomes a memory petal

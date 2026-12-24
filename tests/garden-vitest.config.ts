@@ -13,6 +13,7 @@ export default defineConfig({
       "tests/garden-*.test.ts",
       "tests/living-sakura-*.test.ts",
       "tests/lab-surfaces.test.ts",
+      "tests/visual-craft.test.ts",
     ],
   },
 });

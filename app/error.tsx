@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import "@/features/shell/shell.css";
 
@@ -13,7 +14,7 @@ export default function GardenError({
   return (
     <main className="sj-lost" id="main-content">
       <SkipLink />
-      <span className="sj-lost__seed" aria-hidden="true" />
+      <SeedJournalMark size="lg" tile title="Seed Journal" />
       <h1>The garden stumbled.</h1>
       <div className="sj-lost__actions">
         <button type="button" className="sj-lost__retry" onClick={() => reset()}>

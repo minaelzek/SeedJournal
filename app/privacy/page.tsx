@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import "./privacy.css";
 
@@ -15,12 +16,14 @@ export default function PrivacyPage() {
     <main className="sj-privacy" id="main-content">
       <SkipLink />
       <nav className="sj-privacy__nav" aria-label="Privacy">
-        <Link href="/welcome">Seed Journal</Link>
-        {" · "}
+        <Link className="sj-privacy__brand" href="/welcome">
+          <SeedJournalMark size="sm" />
+          Seed Journal
+        </Link>
         <Link href="/terms">Terms</Link>
       </nav>
       <article>
-        <p className="sj-privacy__eyebrow">A private garden</p>
+        <p className="sj-eyebrow sj-privacy__eyebrow">A private garden</p>
         <h1>How a journal is kept.</h1>
         <p className="sj-privacy__lede">
           The words are yours. The garden can open them only while you are

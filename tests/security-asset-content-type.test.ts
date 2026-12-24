@@ -9,6 +9,9 @@ describe("static asset content types", () => {
   it("treats hashed bundles and brand images as static assets", () => {
     expect(isStaticAssetPath("/assets/framework-CiyC4r-H.js")).toBe(true);
     expect(isStaticAssetPath("/og.svg")).toBe(true);
+    expect(isStaticAssetPath("/icon.svg")).toBe(true);
+    expect(isStaticAssetPath("/favicon.ico")).toBe(true);
+    expect(isStaticAssetPath("/apple-touch-icon.png")).toBe(true);
     expect(isStaticAssetPath("/welcome")).toBe(false);
   });
 
@@ -42,5 +45,8 @@ describe("static asset content types", () => {
       "text/css; charset=utf-8",
     );
     expect(contentTypeForAssetPath("/assets/font.woff2")).toBe("font/woff2");
+    expect(contentTypeForAssetPath("/favicon.ico")).toBe("image/x-icon");
+    expect(contentTypeForAssetPath("/apple-touch-icon.png")).toBe("image/png");
+    expect(contentTypeForAssetPath("/icon.svg")).toBe("image/svg+xml");
   });
 });

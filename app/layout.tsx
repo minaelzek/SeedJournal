@@ -40,6 +40,13 @@ export async function generateMetadata(): Promise<Metadata> {
     description:
       "A private reflection ritual that nurtures a living sakura tree.",
     applicationName: "Seed Journal",
+    icons: {
+      icon: [
+        { url: "/icon.svg", type: "image/svg+xml" },
+        { url: "/favicon.ico", sizes: "any" },
+      ],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
     openGraph: {
       title: "Seed Journal",
       description:
