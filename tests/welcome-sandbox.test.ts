@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   canOfferTryFollowUp,
@@ -8,6 +10,10 @@ import {
   WELCOME_TRY_DRAFT_KEY,
   writeWelcomeTryDraft,
 } from "../app/welcome/tryReflection";
+
+function read(path: string): string {
+  return readFileSync(resolve(path), "utf8");
+}
 
 function memoryStorage(initial: Record<string, string> = {}) {
   const map = new Map(Object.entries(initial));
@@ -71,5 +77,28 @@ describe("try-before-signup sandbox", () => {
     expect(storage.getItem(WELCOME_TRY_DRAFT_KEY)).toBeTruthy();
     clearWelcomeTryDraft(storage);
     expect(storage.getItem(WELCOME_TRY_DRAFT_KEY)).toBeNull();
+  });
+});
+
+describe("welcome first-impression craft", () => {
+  it("uses a frosted washi card, warm-paper fields, and botanical-ink CTAs", () => {
+    const css = read("app/welcome/welcome.css");
+    const page = read("app/welcome/page.tsx");
+    const sandbox = read("app/welcome/WelcomeSandbox.tsx");
+    const signIn = read("app/welcome/WelcomeSignIn.tsx");
+
+    expect(page).toContain("sj-welcome__card");
+    expect(css).toContain("rgb(255 253 249 / 86%)");
+    expect(css).toContain("backdrop-filter: blur(20px)");
+    expect(css).toContain("#fbf8f3");
+    expect(css).toContain("#2f3b33");
+    expect(css).toContain("#fffdfa");
+    expect(css).toContain("sj-welcome__bloom-card");
+    expect(css).toContain("sj-welcome-bloom-rise");
+    expect(sandbox).toContain("Continue to sign in");
+    expect(sandbox).toContain("Signing in carries this reflection into your garden automatically.");
+    expect(sandbox).toContain("sj-welcome__petal-svg");
+    expect(signIn).toContain("Preview garden, not a private journal.");
+    expect(signIn).toContain("persistTryDraftBeforeSignIn");
   });
 });

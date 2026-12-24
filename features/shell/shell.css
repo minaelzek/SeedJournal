@@ -363,17 +363,24 @@
   top: 0;
   right: 0;
   left: 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100vw;
   min-height: 3.5rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--sj-space-4, 1rem);
+  gap: 0.65rem;
   padding:
     max(var(--sj-space-3, 0.75rem), env(safe-area-inset-top))
     max(var(--sj-page-gutter, 3rem), env(safe-area-inset-right))
     var(--sj-space-2, 0.5rem)
     max(var(--sj-page-gutter, 3rem), env(safe-area-inset-left));
   pointer-events: none;
+}
+
+.sj-app-frame:has(.sj-preview-banner) .sj-header {
+  top: 1.75rem;
 }
 
 .sj-header::before {
@@ -397,64 +404,75 @@
   display: flex;
   align-items: center;
   gap: var(--sj-space-2, 0.5rem);
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .sj-header__end {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.45rem;
+  flex: 0 0 auto;
+  min-width: 0;
 }
 
 .sj-header__weather {
+  position: relative;
   margin: 0;
   min-height: 1.7rem;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
   padding: 0 0.6rem;
-  border: 1px solid color-mix(in srgb, var(--sj-color-border) 72%, transparent);
+  border: 1px solid rgba(58, 46, 40, 0.09);
   border-radius: 999px;
   color: var(--sj-color-text-muted);
-  background: color-mix(in srgb, var(--sj-color-surface) 58%, transparent);
+  background: rgba(255, 252, 247, 0.72);
   font-size: var(--text-xs);
   letter-spacing: 0.02em;
-  backdrop-filter: blur(0.75rem);
+  backdrop-filter: blur(16px);
   white-space: nowrap;
+  flex: 0 0 auto;
 }
 
-.sj-header__weather span {
+.sj-header__weather > span[aria-hidden] {
   width: 0.3rem;
   height: 0.3rem;
+  flex: 0 0 auto;
   border-radius: 50%;
   background: var(--sj-color-leaf);
   box-shadow: 0 0 0 0.16rem color-mix(in srgb, var(--sj-color-leaf) 10%, transparent);
 }
 
-.sj-header__weather[data-weather="rain"] span {
+.sj-header__weather-label {
+  min-width: 0;
+}
+
+.sj-header__weather[data-weather="rain"] > span[aria-hidden] {
   background: #7f97a8;
   box-shadow: 0 0 0 0.16rem rgb(127 151 168 / 16%);
 }
 
-.sj-header__weather[data-weather="mist"] span {
+.sj-header__weather[data-weather="mist"] > span[aria-hidden] {
   background: #b7bdc4;
   box-shadow: 0 0 0 0.16rem rgb(183 189 196 / 18%);
 }
 
-.sj-header__weather[data-weather="sunbreak"] span {
+.sj-header__weather[data-weather="sunbreak"] > span[aria-hidden] {
   background: #e2b46a;
   box-shadow: 0 0 0 0.16rem rgb(226 180 106 / 20%);
 }
 
-.sj-header__weather[data-weather="dew"] span {
+.sj-header__weather[data-weather="dew"] > span[aria-hidden] {
   background: #8fb0b4;
   box-shadow: 0 0 0 0.16rem rgb(143 176 180 / 16%);
 }
 
-.sj-header__weather[data-weather="breeze"] span {
+.sj-header__weather[data-weather="breeze"] > span[aria-hidden] {
   background: var(--sj-color-leaf);
 }
 
-.sj-header__weather[data-weather="still"] span {
+.sj-header__weather[data-weather="still"] > span[aria-hidden] {
   background: color-mix(in srgb, var(--sj-color-text-muted) 70%, white);
 }
 
@@ -462,6 +480,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sj-space-3, 0.75rem);
+  min-width: 0;
   color: var(--sj-color-text);
   font-family: var(--sj-font-poetic);
   font-size: var(--text-2xl);
@@ -472,20 +491,27 @@
   white-space: nowrap;
 }
 
+.sj-wordmark span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .sj-wordmark .sj-mark {
   width: 2.05rem;
   height: 2.05rem;
+  flex: 0 0 auto;
 }
 
 .sj-header__actions {
   display: flex;
   align-items: center;
-  gap: var(--sj-space-1, 0.25rem);
-  padding: var(--sj-space-1, 0.25rem);
-  border: 1px solid var(--sj-color-border);
-  border-radius: calc(var(--sj-radius-control, 0.875rem) + 0.25rem);
-  background: color-mix(in srgb, var(--sj-color-surface) 76%, transparent);
-  backdrop-filter: blur(1rem);
+  gap: 0.1rem;
+  padding: 0.15rem;
+  border: 1px solid rgba(58, 46, 40, 0.09);
+  border-radius: 999px;
+  background: rgba(255, 252, 247, 0.78);
+  box-shadow: 0 0.45rem 1.2rem rgb(90 64 48 / 8%);
+  backdrop-filter: blur(16px);
 }
 
 .sj-header .sj-icon-button:focus-visible,
@@ -507,6 +533,10 @@
     max(var(--sj-space-5, 1.25rem), env(safe-area-inset-bottom))
     max(var(--sj-page-gutter, 3rem), env(safe-area-inset-left));
   pointer-events: none;
+}
+
+.sj-app-frame:has(.sj-preview-banner) .sj-home {
+  padding-top: calc(7.5rem + env(safe-area-inset-top));
 }
 
 .sj-home::after {
@@ -542,10 +572,14 @@
   position: absolute;
   top: max(4.35rem, calc(3.35rem + env(safe-area-inset-top)));
   left: 50%;
-  width: min(86vw, 20rem);
+  width: min(86vw, 22rem);
   text-align: center;
   transform: translateX(-50%);
   pointer-events: none;
+}
+
+.sj-app-frame:has(.sj-preview-banner) .sj-home__welcome {
+  top: max(6.1rem, calc(5.1rem + env(safe-area-inset-top)));
 }
 
 .sj-home__eyebrow {
@@ -556,12 +590,12 @@
   margin: 0;
   color: var(--sj-color-text);
   font-family: var(--sj-font-poetic);
-  font-size: var(--text-2xl);
+  font-size: clamp(1.35rem, 2.4vw, 1.7rem);
   font-weight: 400;
   letter-spacing: -0.035em;
   line-height: 1.18;
   text-wrap: balance;
-  text-shadow: 0 1px 14px color-mix(in srgb, var(--sj-color-void) 40%, transparent);
+  text-shadow: 0 1px 16px color-mix(in srgb, var(--sj-color-void) 55%, transparent);
 }
 
 /* First visit / draft only. */
@@ -590,17 +624,46 @@
 
 /* Bottom dock — single safe-area column: on-this-day → rhythm → CTA/return-bud.
    Compact glass stack so it never claims the mid-frame where the tree lives. */
+.sj-home__sanctuary {
+  position: relative;
+  z-index: 4;
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+  width: min(100%, 22.5rem);
+  margin-top: auto;
+  pointer-events: none;
+}
+
 .sj-home__dock {
   position: relative;
   z-index: 4;
   display: grid;
   justify-items: center;
-  gap: 0.45rem;
-  width: min(100%, 20.5rem);
-  max-height: min(42dvh, 22rem);
-  margin-top: auto;
-  padding: 0.35rem 0.15rem max(0.35rem, env(safe-area-inset-bottom));
+  gap: 0.55rem;
+  width: 100%;
+  max-height: min(52dvh, 28rem);
+  margin-top: 0;
+  padding: 0.8rem 0.85rem 0.85rem;
+  border: 1px solid rgba(58, 46, 40, 0.09);
+  border-radius: 1.55rem;
+  background: rgba(255, 252, 247, 0.82);
+  box-shadow:
+    0 1.15rem 2.6rem rgb(90 64 48 / 12%),
+    inset 0 1px 0 rgb(255 255 255 / 58%);
+  backdrop-filter: blur(18px) saturate(1.06);
   pointer-events: auto;
+}
+
+.sj-home__growth {
+  width: 100%;
+  display: grid;
+  justify-items: center;
+  gap: 0.28rem;
+  padding: 0.45rem 0.7rem 0.5rem;
+  border: 1px solid rgba(58, 46, 40, 0.07);
+  border-radius: 1.15rem;
+  background: rgba(255, 252, 247, 0.7);
 }
 
 /* Dock chrome eases in after the arrival beat. The line and the journal button stay still. */
@@ -754,19 +817,16 @@
 }
 
 .sj-care-rhythm {
-  width: min(15.5rem, 78vw);
+  width: min(16.5rem, 100%);
   display: grid;
   gap: 0.35rem;
   margin: 0 auto;
-  padding: 0.55rem 0.75rem 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--sj-color-border) 68%, transparent);
+  padding: 0.5rem 0.75rem 0.45rem;
+  border: 1px solid rgba(58, 46, 40, 0.08);
   border-radius: 999px;
   color: var(--sj-color-text-muted);
-  background: color-mix(in srgb, var(--sj-color-surface) 78%, transparent);
-  box-shadow:
-    0 0.4rem 1.4rem color-mix(in srgb, var(--sj-color-void) 10%, transparent),
-    inset 0 1px 0 rgb(255 255 255 / 50%);
-  backdrop-filter: blur(1rem) saturate(1.08);
+  background: rgba(255, 252, 247, 0.55);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 50%);
 }
 
 .sj-care-rhythm__days {
@@ -857,10 +917,11 @@
 }
 
 .sj-home__memory-control {
-  position: absolute;
-  right: max(var(--sj-page-gutter, 3rem), env(safe-area-inset-right));
-  /* Sit just above dock stack — never mid-canopy. */
-  bottom: max(calc(8.75rem + env(safe-area-inset-bottom)), 9.5rem);
+  position: relative;
+  right: auto;
+  bottom: auto;
+  display: flex;
+  justify-content: center;
   pointer-events: auto;
   z-index: 3;
 }
@@ -872,7 +933,11 @@
 
 .sj-home .sj-home__memory-control .sj-memory-explore {
   gap: 0.4rem;
-  padding: 0 0.8rem 0 0.65rem;
+  min-height: 2.75rem;
+  padding: 0 0.9rem 0 0.75rem;
+  border: 1px solid rgba(58, 46, 40, 0.09);
+  background: rgba(255, 252, 247, 0.7);
+  backdrop-filter: blur(16px);
 }
 
 .sj-home .sj-home__memory-control .sj-memory-explore::after {
@@ -1068,8 +1133,9 @@
 }
 
 .sj-journal-cta {
-  min-width: 16rem;
-  min-height: 3.85rem;
+  min-width: min(16rem, 100%);
+  width: min(18.5rem, 100%);
+  min-height: 3.35rem;
   display: grid;
   grid-template-columns: 1.25rem 1fr 1.25rem;
   align-items: center;
@@ -1078,8 +1144,8 @@
   padding: 0 var(--sj-space-6, 1.5rem);
   border: 1px solid var(--sj-color-text);
   border-radius: 999px;
-  color: var(--sj-color-blossom-light);
-  background: var(--sj-color-text);
+  color: var(--sj-primary-text, #fffdf9);
+  background: var(--sj-primary-ink, #2f3b33);
   box-shadow:
     0 0.55rem 2.1rem color-mix(in srgb, var(--sj-color-void) 30%, transparent),
     0 0 2.2rem color-mix(in srgb, var(--sj-color-blossom) 20%, transparent);
@@ -1097,7 +1163,7 @@
 }
 
 .sj-journal-cta:hover {
-  background: color-mix(in srgb, var(--sj-color-text) 88%, var(--sj-color-leaf));
+  background: color-mix(in srgb, var(--sj-primary-ink, #2f3b33) 88%, var(--sj-color-leaf));
   box-shadow:
     0 0.8rem 2.5rem color-mix(in srgb, var(--sj-color-void) 38%, transparent),
     0 0 2.6rem color-mix(in srgb, var(--sj-color-blossom) 28%, transparent);
@@ -1143,7 +1209,7 @@
 }
 
 .sj-home__stage-inspect {
-  width: min(86vw, 22rem);
+  width: 100%;
   margin: 0 auto;
   text-align: center;
   pointer-events: auto;
@@ -1151,8 +1217,8 @@
 
 .sj-home__milestone {
   margin: 0;
-  max-width: 18rem;
-  color: var(--color-text-secondary);
+  max-width: 20rem;
+  color: var(--sj-color-text);
   font-size: var(--text-sm);
   line-height: 1.4;
   text-align: center;
@@ -1163,8 +1229,8 @@
   padding: 0.2rem 0.85rem;
   border: 0;
   border-radius: 999px;
-  color: var(--sj-color-text-muted);
-  background: color-mix(in srgb, var(--sj-color-surface) 72%, transparent);
+  color: var(--sj-color-text);
+  background: rgba(232, 164, 180, 0.16);
   font: 500 0.78rem/1.3 var(--sj-font-ui);
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -1175,7 +1241,7 @@
   padding: 0.45rem 0.75rem;
   border-radius: 0.85rem;
   color: var(--sj-color-text);
-  background: color-mix(in srgb, var(--sj-color-surface) 86%, transparent);
+  background: rgba(255, 252, 247, 0.88);
   font-size: var(--text-sm);
   line-height: 1.45;
 }
@@ -1249,17 +1315,22 @@
 }
 
 .sj-home[data-conversing] .sj-home__welcome,
+.sj-home[data-conversing] .sj-home__sanctuary,
 .sj-home[data-conversing] .sj-home__dock,
 .sj-home[data-conversing] .sj-home__memory-control {
   display: none;
 }
 
-/* Sheet lives under .sj-home__memory-control (z-index 3). Dock is 4, and its
-   children set pointer-events: auto, which escapes a parent of none. */
+/* Sheet lives under .sj-home__memory-control. Dock children set pointer-events:
+   auto, which escapes a parent of none. */
 .sj-home:has(.sj-memory-preview) .sj-home__dock {
   visibility: hidden;
   pointer-events: none;
   z-index: 0;
+}
+
+.sj-home:has(.sj-memory-preview) .sj-home__memory-control {
+  z-index: 5;
 }
 
 .sj-home:has(.sj-memory-preview) .sj-home__dock * {
@@ -1365,20 +1436,24 @@
   }
 
   .sj-header {
-    min-height: 4.75rem;
+    min-height: 4.15rem;
+    gap: 0.4rem;
     padding-inline:
-      max(var(--sj-page-gutter-mobile, 1.25rem), env(safe-area-inset-left))
-      max(var(--sj-page-gutter-mobile, 1.25rem), env(safe-area-inset-right));
+      max(1rem, env(safe-area-inset-left))
+      max(1rem, env(safe-area-inset-right));
   }
 
   .sj-wordmark {
-    font-size: var(--text-xl);
+    gap: 0.45rem;
+    font-size: var(--text-lg);
+  }
+
+  .sj-wordmark .sj-mark {
+    width: 1.7rem;
+    height: 1.7rem;
   }
 
   .sj-home {
-    padding-inline:
-      max(var(--sj-page-gutter-mobile, 1.25rem), env(safe-area-inset-left))
-      max(var(--sj-page-gutter-mobile, 1.25rem), env(safe-area-inset-right));
     padding-bottom: max(
       var(--sj-space-5, 1.25rem),
       env(safe-area-inset-bottom)
@@ -1405,33 +1480,38 @@
     text-overflow: ellipsis;
   }
 
+  .sj-home {
+    padding-inline:
+      max(1rem, env(safe-area-inset-left))
+      max(1rem, env(safe-area-inset-right));
+  }
+
   .sj-home__quiet-copy {
     display: none;
   }
 
   .sj-home__memory-control {
-    right: max(
-      var(--sj-page-gutter-mobile, 1.25rem),
-      env(safe-area-inset-right)
-    );
-    bottom: max(
-      calc(9rem + env(safe-area-inset-bottom)),
-      9.5rem
-    );
+    right: auto;
+    bottom: auto;
   }
 
   .sj-home[data-return-bud] .sj-home__memory-control {
-    bottom: max(calc(12rem + env(safe-area-inset-bottom)), 12.5rem);
+    bottom: auto;
+  }
+
+  .sj-home__sanctuary,
+  .sj-home__dock {
+    width: min(100%, 22.5rem);
   }
 
   .sj-home__dock {
-    width: min(100%, 20rem);
     gap: 0.5rem;
   }
 
   .sj-journal-cta {
-    justify-self: center;
-    min-width: min(15rem, 86vw);
+    justify-self: stretch;
+    width: 100%;
+    min-width: 0;
   }
 
   .sj-seed-companion {
@@ -1440,7 +1520,7 @@
   }
 
   .sj-home[data-has-draft] .sj-home__dock {
-    padding-bottom: 0.25rem;
+    padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
   }
 
   .sj-return-bud {
@@ -1467,10 +1547,34 @@
   }
 }
 
+@media (max-width: 32.5rem) {
+  .sj-header__weather {
+    width: 2rem;
+    min-width: 2rem;
+    max-width: 2rem;
+    min-height: 2rem;
+    padding: 0;
+    justify-content: center;
+    overflow: visible;
+  }
+
+  .sj-header__weather-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+
 @media (max-width: 23rem) {
   .sj-wordmark {
-    font-size: var(--text-lg);
-    gap: 0.4rem;
+    font-size: var(--text-md);
+    gap: 0.35rem;
   }
 
   .sj-header .sj-icon-button {
@@ -1479,7 +1583,7 @@
   }
 
   .sj-journal-cta {
-    min-width: 9.5rem;
+    min-width: 0;
   }
 }
 

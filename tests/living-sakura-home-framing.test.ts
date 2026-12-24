@@ -47,7 +47,7 @@ describe("home tree framing + attached memory petals", () => {
     const sproutAir = productCourtyardAtmosphere(1);
     expect(seedAir.fogNear).toBeGreaterThan(stone.distance);
     expect(sproutAir.fogNear).toBeGreaterThan(productTreeFraming(1).distance);
-    expect(seedAir.color).toBe("#f2e8dc");
+    expect(seedAir.color).toBe("#F8F4EE");
   });
 
   it("frames the welcome seed as a nest above the card, not a close brown dome", () => {
@@ -160,7 +160,7 @@ describe("home tree framing + attached memory petals", () => {
     expect(model).toContain("resolveVisibleHost");
     expect(model).toContain("localOnVisibleHost");
     expect(css).toContain("sj-home__dock");
-    expect(css).toContain("max-height: min(42dvh, 22rem)");
+    expect(css).toContain("max-height: min(52dvh, 28rem)");
   });
 
   it("living CSS cascade lock beats stage and mobile garden transforms", () => {

@@ -456,7 +456,6 @@ function createTaperedBranchGeometry(
     typeof parentRadiusAtJoin === "number" && parentRadiusAtJoin > 0
       ? Math.min(parentRadiusAtJoin, joinCap)
       : null;
-  const isYouthShoot = segment.id.startsWith("youth/");
   const oval =
     0.88 +
     ((hashText(`${segment.id}:oval`) % 100) / 100) * 0.08;
@@ -467,6 +466,11 @@ function createTaperedBranchGeometry(
   const origin = toVector(segment.start);
   let previousNormal = new THREE.Vector3(0, 0, 1);
   let previousBinormal = new THREE.Vector3(1, 0, 0);
+  let lastRadius = 0.02;
+  let lastCenter = new THREE.Vector3();
+  let lastNormal = new THREE.Vector3(0, 0, 1);
+  let lastBinormal = new THREE.Vector3(1, 0, 0);
+  let lastTangent = new THREE.Vector3(0, 1, 0);
 
   for (let ring = 0; ring <= lengthSegments; ring += 1) {
     const amount = ring / lengthSegments;
@@ -519,30 +523,28 @@ function createTaperedBranchGeometry(
     }
     const isOuterLace = isTipPlate || segment.role === "tertiary";
     let tipMul = 1;
-    if (!isYouthShoot) {
-      const tipStart =
+    const tipStart =
+      segment.role === "trunk"
+        ? 0.48
+        : isOuterLace
+          ? 0.42
+          : segment.role === "secondary"
+            ? 0.46
+            : 0.5;
+    if (amount > tipStart) {
+      const tipT = (amount - tipStart) / (1 - tipStart);
+      const ease = tipT * tipT * (3 - 2 * tipT);
+      const pinch =
         segment.role === "trunk"
           ? 0.62
           : isOuterLace
-            ? 0.48
+            ? segment.role === "tertiary"
+              ? 0.58
+              : 0.54
             : segment.role === "secondary"
-              ? 0.52
-              : 0.58;
-      if (amount > tipStart) {
-        const tipT = (amount - tipStart) / (1 - tipStart);
-        const ease = tipT * tipT * (3 - 2 * tipT);
-        const pinch =
-          segment.role === "trunk"
-            ? 0.22
-            : isOuterLace
-              ? segment.role === "tertiary"
-                ? 0.42
-                : 0.36
-              : segment.role === "secondary"
-                ? 0.4
-                : 0.32;
-        tipMul = 1 - ease * pinch;
-      }
+              ? 0.56
+              : 0.5;
+      tipMul = 1 - ease * pinch;
     }
     // Keep majors full through mid-limb, then the tip pinch reads as cherry wood.
     const alongKeep =
@@ -553,14 +555,19 @@ function createTaperedBranchGeometry(
         : 1 - Math.pow(amount, 1.2) * 0.16;
     const minRadius = isOuterLace
       ? segment.role === "tertiary"
-        ? 0.006
-        : 0.008
+        ? 0.0045
+        : 0.006
       : segment.role === "secondary"
-        ? 0.0075
+        ? 0.0055
         : segment.role === "trunk"
-          ? 0.018
-          : 0.009;
+          ? 0.01
+          : 0.0065;
     const radius = Math.max(minRadius, baseRadius * tipMul * alongKeep);
+    lastRadius = radius;
+    lastCenter = center.clone();
+    lastNormal = normal.clone();
+    lastBinormal = binormal.clone();
+    lastTangent = tangent.clone();
 
     for (let sideIndex = 0; sideIndex < radialSegments; sideIndex += 1) {
       const angle = (sideIndex / radialSegments) * Math.PI * 2;
@@ -603,27 +610,38 @@ function createTaperedBranchGeometry(
     }
   }
 
-  // Soft tip: last ring already pinched; close with a short apex (no blunt disc).
-  // Outer lace: almost no apex extend — wood plate stubs, not fine wire needles.
+  // Rounded living tip — never a sawn-off disc. Dome rings shrink to a soft apex.
+  const domeSteps = segment.role === "trunk" ? 6 : 4;
+  const domeLift =
+    segment.role === "trunk"
+      ? Math.max(0.028, lastRadius * 1.85)
+      : Math.max(0.012, lastRadius * 1.7);
+  for (let dome = 1; dome <= domeSteps; dome += 1) {
+    const t = dome / (domeSteps + 1);
+    const domeRadius = Math.max(0.0024, lastRadius * (1 - t) * (1 - t * 0.35));
+    const domeCenter = lastCenter
+      .clone()
+      .addScaledVector(lastTangent, domeLift * t);
+    for (let sideIndex = 0; sideIndex < radialSegments; sideIndex += 1) {
+      const angle = (sideIndex / radialSegments) * Math.PI * 2;
+      const ringOffset = lastNormal
+        .clone()
+        .multiplyScalar(Math.cos(angle) * domeRadius)
+        .add(lastBinormal.clone().multiplyScalar(Math.sin(angle) * domeRadius * 0.92));
+      const vertex = domeCenter.clone().add(ringOffset);
+      vertices.push(vertex.x, vertex.y, vertex.z);
+      const [r, g, b] = barkVertexColor(segment.id, 1, sideIndex);
+      colors.push(r, g, b);
+    }
+  }
   const endCenterIndex = vertices.length / 3;
-  const endCenter = toVector(segment.end).sub(origin);
-  const endTangent = toVector(tangentLivingSakuraSegment(segment, 1)).normalize();
-  const isOuterLaceTip = isTipPlate || segment.role === "tertiary";
-  const tipExtend = isYouthShoot
-    ? 0
-    : isOuterLaceTip
-      ? segment.role === "tertiary"
-        ? 0.003
-        : 0.005
-      : segment.role === "secondary"
-        ? 0.009
-        : 0.008;
-  endCenter.addScaledVector(endTangent, tipExtend);
+  const endCenter = lastCenter.clone().addScaledVector(lastTangent, domeLift);
   vertices.push(endCenter.x, endCenter.y, endCenter.z);
   const [tipR, tipG, tipB] = barkVertexColor(segment.id, 1, 0);
   colors.push(tipR * 0.95, tipG * 0.95, tipB * 0.92);
 
-  for (let ring = 0; ring < lengthSegments; ring += 1) {
+  const totalRings = lengthSegments + 1 + domeSteps;
+  for (let ring = 0; ring < totalRings - 1; ring += 1) {
     for (let sideIndex = 0; sideIndex < radialSegments; sideIndex += 1) {
       const nextSide = (sideIndex + 1) % radialSegments;
       const a = ring * radialSegments + sideIndex;
@@ -633,7 +651,7 @@ function createTaperedBranchGeometry(
       indices.push(a, d, b, b, d, c);
     }
   }
-  const finalRingOffset = lengthSegments * radialSegments;
+  const finalRingOffset = (totalRings - 1) * radialSegments;
   for (let sideIndex = 0; sideIndex < radialSegments; sideIndex += 1) {
     const nextSide = (sideIndex + 1) % radialSegments;
     indices.push(
@@ -971,23 +989,42 @@ export function createBudGeometry(): THREE.BufferGeometry {
 }
 
 function createLeafGeometry(): THREE.BufferGeometry {
-  // Ovate Prunus leaf — serrated oval, not a star blade.
-  const vertices = new Float32Array([
-    0, -0.06, 0,
-    -0.028, -0.01, 0.006,
-    -0.038, 0.04, 0.01,
-    -0.022, 0.09, 0.008,
-    0, 0.14, 0.002,
-    0.022, 0.09, -0.004,
-    0.038, 0.04, -0.007,
-    0.028, -0.01, -0.004,
-    0, 0.03, 0.016,
-  ]);
-  const indices = [0, 1, 8, 1, 2, 8, 2, 3, 8, 3, 4, 8, 4, 5, 8, 5, 6, 8, 6, 7, 8, 7, 0, 8];
+  // Soft ovate Prunus leaf with a gentle midrib cup and sage-olive shading.
+  const outline: Array<readonly [number, number]> = [];
+  const steps = 18;
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps;
+    const y = -0.055 + t * 0.2;
+    const envelope = Math.sin(Math.PI * Math.min(1, t * 1.04)) ** 0.72;
+    const serration = i > 1 && i < steps - 1 ? 0.0022 * Math.sin(i * 2.4) : 0;
+    outline.push([-(0.042 * envelope + serration), y]);
+  }
+  for (let i = steps - 1; i >= 1; i -= 1) {
+    const t = i / steps;
+    const y = -0.055 + t * 0.2;
+    const envelope = Math.sin(Math.PI * Math.min(1, t * 1.04)) ** 0.72;
+    const serration = i > 1 && i < steps - 1 ? 0.0022 * Math.sin(i * 2.4 + 0.7) : 0;
+    outline.push([0.042 * envelope + serration, y]);
+  }
+  const vertices: number[] = [0, 0.04, 0.018];
+  const colors: number[] = [0.42, 0.5, 0.32];
+  for (const [x, y] of outline) {
+    const cup = 0.01 * (1 - Math.min(1, Math.abs(x) / 0.045));
+    vertices.push(x, y, cup);
+    const tip = Math.min(1, Math.max(0, (y + 0.055) / 0.2));
+    colors.push(0.52 + tip * 0.1, 0.6 + tip * 0.08, 0.38 + tip * 0.04);
+  }
+  const indices: number[] = [];
+  for (let i = 1; i < outline.length; i += 1) {
+    indices.push(0, i, i + 1);
+  }
+  indices.push(0, outline.length, 1);
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.BufferAttribute(vertices, 3));
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
   return geometry;
 }
 
@@ -1456,15 +1493,15 @@ function createCherryStoneGeometry(): THREE.BufferGeometry {
     let z = z0 * 0.48 * tip * belly;
     if (z > 0) z *= 0.84;
     const suture = Math.exp(-(x * x) * 110) * Math.max(0, z + 0.015);
-    z -= suture * 0.092;
-    x *= 1 - suture * 0.28;
+    z -= suture * 0.048;
+    x *= 1 - suture * 0.16;
     const ridge =
       Math.exp(-((Math.abs(x) - 0.026) ** 2) * 220) * Math.max(0, z);
     z += ridge * 0.014;
     const pore = Math.sin(x * 19 + y * 14) * Math.cos(z * 16) * 0.0022;
     pos.setXYZ(i, x * (1 + pore), y * (1 + pore * 0.4), z * (1 + pore));
     const light = clamp(0.42 + y * 1.2 - x * 0.55 + z * 0.24, 0, 1);
-    const creaseShade = 1 - suture * 0.74;
+    const creaseShade = 1 - suture * 0.28;
     colors[i * 3] = (umber[0] + (warm[0] - umber[0]) * light) * creaseShade;
     colors[i * 3 + 1] = (umber[1] + (warm[1] - umber[1]) * light) * creaseShade;
     colors[i * 3 + 2] = (umber[2] + (warm[2] - umber[2]) * light) * creaseShade;
@@ -1488,12 +1525,17 @@ function createSeedKernelGroup(
 
   const geometry = createCherryStoneGeometry();
   geometries.add(geometry);
-  const material = new THREE.MeshStandardMaterial({
+  const material = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
-    roughness: 0.62,
-    metalness: 0.04,
+    roughness: 0.48,
+    metalness: 0.02,
     vertexColors: true,
-    envMapIntensity: 0.42,
+    envMapIntensity: 0.55,
+    sheen: 0.35,
+    sheenColor: new THREE.Color("#e8c4a4"),
+    sheenRoughness: 0.5,
+    clearcoat: 0.18,
+    clearcoatRoughness: 0.62,
   });
   materials.add(material);
   const stone = new THREE.Mesh(geometry, material);
@@ -1502,21 +1544,6 @@ function createSeedKernelGroup(
   stone.receiveShadow = true;
   disableRaycast(stone);
   group.add(stone);
-  const creaseGeometry = new THREE.SphereGeometry(0.026, 12, 10);
-  creaseGeometry.scale(0.16, 2.15, 0.12);
-  geometries.add(creaseGeometry);
-  const creaseMaterial = new THREE.MeshStandardMaterial({
-    color: "#2c1d16",
-    roughness: 0.82,
-    metalness: 0,
-  });
-  materials.add(creaseMaterial);
-  const crease = new THREE.Mesh(creaseGeometry, creaseMaterial);
-  crease.name = "Cherry stone crease";
-  crease.position.set(0.004, 0.012, 0.078);
-  crease.rotation.set(0.04, 0.02, 0.04);
-  disableRaycast(crease);
-  group.add(crease);
   disableRaycast(group);
   return group;
 }
@@ -1570,11 +1597,62 @@ function addYouthLeaves(
         random() * 0.5 - 0.25,
         random() * 0.35 - 0.18,
       );
-      leaf.scale.setScalar(0.62 + random() * 0.18);
+      leaf.scale.setScalar(0.78 + random() * 0.16);
     }
     leaf.castShadow = true;
     disableRaycast(leaf);
     pivot.add(leaf);
+  }
+}
+
+function addYouthTwigsAndBuds(
+  segments: readonly LivingSakuraSegment[],
+  pivots: Map<string, THREE.Group>,
+  bark: THREE.Material,
+  budGeometry: THREE.BufferGeometry,
+  budMaterial: THREE.Material,
+  geometries: Set<THREE.BufferGeometry>,
+  rootSeed: string,
+  journalCount: number,
+): void {
+  const random = randomFor(`${rootSeed}:youth-twigs`);
+  const hosts = segments.filter(
+    (segment) => segment.role === "primary" || segment.role === "trunk",
+  );
+  const twigCount = journalCount <= 1 ? 3 : 2 + Math.min(4, journalCount);
+  for (let index = 0; index < twigCount; index += 1) {
+    const host = hosts[index % Math.max(1, hosts.length)];
+    if (!host) continue;
+    const pivot = pivots.get(host.id);
+    if (!pivot) continue;
+    const amount = 0.46 + random() * 0.42;
+    const frameStart = toVector(sampleLivingSakuraSegment(host, amount)).sub(
+      toVector(host.start),
+    );
+    const tangent = toVector(tangentLivingSakuraSegment(host, amount)).normalize();
+    const side = new THREE.Vector3(-tangent.z, 0.18, tangent.x).normalize();
+    const reach = 0.07 + random() * 0.05;
+    const end = frameStart
+      .clone()
+      .addScaledVector(side, (index % 2 === 0 ? 1 : -1) * reach)
+      .addScaledVector(tangent, reach * 0.55)
+      .add(new THREE.Vector3(0, 0.02, 0));
+    const mid = frameStart.clone().lerp(end, 0.52).add(new THREE.Vector3(0, 0.012, 0));
+    const curve = new THREE.CatmullRomCurve3([frameStart, mid, end]);
+    const geometry = new THREE.TubeGeometry(curve, 8, 0.0048, 8, false);
+    geometries.add(geometry);
+    const twig = new THREE.Mesh(geometry, bark);
+    twig.name = `Youth twig ${index + 1}`;
+    twig.castShadow = true;
+    disableRaycast(twig);
+    pivot.add(twig);
+    const bud = new THREE.Mesh(budGeometry, budMaterial);
+    bud.name = `Youth bud ${index + 1}`;
+    bud.position.copy(end);
+    bud.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), tangent);
+    bud.scale.setScalar(0.42 + random() * 0.12);
+    disableRaycast(bud);
+    pivot.add(bud);
   }
 }
 
@@ -2054,45 +2132,70 @@ export function createLivingSakuraModel(
   disposableGeometries.add(budGeometry);
   disposableGeometries.add(pedicelGeometry);
   // Soft petals — pale blush ramp, readable from both sides.
-  const palePetal = new THREE.MeshStandardMaterial({
+  const palePetal = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
-    roughness: 0.58,
+    roughness: 0.46,
     metalness: 0,
     flatShading: false,
     vertexColors: true,
     side: THREE.DoubleSide,
     emissive: "#f7d6dc",
-    emissiveIntensity: 0.035,
+    emissiveIntensity: 0.12,
+    sheen: 0.62,
+    sheenColor: new THREE.Color("#ffe6ec"),
+    sheenRoughness: 0.42,
+    transmission: 0.16,
+    thickness: 0.14,
+    transparent: true,
+    opacity: 0.94,
   });
-  const rosePetal = new THREE.MeshStandardMaterial({
+  const rosePetal = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
-    roughness: 0.52,
+    roughness: 0.42,
     metalness: 0,
     flatShading: false,
     vertexColors: true,
     side: THREE.DoubleSide,
     emissive: "#f0c4ce",
-    emissiveIntensity: 0.06,
+    emissiveIntensity: 0.16,
+    sheen: 0.7,
+    sheenColor: new THREE.Color("#ffd5de"),
+    sheenRoughness: 0.38,
+    transmission: 0.18,
+    thickness: 0.16,
+    transparent: true,
+    opacity: 0.95,
   });
   // Journal memory petals — luminous and larger so they read as touchable history.
-  const memoryPetal = new THREE.MeshStandardMaterial({
+  const memoryPetal = new THREE.MeshPhysicalMaterial({
     color: "#ffffff",
-    roughness: 0.48,
+    roughness: 0.38,
     metalness: 0,
     flatShading: false,
     vertexColors: true,
     side: THREE.DoubleSide,
     emissive: "#ffd0dc",
-    emissiveIntensity: 0.08,
+    emissiveIntensity: 0.2,
+    sheen: 0.74,
+    sheenColor: new THREE.Color("#ffe0e8"),
+    sheenRoughness: 0.34,
+    transmission: 0.2,
+    thickness: 0.16,
+    transparent: true,
+    opacity: 0.96,
   });
-  const halfOpenPetal = new THREE.MeshStandardMaterial({
+  const halfOpenPetal = new THREE.MeshPhysicalMaterial({
     color: PALE_BLUSH.mid,
-    roughness: 0.74,
+    roughness: 0.5,
     metalness: 0,
     flatShading: false,
     side: THREE.DoubleSide,
     emissive: "#e8a8b8",
-    emissiveIntensity: 0.1,
+    emissiveIntensity: 0.16,
+    sheen: 0.5,
+    sheenColor: new THREE.Color("#f7d0d8"),
+    transparent: true,
+    opacity: 0.94,
   });
   const flowerCenter = new THREE.MeshStandardMaterial({
     color: "#c6a15a",
@@ -2103,10 +2206,11 @@ export function createLivingSakuraModel(
     flatShading: false,
   });
   const leafMaterial = new THREE.MeshStandardMaterial({
-    color: "#7a8458",
-    roughness: 0.84,
+    color: "#ffffff",
+    roughness: 0.78,
     metalness: 0,
     flatShading: false,
+    vertexColors: true,
     side: THREE.DoubleSide,
   });
   const budMaterial = new THREE.MeshStandardMaterial({
@@ -2122,16 +2226,23 @@ export function createLivingSakuraModel(
     welcomeBloom.name = "Welcome sakura bloom";
     welcomeBloom.position.set(0.255, 0.086, 0.13);
     // Flower geometry faces +Z; a slight recline sits it on the soil.
-    welcomeBloom.rotation.set(-0.42, 0.18, 0.06);
+    welcomeBloom.rotation.set(-0.18, 0.42, 0.04);
     const bloomGeometry = createFlowerGeometry();
-    bloomGeometry.scale(0.72, 0.72, 0.72);
+    bloomGeometry.scale(0.86, 0.86, 1.05);
     disposableGeometries.add(bloomGeometry);
-    const welcomePetal = new THREE.MeshStandardMaterial({
-      color: "#e8a4b4",
-      roughness: 0.48,
+    const welcomePetal = new THREE.MeshPhysicalMaterial({
+      color: "#f3c5cf",
+      roughness: 0.38,
       metalness: 0,
-      emissive: "#f3c4d0",
-      emissiveIntensity: 0.14,
+      emissive: "#f6cdd6",
+      emissiveIntensity: 0.22,
+      sheen: 0.78,
+      sheenColor: new THREE.Color("#ffe4ea"),
+      sheenRoughness: 0.32,
+      transmission: 0.22,
+      thickness: 0.18,
+      transparent: true,
+      opacity: 0.94,
       side: THREE.DoubleSide,
     });
     disposableMaterials.add(welcomePetal);
@@ -2140,10 +2251,19 @@ export function createLivingSakuraModel(
     bloom.castShadow = true;
     disableRaycast(bloom);
     welcomeBloom.add(bloom);
+    const innerGeometry = createFlowerGeometry();
+    innerGeometry.scale(0.46, 0.46, 0.52);
+    disposableGeometries.add(innerGeometry);
+    const inner = new THREE.Mesh(innerGeometry, welcomePetal);
+    inner.name = "Welcome sakura inner petals";
+    inner.position.z = 0.018;
+    inner.rotation.z = 0.42;
+    disableRaycast(inner);
+    welcomeBloom.add(inner);
     const heart = new THREE.Mesh(centerGeometry, flowerCenter);
     heart.name = "Welcome sakura heart";
-    heart.scale.setScalar(1.35);
-    heart.position.z = 0.028;
+    heart.scale.setScalar(1.55);
+    heart.position.z = 0.034;
     disableRaycast(heart);
     welcomeBloom.add(heart);
     disableRaycast(welcomeBloom);
@@ -2191,6 +2311,16 @@ export function createLivingSakuraModel(
       pivotBySegmentId,
       leafGeometry,
       leafMaterial,
+      options.rootSeed,
+      journalCount,
+    );
+    addYouthTwigsAndBuds(
+      renderSegments,
+      pivotBySegmentId,
+      youthBark,
+      budGeometry,
+      budMaterial,
+      disposableGeometries,
       options.rootSeed,
       journalCount,
     );
@@ -2701,13 +2831,13 @@ export function createLivingSakuraModel(
       segmentId: segment.id,
       position,
       rotation: new THREE.Euler(
-        (leafRandom() - 0.5) * 0.7,
-        (leafRandom() - 0.5) * 1.2,
-        leafRandom() * Math.PI * 2,
+        -0.55 + (leafRandom() - 0.5) * 0.35,
+        (leafRandom() - 0.5) * 0.8,
+        (leafRandom() - 0.5) * 0.9,
       ),
-      scale: 0.72 + leafRandom() * 0.46,
+      scale: 0.84 + leafRandom() * 0.38,
       color: new THREE.Color(
-        tone < 0.28 ? "#a67c52" : tone < 0.58 ? "#6b7c3f" : "#7a8458",
+        tone < 0.28 ? "#c4a882" : tone < 0.58 ? "#8a9a68" : "#9aaa78",
       ),
     });
   }
@@ -3387,13 +3517,19 @@ export function createLivingSakuraModel(
   // Fallen petals: rare, localized, outer ring only — never a pile under the trunk.
   // Appear from established canopy onward; youth keeps a clean ground plane.
   const fallenCount =
-    journalCount >= 96
-      ? Math.min(
-          14,
-          3 + Math.floor((journalCount - 96) / 24) +
-            Math.floor(Math.log1p(Math.max(0, journalCount - 192)) * 1.4),
-        )
-      : 0;
+    journalCount <= 0
+      ? 0
+      : journalCount < 12
+        ? 5
+        : journalCount < 48
+          ? 8
+          : journalCount < 96
+            ? 10
+            : Math.min(
+                16,
+                4 + Math.floor((journalCount - 96) / 24) +
+                  Math.floor(Math.log1p(Math.max(0, journalCount - 192)) * 1.4),
+              );
   if (fallenCount > 0) {
     const fallen = new THREE.InstancedMesh(flowerGeometry, palePetal, fallenCount);
     const fallenRandom = randomFor(`${options.rootSeed}:fallen:${Math.floor(age)}`);
@@ -3404,9 +3540,13 @@ export function createLivingSakuraModel(
       setOrganMatrix(
         fallen,
         index,
-        new THREE.Vector3(Math.cos(angle) * radius, 0.012, Math.sin(angle) * radius * 0.55),
+        new THREE.Vector3(
+          Math.cos(angle) * (journalCount < 12 ? 0.42 + fallenRandom() * 0.7 : radius),
+          0.012,
+          Math.sin(angle) * (journalCount < 12 ? 0.28 + fallenRandom() * 0.4 : radius * 0.55),
+        ),
         new THREE.Euler(-Math.PI / 2, 0, fallenRandom() * Math.PI * 2),
-        0.28 + fallenRandom() * 0.18,
+        0.22 + fallenRandom() * 0.16,
       );
     }
     fallen.name = "Fallen petals";
@@ -3456,7 +3596,7 @@ export function createLivingSakuraModel(
 
   if (woodPivot && clamp(options.revealProgress ?? 1) < 0.999) {
     woodPivot.group.scale.setScalar(
-      Math.max(0.001, clamp(options.revealProgress ?? 1)) *
+      Math.max(0.42, clamp(options.revealProgress ?? 1)) *
         (pivotBaseScale.get(woodPivot.segmentId) ?? 1),
     );
     holdNewestAtTip(1);
@@ -3491,8 +3631,8 @@ export function createLivingSakuraModel(
     if (woodPivot && ceremonyWoodSegmentId) {
       const base = pivotBaseScale.get(ceremonyWoodSegmentId) ?? 1;
       // Grow-from-join: length leads, girth lags (wood^>1) so extension reads as shoot growth.
-      const wood = Math.max(0.001, clamp(sample.woodProgress));
-      const girth = Math.max(0.001, Math.pow(wood, 1.55));
+      const wood = 0.42 + 0.58 * clamp(sample.woodProgress);
+      const girth = 0.5 + 0.5 * Math.pow(clamp(sample.woodProgress), 1.2);
       woodPivot.group.scale.set(girth * base, wood * base, girth * base);
       woodPivot.group.traverse((child) => {
         if (

@@ -82,6 +82,8 @@ export interface LivingSakuraSceneProps {
   aboveCard?: boolean;
   /** Welcome hero: close seed framing above the sign-in card, no CSS lift. */
   welcomeStage?: boolean;
+  /** Welcome sandbox bloom pulse — seed swell, petal unfurl, rising petals. */
+  welcomeBloomPulse?: number;
   onModelStats?: (stats: {
     branches: number;
     memories: number;
@@ -170,13 +172,17 @@ function ResponsiveCamera({
   aboveCard = false,
   revealMode = false,
   welcomeStage = false,
+  reducedMotion = false,
 }: {
   journalCount: number;
   aboveCard?: boolean;
   revealMode?: boolean;
   welcomeStage?: boolean;
+  reducedMotion?: boolean;
 }) {
   const { size } = useThree();
+  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
+  const glide = useRef(0);
   const narrow = size.width / Math.max(size.height, 1) < 0.82;
   const short = size.height < 760;
   const beside = welcomeStage && !narrow && size.width >= 896;
@@ -195,12 +201,33 @@ function ResponsiveCamera({
     () => new THREE.Vector3(framing.lookX ?? 0, framing.focusY, 0),
     [framing.focusY, framing.lookX],
   );
+  useFrame((_, delta) => {
+    const camera = cameraRef.current;
+    if (!camera || !revealMode) return;
+    glide.current = reducedMotion
+      ? 1
+      : Math.min(1, glide.current + delta / 1.35);
+    const t = glide.current * glide.current * (3 - 2 * glide.current);
+    const startDistance = framing.distance * 1.28;
+    const startY = framing.cameraY + 0.42;
+    camera.position.set(
+      0,
+      startY + (framing.cameraY - startY) * t,
+      startDistance + (framing.distance - startDistance) * t,
+    );
+    camera.lookAt(focus);
+  });
   // Pull back so the volumetric crown stays framed through a full walk-around.
   // Early journals use closer framing so the companion sits above the home dock.
   return (
     <PerspectiveCamera
+      ref={cameraRef}
       makeDefault
-      position={[0, framing.cameraY, framing.distance]}
+      position={[
+        0,
+        revealMode ? framing.cameraY + 0.42 : framing.cameraY,
+        revealMode ? framing.distance * 1.28 : framing.distance,
+      ]}
       fov={framing.fov}
       near={0.1}
       far={90}
@@ -803,6 +830,124 @@ function clampSigned(value: number): number {
   return Math.min(1, Math.max(-1, value));
 }
 
+function RevealRimSwell({ reducedMotion }: { reducedMotion: boolean }) {
+  const light = useRef<THREE.PointLight>(null);
+  const elapsed = useRef(0);
+  useFrame((_, delta) => {
+    const lamp = light.current;
+    if (!lamp) return;
+    elapsed.current += delta;
+    const t = reducedMotion ? 1 : Math.min(1, elapsed.current / 1.6);
+    lamp.intensity = 0.18 + t * 0.85;
+  });
+  return (
+    <pointLight
+      ref={light}
+      position={[1.4, 2.2, 2.8]}
+      intensity={0.18}
+      color="#ffd7b0"
+      distance={12}
+      decay={2}
+    />
+  );
+}
+
+function WelcomeBloomResponse({
+  pulse,
+  reducedMotion,
+}: {
+  pulse: number;
+  reducedMotion: boolean;
+}) {
+  const group = useRef<THREE.Group>(null);
+  const light = useRef<THREE.PointLight>(null);
+  const started = useRef(0);
+  const petals = useMemo(
+    () =>
+      Array.from({ length: 10 }, (_, index) => ({
+        x: (hash01(index + 3) - 0.5) * 0.42,
+        z: (hash01(index + 11) - 0.5) * 0.28,
+        delay: hash01(index + 19) * 0.35,
+        spin: hash01(index + 29) * Math.PI,
+      })),
+    [],
+  );
+  useFrame((state) => {
+    const root = group.current;
+    const lamp = light.current;
+    if (!root) return;
+    const scene = state.scene;
+    const seed = scene.getObjectByName("Seed kernel");
+    const bloom = scene.getObjectByName("Welcome sakura bloom");
+    if (!pulse) {
+      root.visible = false;
+      if (lamp) lamp.intensity = 0;
+      return;
+    }
+    if (started.current !== pulse) started.current = pulse;
+    const elapsed = reducedMotion
+      ? 1.2
+      : Math.max(0, (performance.now() - pulse) / 1000);
+    root.visible = elapsed < 3.4;
+    const swell = Math.min(1, elapsed / 0.55);
+    const ease = swell * swell * (3 - 2 * swell);
+    if (seed) {
+      const base =
+        typeof seed.userData.baseScale === "number" ? seed.userData.baseScale : 1;
+      seed.scale.setScalar(base * (1 + Math.sin(ease * Math.PI) * 0.08));
+    }
+    if (bloom) {
+      bloom.scale.setScalar(1 + ease * 0.28);
+      bloom.rotation.z = 0.06 + ease * 0.12;
+    }
+    if (lamp) lamp.intensity = 0.2 + Math.sin(Math.min(1, elapsed / 1.1) * Math.PI) * 1.35;
+    const petalMeshes = root.children.filter(
+      (child) => child instanceof THREE.Mesh,
+    );
+    petalMeshes.forEach((child, index) => {
+      const petal = petals[index];
+      if (!petal) return;
+      const local = Math.max(0, elapsed - petal.delay);
+      child.position.set(
+        petal.x + Math.sin(state.clock.elapsedTime + petal.spin) * 0.04,
+        0.12 + local * 0.38,
+        petal.z,
+      );
+      child.rotation.set(local * 1.4, petal.spin + local, local * 0.6);
+      child.scale.setScalar(0.07 + swell * 0.035);
+      const mesh = child as THREE.Mesh;
+      const material = mesh.material;
+      if (material instanceof THREE.MeshBasicMaterial) {
+        material.opacity = Math.max(0, 0.9 - local * 0.28);
+      }
+    });
+  });
+  return (
+    <group ref={group} name="Welcome sandbox bloom" visible={false}>
+      <pointLight
+        ref={light}
+        position={[0.08, 0.28, 0.18]}
+        intensity={0}
+        color="#ffd2a8"
+        distance={3.4}
+        decay={2}
+      />
+      {petals.map((_, index) => (
+        <mesh key={index} raycast={() => undefined}>
+          <circleGeometry args={[1, 16]} />
+          <meshBasicMaterial
+            color="#f3c2cc"
+            transparent
+            opacity={0.88}
+            depthWrite={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
 function easeOutBack(value: number): number {
   const c1 = 1.35;
   const c3 = c1 + 1;
@@ -824,10 +969,12 @@ export function LivingSakuraScene({
   weatherKind = "still",
   aboveCard = false,
   welcomeStage = false,
+  welcomeBloomPulse = 0,
   onCeremonyComplete,
   onContextLost,
   onModelStats,
 }: LivingSakuraSceneProps) {
+  const [sandboxBloom, setSandboxBloom] = useState(welcomeBloomPulse);
   const prefersReducedMotion = usePrefersReducedMotion();
   const reducedMotion = reducedMotionProp ?? prefersReducedMotion;
   const pointerPrecision = usePointerPrecision();
@@ -844,6 +991,15 @@ export function LivingSakuraScene({
   useEffect(() => {
     onContextLostRef.current = onContextLost;
   }, [onContextLost]);
+  useEffect(() => {
+    setSandboxBloom(welcomeBloomPulse);
+  }, [welcomeBloomPulse]);
+  useEffect(() => {
+    if (!welcomeStage) return;
+    const onBloom = () => setSandboxBloom(Date.now());
+    window.addEventListener("seedjournal:welcome-bloom", onBloom);
+    return () => window.removeEventListener("seedjournal:welcome-bloom", onBloom);
+  }, [welcomeStage]);
 
   // Accessible name lives on the lab/product stage wrapper (focusable section /
   // garden frame). Do not put aria-label on the R3F host div — it has no role.
@@ -858,6 +1014,7 @@ export function LivingSakuraScene({
       data-structure-only={structureOnly || undefined}
       data-weather={weatherKind}
       data-welcome-stage={welcomeStage || undefined}
+      data-welcome-bloom={welcomeStage && sandboxBloom ? "true" : undefined}
       data-context-lost-wired={onContextLost ? "true" : undefined}
       aria-hidden={revealMode || structureOnly ? true : undefined}
     >
@@ -888,6 +1045,7 @@ export function LivingSakuraScene({
           aboveCard={aboveCard}
           revealMode={revealMode}
           welcomeStage={welcomeStage}
+          reducedMotion={reducedMotion}
         />
         <WeatherGrade kind={weatherKind} />
         <CourtyardAir
@@ -955,6 +1113,18 @@ export function LivingSakuraScene({
         />
         <pointLight position={[0, 0.85, 0.6]} intensity={0.14} color="#e4d2c0" distance={10} decay={2} />
         <pointLight position={[0.1, 7.2, 3.8]} intensity={0.2} color="#fffaf4" distance={18} decay={2} />
+        <directionalLight
+          position={[2.8, 3.4, 4.6]}
+          intensity={revealMode ? 0.72 : welcomeStage ? 0.48 : 0.28}
+          color="#ffe2c4"
+        />
+        {welcomeStage ? (
+          <WelcomeBloomResponse
+            pulse={sandboxBloom}
+            reducedMotion={reducedMotion}
+          />
+        ) : null}
+        {revealMode ? <RevealRimSwell reducedMotion={reducedMotion} /> : null}
         <GardenWeatherLayer
           weatherKind={weatherKind}
           journalCount={journalCount}

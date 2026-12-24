@@ -40,7 +40,10 @@ export default function WelcomePage() {
       </nav>
       <main id="main-content" tabIndex={-1}>
         <WelcomeLockNotice />
-        <section className="sj-welcome__hero" aria-labelledby="sj-welcome-title">
+        <section
+          className="sj-welcome__hero sj-welcome__card"
+          aria-labelledby="sj-welcome-title"
+        >
           <p className="sj-eyebrow sj-welcome__eyebrow">Private daily reflection</p>
           <h1 id="sj-welcome-title">Write. Be met. Watch it bloom.</h1>
           <p className="sj-welcome__lede">

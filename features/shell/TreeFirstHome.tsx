@@ -242,186 +242,192 @@ export function TreeFirstHome({
           aria-hidden="true"
         />
 
-        {memories.length > 0 ? (
-          <div
-            className="sj-home__memory-control"
-            data-memory-selected={selectedEntryId ? "true" : undefined}
-          >
-            {/*
-              Garden petal taps set selectedEntryId in SeedJournalApp/AppFrame.
-              MemoryNavigator opens the petal viewer for that entry (no body in 3D).
-            */}
-            <p className="sr-only">
-              Use Explore memory petals to open a journal with the keyboard.
-            </p>
-            <MemoryNavigator
-              memories={memories}
-              selectedEntryId={selectedEntryId}
-              onSelectEntry={(entryId) => onSelectEntry?.(entryId)}
-              onReadEntry={onReadEntry}
-              onRevisitEntry={onRevisitEntry}
-            />
-          </div>
-        ) : null}
-
         {/*
-          Bottom dock system — single safe-area stack so return bud, On This Day,
-          care rhythm, and primary CTA never absolute-collide on ~375px.
+          Bottom dock system — one frosted sanctuary stack so growth copy,
+          care rhythm, Memories, and the primary CTA never collide on ~360px.
         */}
-        <div className="sj-home__dock">
-          <div className="sj-home__stage-inspect">
-            <button
-              type="button"
-              className="sj-home__stage-label"
-              aria-expanded={stageOpen}
-              onClick={() => setStageOpen((open) => !open)}
-            >
-              {stageCopy.title.replace(/\.$/u, "")}
-            </button>
-            {stageOpen ? (
-              <p className="sj-home__stage-detail" role="status">
-                {stageDetail}{" "}
-                {nextGrowth
-                  ? nextGrowth.description
-                  : "The tree keeps growing with each page you leave."}
-              </p>
-            ) : null}
-          </div>
-          {showDockTitle ? (
-            <h1 id="sj-home-title" className="sj-home__arrival">
-              {dockTitle}
-            </h1>
-          ) : null}
-          {nextGrowth && hasBegun ? (
-            <p className="sj-home__milestone">{nextGrowth.label}</p>
-          ) : null}
-          {onThisDay.length > 0 && !hasReturnBud ? (
-            <section
-              className="sj-on-this-day"
-              aria-label="On this day in your journal"
-            >
-              <p className="sj-on-this-day__kicker">On this day</p>
-              <p className="sj-on-this-day__lede">
-                Past care returns — without a streak to keep.
-              </p>
-              <ul className="sj-on-this-day__list">
-                {onThisDay.map((memory) => {
-                  const ordinal = memory.journalOrdinal;
-                  return (
-                    <li key={memory.eventId}>
-                      <button
-                        type="button"
-                        className="sj-on-this-day__item"
-                        onClick={() => onSelectEntry?.(memory.entryId)}
-                      >
-                        <span className="sj-on-this-day__title">
-                          {memory.title || "A quiet reflection"}
-                        </span>
-                        <span className="sj-on-this-day__meta">
-                          {ordinal ? `Journal ${ordinal}` : "Memory petal"}
-                          <span aria-hidden="true"> · </span>
-                          {memory.dateLabel}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ) : null}
-
-          {hasReturnBud &&
-          returnBud &&
-          onOpenReturnBud &&
-          onReleaseReturnBud ? (
-            <ReturnBudMoment
-              bud={returnBud}
-              onOpen={onOpenReturnBud}
-              onRelease={onReleaseReturnBud}
-            />
-          ) : null}
-
-          {hasBegun && careRhythm && !hasReturnBud ? (
-            <section
-              className="sj-care-rhythm"
-              data-tended-today={careRhythm.tendedToday || undefined}
-              aria-label="This week in the garden"
-            >
-              <div className="sj-care-rhythm__days" aria-hidden="true">
-                {careRhythm.days.map((day) => (
-                  <span
-                    key={day.localDay}
-                    className="sj-care-rhythm__day"
-                    data-tended={day.tended || undefined}
-                    data-today={day.isToday || undefined}
-                    data-open={day.isToday && !day.tended ? true : undefined}
-                    title={day.fullLabel}
-                  >
-                    <i />
-                  </span>
-                ))}
+        <div className="sj-home__sanctuary">
+          <div className="sj-home__dock">
+            <div className="sj-home__growth">
+              <div className="sj-home__stage-inspect">
+                <button
+                  type="button"
+                  className="sj-home__stage-label"
+                  aria-expanded={stageOpen}
+                  onClick={() => setStageOpen((open) => !open)}
+                >
+                  {stageCopy.title.replace(/\.$/u, "")}
+                </button>
+                {stageOpen ? (
+                  <p className="sj-home__stage-detail" role="status">
+                    {stageDetail}{" "}
+                    {nextGrowth
+                      ? nextGrowth.description
+                      : "The tree keeps growing with each page you leave."}
+                  </p>
+                ) : null}
               </div>
-              <p className="sj-care-rhythm__detail">
-                {careRhythmDetail(careRhythm)}
-              </p>
-            </section>
-          ) : null}
+              {nextGrowth && hasBegun ? (
+                <p className="sj-home__milestone">{nextGrowth.label}</p>
+              ) : null}
+            </div>
+            {showDockTitle ? (
+              <h1 id="sj-home-title" className="sj-home__arrival">
+                {dockTitle}
+              </h1>
+            ) : null}
+            {onThisDay.length > 0 && !hasReturnBud ? (
+              <section
+                className="sj-on-this-day"
+                aria-label="On this day in your journal"
+              >
+                <p className="sj-on-this-day__kicker">On this day</p>
+                <p className="sj-on-this-day__lede">
+                  Past care returns — without a streak to keep.
+                </p>
+                <ul className="sj-on-this-day__list">
+                  {onThisDay.map((memory) => {
+                    const ordinal = memory.journalOrdinal;
+                    return (
+                      <li key={memory.eventId}>
+                        <button
+                          type="button"
+                          className="sj-on-this-day__item"
+                          onClick={() => onSelectEntry?.(memory.entryId)}
+                        >
+                          <span className="sj-on-this-day__title">
+                            {memory.title || "A quiet reflection"}
+                          </span>
+                          <span className="sj-on-this-day__meta">
+                            {ordinal ? `Journal ${ordinal}` : "Memory petal"}
+                            <span aria-hidden="true"> · </span>
+                            {memory.dateLabel}
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ) : null}
 
-          {!(
-            hasReturnBud &&
+            {hasReturnBud &&
             returnBud &&
             onOpenReturnBud &&
-            onReleaseReturnBud
-          ) ? (
-            <div className="sj-home__actions">
-              <button
-                className="sj-journal-cta"
-                type="button"
-                onClick={onBeginJournal}
-                data-care-cta={invitation.state}
+            onReleaseReturnBud ? (
+              <ReturnBudMoment
+                bud={returnBud}
+                onOpen={onOpenReturnBud}
+                onRelease={onReleaseReturnBud}
+              />
+            ) : null}
+
+            {hasBegun && careRhythm && !hasReturnBud ? (
+              <section
+                className="sj-care-rhythm"
+                data-tended-today={careRhythm.tendedToday || undefined}
+                aria-label="This week in the garden"
               >
-                <PenNibIcon aria-hidden weight="regular" />
-                <span>{invitation.ctaLabel}</span>
-                <ArrowRightIcon aria-hidden />
+                <div className="sj-care-rhythm__days" aria-hidden="true">
+                  {careRhythm.days.map((day) => (
+                    <span
+                      key={day.localDay}
+                      className="sj-care-rhythm__day"
+                      data-tended={day.tended || undefined}
+                      data-today={day.isToday || undefined}
+                      data-open={day.isToday && !day.tended ? true : undefined}
+                      title={day.fullLabel}
+                    >
+                      <i />
+                    </span>
+                  ))}
+                </div>
+                <p className="sj-care-rhythm__detail">
+                  {careRhythmDetail(careRhythm)}
+                </p>
+              </section>
+            ) : null}
+
+            {!(
+              hasReturnBud &&
+              returnBud &&
+              onOpenReturnBud &&
+              onReleaseReturnBud
+            ) ? (
+              <div className="sj-home__actions">
+                <button
+                  className="sj-journal-cta"
+                  type="button"
+                  onClick={onBeginJournal}
+                  data-care-cta={invitation.state}
+                >
+                  <PenNibIcon aria-hidden weight="regular" />
+                  <span>{invitation.ctaLabel}</span>
+                  <ArrowRightIcon aria-hidden />
+                </button>
+              </div>
+            ) : null}
+
+            {!hasReturnBud &&
+            (gentleCareNote ||
+              invitation.footnote ||
+              invitation.state === "first" ||
+              invitation.state === "open") ? (
+              <p className="sj-home__footnote">
+                {gentleCareNote ? (
+                  <>
+                    {gentleCareNote}
+                    {invitation.footnote ? (
+                      <>
+                        <span aria-hidden="true"> · </span>
+                        {invitation.footnote}
+                      </>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
+                    {invitation.footnote}
+                    {invitation.state === "first" || invitation.state === "open"
+                      ? " A small seed is enough."
+                      : null}
+                  </>
+                )}
+              </p>
+            ) : null}
+
+            {hasUnfinishedReflection && onStartFreshJournal ? (
+              <button
+                type="button"
+                className="sj-home__fresh-start"
+                onClick={onStartFreshJournal}
+              >
+                Start a fresh page
               </button>
-            </div>
-          ) : null}
+            ) : null}
+          </div>
 
-          {!hasReturnBud &&
-          (gentleCareNote ||
-            invitation.footnote ||
-            invitation.state === "first" ||
-            invitation.state === "open") ? (
-            <p className="sj-home__footnote">
-              {gentleCareNote ? (
-                <>
-                  {gentleCareNote}
-                  {invitation.footnote ? (
-                    <>
-                      <span aria-hidden="true"> · </span>
-                      {invitation.footnote}
-                    </>
-                  ) : null}
-                </>
-              ) : (
-                <>
-                  {invitation.footnote}
-                  {invitation.state === "first" || invitation.state === "open"
-                    ? " A small seed is enough."
-                    : null}
-                </>
-              )}
-            </p>
-          ) : null}
-
-          {hasUnfinishedReflection && onStartFreshJournal ? (
-            <button
-              type="button"
-              className="sj-home__fresh-start"
-              onClick={onStartFreshJournal}
+          {memories.length > 0 ? (
+            <div
+              className="sj-home__memory-control"
+              data-memory-selected={selectedEntryId ? "true" : undefined}
             >
-              Start a fresh page
-            </button>
+              {/*
+                Garden petal taps set selectedEntryId in SeedJournalApp/AppFrame.
+                MemoryNavigator opens the petal viewer for that entry (no body in 3D).
+                Kept outside the frosted dock so the memory sheet is not trapped by
+                the dock's backdrop-filter containing block.
+              */}
+              <p className="sr-only">
+                Use Explore memory petals to open a journal with the keyboard.
+              </p>
+              <MemoryNavigator
+                memories={memories}
+                selectedEntryId={selectedEntryId}
+                onSelectEntry={(entryId) => onSelectEntry?.(entryId)}
+                onReadEntry={onReadEntry}
+                onRevisitEntry={onRevisitEntry}
+              />
+            </div>
           ) : null}
         </div>
       </HomeRoot>

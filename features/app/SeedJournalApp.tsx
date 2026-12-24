@@ -1899,8 +1899,7 @@ export function SeedJournalApp({
         <div role="region" aria-label="Garden status">
           {bootstrap.preview ? (
             <p className="sj-preview-banner" role="status">
-              Preview mode is on. This is a shared test garden, not a private
-              Google or Apple journal.
+              Preview mode is on. Shared test garden, not a private journal.
             </p>
           ) : null}
           <SyncStatus

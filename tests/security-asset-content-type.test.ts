@@ -14,7 +14,8 @@ describe("static asset content types", () => {
     expect(isStaticAssetPath("/apple-touch-icon.png")).toBe(true);
     expect(isStaticAssetPath("/welcome")).toBe(false);
     expect(isStaticAssetPath("/sw.js")).toBe(true);
-    expect(isStaticAssetPath("/manifest.webmanifest")).toBe(true);
+    expect(isStaticAssetPath("/manifest.webmanifest")).toBe(false);
+    expect(isStaticAssetPath("/robots.txt")).toBe(false);
     expect(isStaticAssetPath("/icons/icon-192.png")).toBe(true);
   });
 
@@ -51,5 +52,8 @@ describe("static asset content types", () => {
     expect(contentTypeForAssetPath("/favicon.ico")).toBe("image/x-icon");
     expect(contentTypeForAssetPath("/apple-touch-icon.png")).toBe("image/png");
     expect(contentTypeForAssetPath("/icon.svg")).toBe("image/svg+xml");
+    expect(contentTypeForAssetPath("/manifest.webmanifest")).toBe(
+      "application/manifest+json; charset=utf-8",
+    );
   });
 });

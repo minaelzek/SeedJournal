@@ -46,6 +46,9 @@ const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
     const nonce = createCspNonce();
+    // app/manifest.ts is served by vinext at /manifest.webmanifest. The
+    // production build does not copy that route into dist/client, so ASSETS
+    // would 404 on a clean Cloudflare Workers deploy.
     if (isStaticAssetPath(url.pathname) && env.ASSETS) {
       const asset = await env.ASSETS.fetch(request);
       return finalizeResponse(

@@ -85,7 +85,7 @@ async function completeReflection(page) {
   await page.getByRole("button", { name: "Send" }).click({ noWaitAfter: true });
   await page.locator("#sj-converse-ask").waitFor({ state: "visible", timeout: 15_000 });
   await page.getByRole("button", { name: "Leave with the tree" }).click({ noWaitAfter: true });
-  await page.getByRole("button", { name: "Return to your sakura" }).click({ noWaitAfter: true });
+  await page.getByRole("button", { name: "Continue" }).click({ noWaitAfter: true });
   await page.locator("main.sj-home").waitFor({ state: "visible" });
 }
 

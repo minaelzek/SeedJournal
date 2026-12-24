@@ -31,6 +31,7 @@ import {
 } from "../app/api/_shared/http";
 import { applySecurityHeaders } from "../lib/http/security-headers";
 import { isTrustedMutationOrigin } from "../lib/http/request-origin";
+import manifest from "../app/manifest";
 import worker from "../worker/index";
 
 const CONTENT_SECURITY_POLICY =
@@ -406,6 +407,44 @@ describe("worker security headers", () => {
     );
     expect(await response.text()).toBe("dev-asset");
     expect(vinextMocks.fetch).toHaveBeenCalled();
+  });
+
+  it("serves the web manifest from the app handler when ASSETS has no static file", async () => {
+    vinextMocks.fetch.mockClear();
+    const assetsFetch = vi.fn().mockResolvedValue(
+      new Response("missing", { status: 404 }),
+    );
+    const body = manifest();
+    vinextMocks.fetch.mockResolvedValueOnce(
+      new Response(JSON.stringify(body), {
+        status: 200,
+        headers: {
+          "content-type": "application/manifest+json",
+          "Cache-Control": "public, max-age=0, must-revalidate",
+        },
+      }),
+    );
+
+    const response = await worker.fetch(
+      new Request(
+        "https://seed-journal.account.workers.dev/manifest.webmanifest",
+      ),
+      { ASSETS: { fetch: assetsFetch } } as never,
+      {} as never,
+    );
+
+    expect(assetsFetch).not.toHaveBeenCalled();
+    expect(vinextMocks.fetch).toHaveBeenCalled();
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-type")).toMatch(
+      /^application\/manifest\+json(?:; charset=utf-8)?$/i,
+    );
+    expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(response.headers.get("content-security-policy")).toContain(
+      "default-src 'self'",
+    );
+    expect(await response.json()).toEqual(body);
   });
 
   it("returns JSON for an unknown API path", async () => {
