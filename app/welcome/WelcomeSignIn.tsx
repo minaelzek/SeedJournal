@@ -262,9 +262,7 @@ export function WelcomeSignIn({
           }}
         >
           <p className="sj-welcome__preview-banner" role="status">
-            Preview mode is on. This opens a shared test garden, not a private
-            Google or Apple journal. Remove the preview key before a public
-            launch.
+            Preview garden, not a private journal.
           </p>
           <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
             Test garden key
