@@ -33,6 +33,18 @@
   pointer-events: auto;
 }
 
+.sj-editing-conflict,
+.sj-view-fallback {
+  margin: 0.75rem 1rem 0;
+  padding: 0.65rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--sj-color-border) 88%, transparent);
+  border-radius: 0.9rem;
+  color: var(--sj-color-text);
+  background: color-mix(in srgb, var(--sj-color-surface) 94%, transparent);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
 .sj-sync-status button {
   flex: 0 0 auto;
   min-height: 2.75rem;

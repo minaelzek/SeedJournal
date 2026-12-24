@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { LivingSakuraLab } from "@/features/garden/living-sakura/LivingSakuraLab";
 import { labSurfacesEnabled } from "@/lib/lab-surfaces";
 
 export const metadata: Metadata = {
@@ -11,7 +10,10 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default function LivingSakuraStudyPage() {
+export default async function LivingSakuraStudyPage() {
   if (!labSurfacesEnabled()) notFound();
+  const { LivingSakuraLab } = await import(
+    "@/features/garden/living-sakura/LivingSakuraLab"
+  );
   return <LivingSakuraLab />;
 }

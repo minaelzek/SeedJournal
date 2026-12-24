@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import vinext from "vinext";
-import { defineConfig } from "vite";
+import { defineConfig, type Plugin } from "vite";
 import { sites } from "./build/sites-vite-plugin";
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
@@ -27,6 +27,60 @@ const cloudflareWorkerConfig = existsSync("wrangler.toml")
   ? { configPath: "./wrangler.toml" }
   : { config: localBindingConfig };
 
+function labSurfacesEnabledNow(): boolean {
+  if (process.env.SEED_JOURNAL_LAB === "1") return true;
+  if (process.argv.includes("dev")) return true;
+  if (process.argv.includes("build")) return false;
+  return process.env.NODE_ENV !== "production";
+}
+
+const LAB_PAGE_IDS = [
+  "/app/living-sakura/page.tsx",
+  "/app/img2threejs/page.tsx",
+  "/app/img2threejs/growth/page.tsx",
+  "/app/img2threejs/product/page.tsx",
+];
+
+function excludeLabModulesFromProduction(): Plugin {
+  return {
+    name: "seedjournal-exclude-lab-modules",
+    enforce: "pre",
+    transform(code, id) {
+      if (labSurfacesEnabledNow()) return null;
+      const normalized = id.replaceAll("\\", "/");
+      if (LAB_PAGE_IDS.some((page) => normalized.endsWith(page))) {
+        return {
+          code: `import { notFound } from "next/navigation";
+export default function LabDisabledPage() {
+  notFound();
+}
+`,
+          map: null,
+        };
+      }
+      if (normalized.endsWith("/features/shell/AppFrame.tsx")) {
+        return {
+          code: code
+            .replace(
+              /const labRenderersEnabled = labSurfacesEnabled\(\);/u,
+              "const labRenderersEnabled = false;",
+            )
+            .replace(
+              /import\("@\/features\/garden\/SakuraScene"\)/gu,
+              'import("@/features/garden/lab-stubs")',
+            )
+            .replace(
+              /import\("@\/features\/garden\/img2threejs\/Img2ThreeSakuraScene"\)/gu,
+              'import("@/features/garden/lab-stubs")',
+            ),
+          map: null,
+        };
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig(async () => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
@@ -42,6 +96,7 @@ export default defineConfig(async () => {
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,
     plugins: [
+      excludeLabModulesFromProduction(),
       vinext(),
       sites(),
       cloudflare({
