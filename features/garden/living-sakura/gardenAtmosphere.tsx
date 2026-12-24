@@ -43,14 +43,59 @@ function disableRaycast(root: THREE.Object3D) {
   });
 }
 
+function createWelcomeSoilMoundGeometry(): THREE.BufferGeometry {
+  // Nest-scale mound whose rim dissolves into cream — never a dune skyline.
+  const geometry = new THREE.CircleGeometry(1.18, 96);
+  geometry.rotateX(-Math.PI / 2);
+  const pos = geometry.getAttribute("position");
+  const colors = new Float32Array(pos.count * 4);
+  const nest: [number, number, number] = [0.34, 0.23, 0.16];
+  const soil: [number, number, number] = [0.5, 0.36, 0.26];
+  const warm: [number, number, number] = [0.62, 0.48, 0.36];
+  const cream: [number, number, number] = [0.949, 0.91, 0.863];
+  for (let i = 0; i < pos.count; i += 1) {
+    let x = pos.getX(i);
+    let z = pos.getZ(i);
+    const angle = Math.atan2(z, x);
+    const lobe =
+      1 +
+      0.08 * Math.sin(angle * 3 + 0.4) +
+      0.04 * Math.sin(angle * 5 - 1.1);
+    x *= lobe;
+    z *= lobe;
+    const rr = Math.hypot(x, z);
+    const mound = 0.07 * Math.exp(-(rr * rr) / 0.42);
+    const cup = 0.028 * Math.exp(-(rr * rr) / 0.05);
+    const grain = Math.sin(x * 8.2 + z * 6.4) * 0.004 * Math.exp(-(rr * rr) / 0.8);
+    pos.setXYZ(i, x, Math.max(0.003, mound - cup + grain), z);
+    const nestMix = Math.exp(-(rr * rr) / 0.07);
+    const shade = Math.min(1, Math.max(0, 0.35 + rr * 0.4));
+    let red = nest[0] * nestMix + soil[0] * (1 - nestMix) * (1 - shade) + warm[0] * shade * (1 - nestMix);
+    let green = nest[1] * nestMix + soil[1] * (1 - nestMix) * (1 - shade) + warm[1] * shade * (1 - nestMix);
+    let blue = nest[2] * nestMix + soil[2] * (1 - nestMix) * (1 - shade) + warm[2] * shade * (1 - nestMix);
+    const rim = Math.min(1, Math.max(0, (rr - 0.4) / 0.68));
+    const fade = rim * rim * (3 - 2 * rim);
+    red += (cream[0] - red) * fade;
+    green += (cream[1] - green) * fade;
+    blue += (cream[2] - blue) * fade;
+    colors[i * 4] = red;
+    colors[i * 4 + 1] = green;
+    colors[i * 4 + 2] = blue;
+    colors[i * 4 + 3] = 1 - fade;
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function createSoilMoundGeometry(): THREE.BufferGeometry {
   const geometry = new THREE.CircleGeometry(1.62, 96);
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.getAttribute("position");
   const colors = new Float32Array(pos.count * 3);
-  const dark: [number, number, number] = [0.34, 0.23, 0.15];
-  const mid: [number, number, number] = [0.5, 0.35, 0.23];
-  const warm: [number, number, number] = [0.61, 0.44, 0.3];
+  const dark: [number, number, number] = [0.4, 0.28, 0.2];
+  const mid: [number, number, number] = [0.56, 0.41, 0.3];
+  const warm: [number, number, number] = [0.68, 0.52, 0.38];
   for (let i = 0; i < pos.count; i += 1) {
     let x = pos.getX(i);
     let z = pos.getZ(i);
@@ -64,7 +109,7 @@ function createSoilMoundGeometry(): THREE.BufferGeometry {
     x *= lobe;
     z *= lobe;
     const rr = Math.hypot(x, z);
-    const mound = 0.082 * Math.exp(-(rr * rr) / 1.05);
+    const mound = 0.058 * Math.exp(-(rr * rr) / 1.05);
     const nest = 0.032 * Math.exp(-(rr * rr) / 0.065);
     const grain = Math.sin(x * 7.1 + z * 5.8) * 0.007 * Math.exp(-(rr * rr) / 1.5);
     const y = Math.max(0.004, mound - nest + grain);
@@ -81,6 +126,10 @@ function createSoilMoundGeometry(): THREE.BufferGeometry {
     colors[i * 3] *= 1 - contact * 0.28;
     colors[i * 3 + 1] *= 1 - contact * 0.32;
     colors[i * 3 + 2] *= 1 - contact * 0.3;
+    const rim = Math.min(1, Math.max(0, (rr - 0.92) / 0.7));
+    colors[i * 3] += (0.78 - colors[i * 3]) * rim;
+    colors[i * 3 + 1] += (0.7 - colors[i * 3 + 1]) * rim;
+    colors[i * 3 + 2] += (0.58 - colors[i * 3 + 2]) * rim;
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
@@ -112,12 +161,47 @@ function createSoilShelfGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
+function createWelcomeGravelWashGeometry(): THREE.BufferGeometry {
+  // Cream gravel that dissolves into the welcome paper — no tan sand disc.
+  const geometry = new THREE.CircleGeometry(5.6, 128);
+  geometry.rotateX(-Math.PI / 2);
+  const pos = geometry.getAttribute("position");
+  const colors = new Float32Array(pos.count * 4);
+  const cream: [number, number, number] = [0.949, 0.91, 0.863];
+  const wash: [number, number, number] = [0.9, 0.84, 0.76];
+  for (let i = 0; i < pos.count; i += 1) {
+    const x0 = pos.getX(i);
+    const z0 = pos.getZ(i);
+    const angle = Math.atan2(z0, x0);
+    const lobe = 1 + 0.025 * Math.sin(angle * 2.2 + 0.5);
+    const x = x0 * lobe;
+    const z = z0 * lobe;
+    const r = Math.hypot(x, z);
+    const grain = Math.sin(x * 11.2 + z * 8.4) * Math.cos(x * 5.1 - z * 7.3);
+    pos.setXYZ(i, x, -0.02 + grain * 0.002 * Math.max(0, 1 - r / 5.6), z);
+    // Keep the wash close to paper cream so the disc never draws a horizon.
+    const near = Math.exp(-(r * r) / 1.45);
+    const grit = ((grain + 1) * 0.5) * 0.1 * near;
+    const red = cream[0] + (wash[0] - cream[0]) * near * 0.72 - grit * 0.05;
+    const green = cream[1] + (wash[1] - cream[1]) * near * 0.72 - grit * 0.05;
+    const blue = cream[2] + (wash[2] - cream[2]) * near * 0.72 - grit * 0.04;
+    const alpha = Math.max(0, 1 - Math.min(1, Math.max(0, (r - 0.72) / 1.85)));
+    colors[i * 4] = red;
+    colors[i * 4 + 1] = green;
+    colors[i * 4 + 2] = blue;
+    colors[i * 4 + 3] = alpha * alpha * (3 - 2 * alpha);
+  }
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 4));
+  geometry.computeVertexNormals();
+  return geometry;
+}
+
 function createGravelWashGeometry(): THREE.BufferGeometry {
   const geometry = new THREE.CircleGeometry(7.2, 128);
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.getAttribute("position");
   const colors = new Float32Array(pos.count * 3);
-  const cream: [number, number, number] = [0.93, 0.88, 0.82];
+  const cream: [number, number, number] = [0.949, 0.910, 0.863];
   const sand: [number, number, number] = [0.78, 0.7, 0.58];
   const grit: [number, number, number] = [0.62, 0.55, 0.44];
   const rake: [number, number, number] = [0.7, 0.63, 0.52];
@@ -125,7 +209,6 @@ function createGravelWashGeometry(): THREE.BufferGeometry {
     const x0 = pos.getX(i);
     const z0 = pos.getZ(i);
     const angle = Math.atan2(z0, x0);
-    const r0 = Math.hypot(x0, z0);
     const lobe = 1 + 0.04 * Math.sin(angle * 2.4 + 0.7);
     const x = x0 * lobe;
     const z = z0 * lobe;
@@ -147,7 +230,7 @@ function createGravelWashGeometry(): THREE.BufferGeometry {
     red += (rake[0] - red) * rakeBand * 0.22;
     green += (rake[1] - green) * rakeBand * 0.22;
     blue += (rake[2] - blue) * rakeBand * 0.22;
-    const fade = Math.min(1, Math.max(0, (r - 4.6) / 2.4));
+    const fade = Math.min(1, Math.max(0, (r - 3.8) / 3.2));
     red += (cream[0] - red) * fade;
     green += (cream[1] - green) * fade;
     blue += (cream[2] - blue) * fade;
@@ -202,11 +285,29 @@ function createStoneGeometry(seed: number): THREE.BufferGeometry {
   return geometry;
 }
 
-export function StageGround({ weatherKind }: { weatherKind: GardenWeatherKind }) {
+export function StageGround({
+  weatherKind,
+  welcomeStage = false,
+}: {
+  weatherKind: GardenWeatherKind;
+  welcomeStage?: boolean;
+}) {
   const groupRef = useRef<THREE.Group>(null);
-  const soilGeometry = useMemo(() => createSoilMoundGeometry(), []);
+  const soilGeometry = useMemo(
+    () =>
+      welcomeStage
+        ? createWelcomeSoilMoundGeometry()
+        : createSoilMoundGeometry(),
+    [welcomeStage],
+  );
   const soilShelfGeometry = useMemo(() => createSoilShelfGeometry(), []);
-  const gravelGeometry = useMemo(() => createGravelWashGeometry(), []);
+  const gravelGeometry = useMemo(
+    () =>
+      welcomeStage
+        ? createWelcomeGravelWashGeometry()
+        : createGravelWashGeometry(),
+    [welcomeStage],
+  );
   const mossGeometry = useMemo(() => createMossGeometry(), []);
   const stoneA = useMemo(() => createStoneGeometry(1.7), []);
   const stoneB = useMemo(() => createStoneGeometry(4.2), []);
@@ -241,38 +342,47 @@ export function StageGround({ weatherKind }: { weatherKind: GardenWeatherKind })
   });
 
   return (
-    <group ref={groupRef} name="Zen courtyard">
+    <group
+      ref={groupRef}
+      name="Zen courtyard"
+    >
       <mesh geometry={gravelGeometry} receiveShadow>
         <meshStandardMaterial
           vertexColors
           roughness={0.97 - wet * 0.44}
           metalness={wet * 0.18}
           color={wet > 0.5 ? "#848078" : "#ffffff"}
+          transparent={welcomeStage}
+          depthWrite={!welcomeStage}
         />
       </mesh>
-      <mesh
-        name="Soil shelf"
-        geometry={soilShelfGeometry}
-        position={[-0.72, 0.004, 0.28]}
-        rotation={[0, 0.4, 0]}
-        receiveShadow
-      >
-        <meshStandardMaterial
-          vertexColors
-          roughness={0.98}
-          metalness={0}
-          color={wet > 0.5 ? "#675448" : "#ffffff"}
-        />
-      </mesh>
+      {welcomeStage ? null : (
+        <mesh
+          name="Soil shelf"
+          geometry={soilShelfGeometry}
+          position={[-0.72, 0.004, 0.28]}
+          rotation={[0, 0.4, 0]}
+          receiveShadow
+        >
+          <meshStandardMaterial
+            vertexColors
+            roughness={0.98}
+            metalness={0}
+            color={wet > 0.5 ? "#675448" : "#ffffff"}
+          />
+        </mesh>
+      )}
       <mesh geometry={soilGeometry} receiveShadow>
         <meshStandardMaterial
           vertexColors
           roughness={0.97 - wet * 0.4}
           metalness={wet * 0.12}
           color={wet > 0.5 ? "#675448" : "#ffffff"}
+          transparent={welcomeStage}
+          depthWrite={!welcomeStage}
         />
       </mesh>
-      {COURTYARD_MOSS.map((clump, index) => (
+      {(welcomeStage ? [] : COURTYARD_MOSS).map((clump, index) => (
         <mesh
           key={`moss-${index}`}
           geometry={mossGeometry}
@@ -290,6 +400,8 @@ export function StageGround({ weatherKind }: { weatherKind: GardenWeatherKind })
           />
         </mesh>
       ))}
+      {welcomeStage ? null : (
+      <>
       <mesh
         name="Courtyard stone"
         geometry={stoneA}
@@ -371,6 +483,8 @@ export function StageGround({ weatherKind }: { weatherKind: GardenWeatherKind })
           />
         </mesh>
       </group>
+      </>
+      )}
     </group>
   );
 }
@@ -425,14 +539,16 @@ function courtyardTone(
 export function CourtyardAir({
   journalCount,
   weatherKind,
+  welcomeStage = false,
 }: {
   journalCount: number;
   weatherKind: GardenWeatherKind;
+  welcomeStage?: boolean;
 }) {
   const air = courtyardTone(weatherKind, productCourtyardAtmosphere(journalCount));
   return (
     <>
-      <color attach="background" args={[air.color]} />
+      {welcomeStage ? null : <color attach="background" args={[air.color]} />}
       <fog attach="fog" args={[air.color, air.fogNear, air.fogFar]} />
     </>
   );

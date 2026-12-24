@@ -34,6 +34,11 @@ export interface LivingSakuraModelOptions {
    * structure can be judged without floral density.
    */
   structureOnly?: boolean;
+  /**
+   * Welcome hero: one sakura bloom resting beside the cherry stone so the
+   * first-open stage reads as a blossoming seed, never a blank brown dome.
+   */
+  welcomeBloom?: boolean;
 }
 
 export interface LivingSakuraPivot {
@@ -1428,27 +1433,38 @@ function planActiveMemoryPlacements(
   return new Map(placements.map((placement) => [placement.entryId, placement]));
 }
 
-/** Smooth Prunus kernel — umber, slight ventral crease, tiny shoulder highlight. */
+/** Almond Prunus kernel — tapered tip, ventral suture, warm umber shoulder. */
 function createCherryStoneGeometry(): THREE.BufferGeometry {
-  const geometry = new THREE.SphereGeometry(0.168, 36, 28);
+  const geometry = new THREE.SphereGeometry(0.2, 48, 36);
   const pos = geometry.getAttribute("position");
   const colors = new Float32Array(pos.count * 3);
-  const umber: [number, number, number] = [0.2, 0.12, 0.08];
-  const warm: [number, number, number] = [0.38, 0.24, 0.16];
+  const umber: [number, number, number] = [0.24, 0.13, 0.09];
+  const warm: [number, number, number] = [0.64, 0.42, 0.27];
   for (let i = 0; i < pos.count; i += 1) {
-    let x = pos.getX(i);
-    let y = pos.getY(i);
-    let z = pos.getZ(i);
-    x *= 1.02;
-    y *= 0.62;
-    z *= 0.78;
-    const suture = Math.exp(-(x * x) * 46) * Math.max(0, z + 0.015);
-    z -= suture * 0.05;
-    x *= 1 - suture * 0.2;
-    const pore = Math.sin(x * 17 + y * 13) * Math.cos(z * 15) * 0.003;
-    pos.setXYZ(i, x * (1 + pore), y * (1 + pore * 0.5), z * (1 + pore));
-    const light = clamp(0.42 + y * 0.9 - x * 0.35 + z * 0.15, 0, 1);
-    const creaseShade = 1 - suture * 0.45;
+    const x0 = pos.getX(i);
+    const y0 = pos.getY(i);
+    const z0 = pos.getZ(i);
+    const yn = y0 / 0.2;
+    // Cherry pits taper to a crown tip and keep a fuller belly — never a sphere.
+    const tip =
+      yn > 0
+        ? 1 - 0.5 * Math.pow(yn, 1.28)
+        : 1 - 0.1 * Math.pow(-yn, 1.55);
+    const belly = 1 + 0.12 * (1 - yn * yn);
+    let x = x0 * 0.68 * tip * belly;
+    const y = y0 * 1.22;
+    let z = z0 * 0.48 * tip * belly;
+    if (z > 0) z *= 0.84;
+    const suture = Math.exp(-(x * x) * 110) * Math.max(0, z + 0.015);
+    z -= suture * 0.092;
+    x *= 1 - suture * 0.28;
+    const ridge =
+      Math.exp(-((Math.abs(x) - 0.026) ** 2) * 220) * Math.max(0, z);
+    z += ridge * 0.014;
+    const pore = Math.sin(x * 19 + y * 14) * Math.cos(z * 16) * 0.0022;
+    pos.setXYZ(i, x * (1 + pore), y * (1 + pore * 0.4), z * (1 + pore));
+    const light = clamp(0.42 + y * 1.2 - x * 0.55 + z * 0.24, 0, 1);
+    const creaseShade = 1 - suture * 0.74;
     colors[i * 3] = (umber[0] + (warm[0] - umber[0]) * light) * creaseShade;
     colors[i * 3 + 1] = (umber[1] + (warm[1] - umber[1]) * light) * creaseShade;
     colors[i * 3 + 2] = (umber[2] + (warm[2] - umber[2]) * light) * creaseShade;
@@ -1467,7 +1483,8 @@ function createSeedKernelGroup(
   group.userData.baseScale = 1;
   // Nest cup sits near y≈0.06; bury the lower third so the stone sits IN soil.
   group.position.set(0, 0.128, 0);
-  group.rotation.set(0.18, 0.35, -0.12);
+  // Three-quarter yaw so the almond silhouette and suture read from the welcome camera.
+  group.rotation.set(0.1, 0.46, -0.14);
 
   const geometry = createCherryStoneGeometry();
   geometries.add(geometry);
@@ -1485,6 +1502,21 @@ function createSeedKernelGroup(
   stone.receiveShadow = true;
   disableRaycast(stone);
   group.add(stone);
+  const creaseGeometry = new THREE.SphereGeometry(0.026, 12, 10);
+  creaseGeometry.scale(0.16, 2.15, 0.12);
+  geometries.add(creaseGeometry);
+  const creaseMaterial = new THREE.MeshStandardMaterial({
+    color: "#2c1d16",
+    roughness: 0.82,
+    metalness: 0,
+  });
+  materials.add(creaseMaterial);
+  const crease = new THREE.Mesh(creaseGeometry, creaseMaterial);
+  crease.name = "Cherry stone crease";
+  crease.position.set(0.004, 0.012, 0.078);
+  crease.rotation.set(0.04, 0.02, 0.04);
+  disableRaycast(crease);
+  group.add(crease);
   disableRaycast(group);
   return group;
 }
@@ -1661,6 +1693,7 @@ export function createLivingSakuraModel(
   options: LivingSakuraModelOptions,
 ): LivingSakuraModel {
   const structureOnly = options.structureOnly === true;
+  const welcomeBloomWanted = options.welcomeBloom === true;
   const requestedCount = Math.max(0, Math.floor(options.journalCount));
   const memoryInputs = options.memories
     ? [...options.memories]
@@ -2081,6 +2114,41 @@ export function createLivingSakuraModel(
     roughness: 0.78,
     flatShading: false,
   });
+
+  // Welcome hero: one notched five-petal sakura resting on the nest so the
+  // first-open stage reads as cherry / sakura, never a blank brown dome.
+  if (journalCount === 0 && seedKernel && !structureOnly && welcomeBloomWanted) {
+    const welcomeBloom = new THREE.Group();
+    welcomeBloom.name = "Welcome sakura bloom";
+    welcomeBloom.position.set(0.255, 0.086, 0.13);
+    // Flower geometry faces +Z; a slight recline sits it on the soil.
+    welcomeBloom.rotation.set(-0.42, 0.18, 0.06);
+    const bloomGeometry = createFlowerGeometry();
+    bloomGeometry.scale(0.72, 0.72, 0.72);
+    disposableGeometries.add(bloomGeometry);
+    const welcomePetal = new THREE.MeshStandardMaterial({
+      color: "#e8a4b4",
+      roughness: 0.48,
+      metalness: 0,
+      emissive: "#f3c4d0",
+      emissiveIntensity: 0.14,
+      side: THREE.DoubleSide,
+    });
+    disposableMaterials.add(welcomePetal);
+    const bloom = new THREE.Mesh(bloomGeometry, welcomePetal);
+    bloom.name = "Welcome sakura petals";
+    bloom.castShadow = true;
+    disableRaycast(bloom);
+    welcomeBloom.add(bloom);
+    const heart = new THREE.Mesh(centerGeometry, flowerCenter);
+    heart.name = "Welcome sakura heart";
+    heart.scale.setScalar(1.35);
+    heart.position.z = 0.028;
+    disableRaycast(heart);
+    welcomeBloom.add(heart);
+    disableRaycast(welcomeBloom);
+    root.add(welcomeBloom);
+  }
   const pedicelMaterial = new THREE.MeshStandardMaterial({
     color: "#6e5a4a",
     roughness: 0.88,

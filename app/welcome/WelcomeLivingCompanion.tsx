@@ -6,26 +6,17 @@ import { canUseWebGL, resolveLivingGardenTier } from "@/features/garden/canUseWe
 import { GardenErrorBoundary } from "@/features/garden/GardenErrorBoundary";
 import { LivingSakuraScene } from "@/features/garden/living-sakura/LivingSakuraScene";
 import { ensurePendingTreeSeed } from "@/features/garden/pendingTreeSeed";
+import { WelcomeSeedFallback } from "./WelcomeSeedFallback";
 
 /**
  * Welcome-stage living sakura — same body language as product home.
  * First-open seed (0 journals): cherished cherry stone, not a mid-life preview.
- * Non-interactive; demotes living → soft void on failure. No illustrated tree.
+ * Non-interactive; demotes living → crafted seed mark on failure. No illustrated tree.
  *
- * Hydration-safe: server + first client paint render a stable shell only;
+ * Hydration-safe: server + first client paint render the crafted seed mark;
  * WebGL mounts after mount so canUseWebGL never mismatches SSR.
  */
 const WELCOME_JOURNAL_COUNT = 0;
-
-function WelcomeGardenVoid({ reason }: { reason: "pending" | "seed" }) {
-  return (
-    <div
-      className="sj-welcome__garden-fallback"
-      aria-hidden="true"
-      data-welcome-garden={reason}
-    />
-  );
-}
 
 function subscribeNoop() {
   return () => undefined;
@@ -56,9 +47,9 @@ export function WelcomeLivingCompanion() {
     setLivingFailed(true);
   }, []);
 
-  // Stable SSR shell — no window / WebGL branching until after hydrate.
+  // Stable SSR shell — crafted seed mark, never an empty glow.
   if (!mounted || !rootSeed) {
-    return <WelcomeGardenVoid reason="pending" />;
+    return <WelcomeSeedFallback reason="pending" />;
   }
 
   const webglAvailable = canUseWebGL();
@@ -69,7 +60,7 @@ export function WelcomeLivingCompanion() {
   });
 
   if (tier === "seed") {
-    return <WelcomeGardenVoid reason="seed" />;
+    return <WelcomeSeedFallback reason="seed" />;
   }
 
   return (
@@ -80,7 +71,7 @@ export function WelcomeLivingCompanion() {
       data-living-product-garden
     >
       <GardenErrorBoundary
-        fallback={<WelcomeGardenVoid reason="seed" />}
+        fallback={<WelcomeSeedFallback reason="seed" />}
         onError={onLivingError}
       >
         <LivingSakuraScene
@@ -88,6 +79,7 @@ export function WelcomeLivingCompanion() {
           newestGrowthUnits={2}
           rootSeed={rootSeed}
           interactive={false}
+          welcomeStage
           onContextLost={onContextLost}
         />
       </GardenErrorBoundary>

@@ -7,6 +7,7 @@ import {
   productCourtyardAtmosphere,
   productStageScale,
   productTreeFraming,
+  welcomeSeedFraming,
 } from "../features/garden/living-sakura/livingSakuraFraming";
 
 describe("home tree framing + attached memory petals", () => {
@@ -47,6 +48,22 @@ describe("home tree framing + attached memory petals", () => {
     expect(seedAir.fogNear).toBeGreaterThan(stone.distance);
     expect(sproutAir.fogNear).toBeGreaterThan(productTreeFraming(1).distance);
     expect(seedAir.color).toBe("#f2e8dc");
+  });
+
+  it("frames the welcome seed as a nest above the card, not a close brown dome", () => {
+    const welcome = welcomeSeedFraming();
+    const home = productTreeFraming(0);
+    const short = welcomeSeedFraming({ short: true });
+    const narrow = welcomeSeedFraming({ narrow: true });
+
+    expect(welcome.distance).toBeGreaterThan(3.6);
+    expect(welcome.distance).toBeLessThan(5.2);
+    expect(welcome.fov).toBeGreaterThanOrEqual(home.fov);
+    expect(welcome.rootLiftY).toBe(0);
+    expect(short.focusY).toBeLessThan(welcome.focusY);
+    expect(narrow.distance).toBeGreaterThan(welcome.distance);
+    expect(welcomeSeedFraming({ short: true, narrow: true }).fov).toBe(32);
+    expect(home.distance).toBeGreaterThan(0);
   });
 
   it("binds newest memory to a visible wood segment (no sky-float on early trees)", () => {

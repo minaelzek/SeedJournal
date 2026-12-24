@@ -92,7 +92,7 @@
 .controls p {
   margin: 0 0 0.55rem;
   color: #986f72;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -103,7 +103,7 @@
   margin: 0;
   color: #4b3b38;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: clamp(2rem, 3.3vw, 3.8rem);
+  font-size: var(--text-display);
   font-weight: 400;
   letter-spacing: -0.045em;
   line-height: 0.93;
@@ -113,7 +113,7 @@
   max-width: 28rem;
   margin: 0.8rem 0 0;
   color: #75615d;
-  font-size: clamp(0.82rem, 1.15vw, 0.98rem);
+  font-size: var(--text-sm);
   line-height: 1.65;
 }
 
@@ -122,7 +122,7 @@
   display: none;
   margin: 0.65rem 0 0;
   color: #8a6a6c;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.02em;
   line-height: 1.35;
 }
@@ -146,13 +146,13 @@
 
 .phaseCard span {
   color: #9a7172;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
 }
 
 .phaseCard strong {
   margin-top: 0.25rem;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 2.25rem;
+  font-size: var(--text-title);
   font-weight: 400;
 }
 
@@ -211,7 +211,7 @@
   bottom: 1rem;
   margin: 0;
   color: rgb(93 70 67 / 62%);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.03em;
   line-height: 1.4;
   pointer-events: none;
@@ -235,7 +235,7 @@
   border-radius: 999px;
   color: #806966;
   background: rgb(255 250 245 / 66%);
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   backdrop-filter: blur(12px);
 }
 
@@ -264,7 +264,7 @@
 
 .memorySelectionKicker {
   color: #9a7172;
-  font-size: 0.66rem;
+  font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -273,7 +273,7 @@
 .memorySelectionTitle {
   margin: 0.12rem 0 0;
   font-family: Georgia, "Times New Roman", serif;
-  font-size: 1.18rem;
+  font-size: var(--text-lg);
   font-weight: 400;
   letter-spacing: -0.02em;
   line-height: 1.22;
@@ -283,7 +283,7 @@
 .memorySelectionOrdinal {
   margin: 0.18rem 0 0;
   color: #8a6568;
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 550;
   letter-spacing: 0.02em;
   line-height: 1.35;
@@ -292,7 +292,7 @@
 .memorySelectionHint {
   margin: 0.35rem 0 0;
   color: #7d6863;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   line-height: 1.45;
 }
 
@@ -301,7 +301,7 @@
   padding-top: 0.4rem;
   border-top: 1px solid rgb(146 91 103 / 14%);
   color: #9a7172;
-  font-size: 0.68rem;
+  font-size: var(--text-xs);
   font-style: italic;
   letter-spacing: 0.01em;
   line-height: 1.4;
@@ -316,7 +316,7 @@
   color: #705a56;
   background: #fffaf5;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
   cursor: pointer;
   transition:
     border-color 180ms ease,
@@ -375,7 +375,7 @@
   color: #705a56;
   background: rgb(255 253 249 / 78%);
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   cursor: pointer;
   transition:
     border-color 180ms ease,
@@ -421,7 +421,7 @@
   max-width: 36rem;
   margin: 1.05rem auto 0.35rem;
   color: #846f69;
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   line-height: 1.55;
   text-align: center;
 }
@@ -442,7 +442,7 @@
 
   .header h1 {
     max-width: 14ch;
-    font-size: clamp(1.55rem, 7.2vw, 2.05rem);
+    font-size: var(--text-title);
     line-height: 0.98;
   }
 
@@ -507,7 +507,7 @@
     right: 0.7rem;
     left: 0.7rem;
     bottom: 0.55rem;
-    font-size: 0.7rem;
+    font-size: var(--text-xs);
     text-align: center;
   }
 }

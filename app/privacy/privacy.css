@@ -12,14 +12,23 @@
 }
 
 .sj-privacy__nav {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
   max-width: 40rem;
   margin: 0 auto 2.5rem;
+}
+
+.sj-privacy__brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .sj-privacy__nav a {
   color: inherit;
   font-family: var(--font-newsreader), Georgia, serif;
-  font-size: 1.35rem;
+  font-size: var(--text-xl, 1.25rem);
   letter-spacing: -0.03em;
   text-decoration: none;
 }
@@ -29,19 +38,10 @@
   margin: 0 auto;
 }
 
-.sj-privacy__eyebrow {
-  margin: 0 0 0.8rem;
-  font-size: 0.75rem;
-  font-weight: 650;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--color-text-secondary, #5c675f);
-}
-
 .sj-privacy h1 {
   margin: 0;
   font-family: var(--font-newsreader), Georgia, serif;
-  font-size: clamp(2.4rem, 6vw, 3.4rem);
+  font-size: var(--text-display, clamp(2.5rem, 6.5vw, 4rem));
   font-weight: 450;
   letter-spacing: -0.04em;
   line-height: 1.05;
@@ -50,9 +50,9 @@
 .sj-privacy__lede {
   margin: 1.1rem 0 2.2rem;
   max-width: 34rem;
-  font-size: 1.05rem;
+  font-size: var(--text-lg, 1.125rem);
   line-height: 1.55;
-  color: #3d4a44;
+  color: var(--color-text-primary, #26332d);
 }
 
 .sj-privacy section {
@@ -63,7 +63,7 @@
 .sj-privacy h2 {
   margin: 0 0 0.55rem;
   font-family: var(--font-newsreader), Georgia, serif;
-  font-size: 1.45rem;
+  font-size: var(--text-2xl, 1.5rem);
   font-weight: 450;
   letter-spacing: -0.03em;
 }
@@ -71,9 +71,9 @@
 .sj-privacy section p {
   margin: 0;
   max-width: 36rem;
-  font-size: 1rem;
+  font-size: var(--text-md, 1rem);
   line-height: 1.65;
-  color: #24302a;
+  color: var(--color-text-primary, #26332d);
 }
 
 .sj-privacy a:focus-visible {

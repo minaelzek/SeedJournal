@@ -153,6 +153,8 @@ describe("living garden WebGL demotion chain", () => {
     expect(productSource).toContain("setLivingFailed(true)");
     expect(productSource).not.toContain("IllustratedSakura");
     expect(welcomeSource).not.toContain("IllustratedSakura");
+    expect(welcomeSource).toContain("WelcomeSeedFallback");
+    expect(welcomeSource).toContain("welcomeStage");
     expect(frameSource).not.toContain("IllustratedSakura");
   });
 });
