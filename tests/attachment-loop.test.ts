@@ -135,7 +135,7 @@ describe("attachment loop — offline growth + single-canvas reveal", () => {
     );
     expect(markup).toContain("data-host-garden");
     expect(markup).toContain("data-living-reveal");
-    expect(markup).toContain("Return to your sakura");
+    expect(markup).toContain("Continue");
     // hostGarden omits the embedded LivingRevealTree mount point content path
     // while keeping ceremony chrome.
     expect(markup).toContain("sj-growth-reveal");

@@ -30,7 +30,7 @@ const COURTYARD_MOSS = [
   { x: -0.28, y: 0.03, z: 0.92, sx: 0.1, sy: 0.024, sz: 0.08, yaw: 1.4, tone: 2 },
 ] as const;
 
-const MOSS_TONES = ["#61785c", "#738a6e", "#8aa084"] as const;
+const MOSS_TONES = ["#6d7d5c", "#7d8c6a", "#8d9a78"] as const;
 
 function hashUnit(seed: number): number {
   const value = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
@@ -127,9 +127,9 @@ function createSoilMoundGeometry(): THREE.BufferGeometry {
     colors[i * 3 + 1] *= 1 - contact * 0.32;
     colors[i * 3 + 2] *= 1 - contact * 0.3;
     const rim = Math.min(1, Math.max(0, (rr - 0.92) / 0.7));
-    colors[i * 3] += (0.78 - colors[i * 3]) * rim;
-    colors[i * 3 + 1] += (0.7 - colors[i * 3 + 1]) * rim;
-    colors[i * 3 + 2] += (0.58 - colors[i * 3 + 2]) * rim;
+    colors[i * 3] += (0.9 - colors[i * 3]) * rim;
+    colors[i * 3 + 1] += (0.86 - colors[i * 3 + 1]) * rim;
+    colors[i * 3 + 2] += (0.8 - colors[i * 3 + 2]) * rim;
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
@@ -200,11 +200,11 @@ function createGravelWashGeometry(): THREE.BufferGeometry {
   const geometry = new THREE.CircleGeometry(7.2, 128);
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.getAttribute("position");
-  const colors = new Float32Array(pos.count * 3);
-  const cream: [number, number, number] = [0.949, 0.910, 0.863];
-  const sand: [number, number, number] = [0.78, 0.7, 0.58];
-  const grit: [number, number, number] = [0.62, 0.55, 0.44];
-  const rake: [number, number, number] = [0.7, 0.63, 0.52];
+  const cream: [number, number, number] = [0.969, 0.949, 0.925];
+  const sand: [number, number, number] = [0.86, 0.8, 0.72];
+  const grit: [number, number, number] = [0.78, 0.72, 0.64];
+  const rake: [number, number, number] = [0.82, 0.76, 0.68];
+  const rgba = new Float32Array(pos.count * 4);
   for (let i = 0; i < pos.count; i += 1) {
     const x0 = pos.getX(i);
     const z0 = pos.getZ(i);
@@ -230,36 +230,40 @@ function createGravelWashGeometry(): THREE.BufferGeometry {
     red += (rake[0] - red) * rakeBand * 0.22;
     green += (rake[1] - green) * rakeBand * 0.22;
     blue += (rake[2] - blue) * rakeBand * 0.22;
-    const fade = Math.min(1, Math.max(0, (r - 3.8) / 3.2));
-    red += (cream[0] - red) * fade;
-    green += (cream[1] - green) * fade;
-    blue += (cream[2] - blue) * fade;
-    colors[i * 3] = red;
-    colors[i * 3 + 1] = green;
-    colors[i * 3 + 2] = blue;
+    const fade = Math.min(1, Math.max(0, (r - 2.4) / 4.4));
+    const dissolve = fade * fade * (3 - 2 * fade);
+    red += (cream[0] - red) * dissolve;
+    green += (cream[1] - green) * dissolve;
+    blue += (cream[2] - blue) * dissolve;
+    rgba[i * 4] = red;
+    rgba[i * 4 + 1] = green;
+    rgba[i * 4 + 2] = blue;
+    rgba[i * 4 + 3] = 1 - dissolve;
   }
-  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(rgba, 4));
   geometry.computeVertexNormals();
   return geometry;
 }
 
 function createMossGeometry(): THREE.BufferGeometry {
-  // A soft patch on the soil, not a green pill.
-  const geometry = new THREE.CircleGeometry(1, 10);
-  geometry.rotateX(-Math.PI / 2);
+  // Soft zen moss mound — rounded, never a flat green triangle.
+  const geometry = new THREE.SphereGeometry(1, 28, 18);
   const pos = geometry.getAttribute("position");
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i);
+    const y = pos.getY(i);
     const z = pos.getZ(i);
-    const r = Math.hypot(x, z);
-    const n = 1 + 0.28 * Math.sin(x * 3.2 + z * 2.4) + 0.12 * Math.sin(z * 5.1 - x);
-    const height = (0.45 + 0.55 * (1 - Math.min(1, r))) * (0.75 + 0.25 * Math.sin(x * 6 + z * 4));
-    pos.setXYZ(i, x * n, height, z * n * (0.72 + 0.2 * Math.sin(x + z)));
-    const tone = 0.35 + 0.2 * (1 - r) + 0.05 * Math.sin(x * 8 + z * 3);
-    colors[i * 3] = 0.28 + tone * 0.15;
-    colors[i * 3 + 1] = 0.38 + tone * 0.35;
-    colors[i * 3 + 2] = 0.26 + tone * 0.08;
+    const n =
+      1 +
+      0.12 * Math.sin(x * 3.4 + z * 2.6) +
+      0.06 * Math.sin(z * 5.2 - x * 1.8);
+    const mound = y < 0 ? 0.18 : 0.42 + 0.2 * (1 - Math.min(1, Math.hypot(x, z)));
+    pos.setXYZ(i, x * n * 1.05, Math.max(-0.08, y * mound), z * n * 0.92);
+    const tone = 0.42 + 0.18 * Math.max(0, y) + 0.04 * Math.sin(x * 7 + z * 4);
+    colors[i * 3] = 0.34 + tone * 0.12;
+    colors[i * 3 + 1] = 0.44 + tone * 0.22;
+    colors[i * 3 + 2] = 0.3 + tone * 0.08;
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
@@ -267,7 +271,7 @@ function createMossGeometry(): THREE.BufferGeometry {
 }
 
 function createStoneGeometry(seed: number): THREE.BufferGeometry {
-  const geometry = new THREE.SphereGeometry(1, 18, 14);
+  const geometry = new THREE.SphereGeometry(1, 28, 20);
   const pos = geometry.getAttribute("position");
   for (let i = 0; i < pos.count; i += 1) {
     const x = pos.getX(i);
@@ -352,8 +356,8 @@ export function StageGround({
           roughness={0.97 - wet * 0.44}
           metalness={wet * 0.18}
           color={wet > 0.5 ? "#848078" : "#ffffff"}
-          transparent={welcomeStage}
-          depthWrite={!welcomeStage}
+          transparent
+          depthWrite={false}
         />
       </mesh>
       {welcomeStage ? null : (
@@ -368,7 +372,10 @@ export function StageGround({
             vertexColors
             roughness={0.98}
             metalness={0}
-            color={wet > 0.5 ? "#675448" : "#ffffff"}
+            color={wet > 0.5 ? "#8a7a6c" : "#efe4d6"}
+            transparent
+            opacity={0.42}
+            depthWrite={false}
           />
         </mesh>
       )}
@@ -386,9 +393,9 @@ export function StageGround({
         <mesh
           key={`moss-${index}`}
           geometry={mossGeometry}
-          position={[clump.x, clump.y, clump.z]}
-          rotation={[-0.2, clump.yaw, 0.06]}
-          scale={[clump.sx, clump.sy, clump.sz]}
+          position={[clump.x, clump.y + 0.012, clump.z]}
+          rotation={[-0.08, clump.yaw, 0.04]}
+          scale={[clump.sx * 1.15, Math.max(0.055, clump.sy * 2.1), clump.sz * 1.12]}
           castShadow
           receiveShadow
         >
@@ -411,7 +418,7 @@ export function StageGround({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#7f776e" roughness={0.9 - wet * 0.22} metalness={0.04} />
+          <meshStandardMaterial color="#9a9186" roughness={0.86 - wet * 0.22} metalness={0.03} />
       </mesh>
       <mesh
         name="Courtyard companion stone"
@@ -422,7 +429,7 @@ export function StageGround({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#8a8278" roughness={0.92 - wet * 0.2} metalness={0.03} />
+          <meshStandardMaterial color="#a39a90" roughness={0.88 - wet * 0.2} metalness={0.03} />
       </mesh>
       <mesh
         name="Far courtyard stone"
@@ -433,7 +440,7 @@ export function StageGround({
         castShadow
         receiveShadow
       >
-        <meshStandardMaterial color="#82786e" roughness={0.91 - wet * 0.2} metalness={0.03} />
+          <meshStandardMaterial color="#9b9288" roughness={0.88 - wet * 0.2} metalness={0.03} />
       </mesh>
       {(
         [
@@ -454,7 +461,7 @@ export function StageGround({
           castShadow
           receiveShadow
         >
-          <meshStandardMaterial color="#8b8176" roughness={0.94} metalness={0.02} />
+          <meshStandardMaterial color="#a3988c" roughness={0.9} metalness={0.02} />
         </mesh>
       ))}
       <group name="Tsukubai" position={[-1.08, 0, 0.78]}>
@@ -536,6 +543,48 @@ function courtyardTone(
   };
 }
 
+function SkyDome({ color }: { color: string }) {
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      depthWrite: false,
+      fog: false,
+      uniforms: {
+        topColor: { value: new THREE.Color("#FAF5EF") },
+        horizonColor: { value: new THREE.Color(color) },
+        blushColor: { value: new THREE.Color("#F3E4E0") },
+      },
+      vertexShader: `
+        varying vec3 vWorld;
+        void main() {
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vWorld = world.xyz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }
+      `,
+      fragmentShader: `
+        varying vec3 vWorld;
+        uniform vec3 topColor;
+        uniform vec3 horizonColor;
+        uniform vec3 blushColor;
+        void main() {
+          float h = clamp(normalize(vWorld).y * 0.5 + 0.5, 0.0, 1.0);
+          vec3 sky = mix(horizonColor, topColor, smoothstep(0.28, 0.92, h));
+          sky = mix(blushColor, sky, smoothstep(0.18, 0.55, h));
+          gl_FragColor = vec4(sky, 1.0);
+        }
+      `,
+    });
+  }, [color]);
+  useEffect(() => () => material.dispose(), [material]);
+  return (
+    <mesh name="Washi sky dome" scale={48} raycast={() => undefined} frustumCulled={false}>
+      <sphereGeometry args={[1, 32, 20]} />
+      <primitive object={material} attach="material" />
+    </mesh>
+  );
+}
+
 export function CourtyardAir({
   journalCount,
   weatherKind,
@@ -546,10 +595,12 @@ export function CourtyardAir({
   welcomeStage?: boolean;
 }) {
   const air = courtyardTone(weatherKind, productCourtyardAtmosphere(journalCount));
+  const density = welcomeStage ? 0.012 : 1.55 / Math.max(air.fogFar, 18);
   return (
     <>
       {welcomeStage ? null : <color attach="background" args={[air.color]} />}
-      <fog attach="fog" args={[air.color, air.fogNear, air.fogFar]} />
+      {welcomeStage ? null : <SkyDome color={air.color} />}
+      <fogExp2 attach="fog" args={[air.color, density]} />
     </>
   );
 }
@@ -975,7 +1026,7 @@ export function FallingPetals({
   const life = gardenLifeForWeather(weatherKind);
   const count = Math.min(
     life.petalCap,
-    journalCount < 12 ? 0 : journalCount < 48 ? 8 : journalCount < 96 ? 16 : life.petalCap,
+    journalCount < 1 ? 0 : journalCount < 12 ? 7 : journalCount < 48 ? 12 : journalCount < 96 ? 16 : life.petalCap,
   );
   const petalGeometry = useMemo(() => createFallingPetalGeometry(), []);
   const petals = useMemo(

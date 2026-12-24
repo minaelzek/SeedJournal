@@ -129,7 +129,7 @@ describe("seed-to-sakura growth experience", () => {
         onReturn={() => undefined}
       />,
     );
-    expect(markup).toContain("Return to your sakura");
+    expect(markup).toContain("Continue");
     expect(markup).toContain("sj-growth-reveal");
     // Living Sakura body (not IllustratedSakura SVG) hosts the ceremony.
     expect(markup).toContain("data-living-reveal");
@@ -167,7 +167,7 @@ describe("seed-to-sakura growth experience", () => {
     // Equal beauty: no structural grade claims from server twig/branch events.
     expect(celebration.detail).not.toMatch(/\b(score|grade|points?)\b/i);
     expect(celebration.title).toContain("memory petal");
-    expect(celebration.returnLabel).toBe("Return to your sakura");
+    expect(celebration.returnLabel).toBe("Continue");
 
     const markup = renderToStaticMarkup(
       <GrowthReveal
@@ -180,7 +180,7 @@ describe("seed-to-sakura growth experience", () => {
     );
 
     expect(markup).toContain("A memory petal opened on your sakura.");
-    expect(markup).toContain("Return to your sakura");
+    expect(markup).toContain("Continue");
     expect(markup).not.toContain("A new leaf unfurled");
   });
 

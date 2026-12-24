@@ -18,6 +18,9 @@ export function WelcomeSandbox() {
     const next = offerTryReflection(body);
     setResult(next);
     setKept(false);
+    if (next?.petalBloomed && typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("seedjournal:welcome-bloom"));
+    }
   };
 
   const keep = () => {

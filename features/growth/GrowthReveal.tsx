@@ -8,6 +8,7 @@ import {
   useState,
   type ComponentType,
 } from "react";
+import { createPortal } from "react-dom";
 import type {
   GrowthKind,
   TreeGrowthDelta,
@@ -127,8 +128,8 @@ export interface GrowthCelebration {
 const STORAGE_PREFIX = "seed-journal:growth-reveal:";
 const shownThisSession = new Set<string>();
 
-/** Copy appears as organs settle — same clock for every private tier. */
-const COPY_AT_SECONDS = 2.8;
+/** Caption appears while blossoms unfurl — never an empty 20s wait. */
+const COPY_AT_SECONDS = 1.15;
 /** Legacy morph timings retained for any timing-aware consumers. */
 const MORPH_MS: Record<MorphIntent, number> = {
   micro: 900,
@@ -278,7 +279,7 @@ export function growthCelebration(
     formLabel,
     title,
     detail,
-    returnLabel: "Return to your sakura",
+    returnLabel: "Continue",
     morphIntent,
     kicker,
   };
@@ -369,6 +370,7 @@ export function GrowthReveal({
   );
 
   const [copyReady, setCopyReady] = useState(false);
+  const [portalReady, setPortalReady] = useState(false);
   const displayedCopyReady =
     reducedMotion || isFallback || copyReady || ceremonyComplete;
 
@@ -383,6 +385,10 @@ export function GrowthReveal({
       onReturn();
     }
   }, [delta, onReturn, shouldPresent, storage, treeId]);
+
+  useEffect(() => {
+    setPortalReady(true);
+  }, []);
 
   useEffect(() => {
     if (!shouldPresent) return;
@@ -404,7 +410,7 @@ export function GrowthReveal({
     (celebration.morphIntent === "hanami" ||
       celebration.morphIntent === "stage-cross");
 
-  return (
+  const reveal = (
     <section
       aria-labelledby="growth-reveal-title"
       aria-describedby="growth-reveal-detail"
@@ -470,14 +476,16 @@ export function GrowthReveal({
         className="sj-growth-reveal__copy"
         data-ready={displayedCopyReady || undefined}
       >
-        <p className="sj-growth-reveal__eyebrow">{celebration.kicker}</p>
-        <h1 id="growth-reveal-title">{celebration.title}</h1>
-        <p id="growth-reveal-detail">{celebration.detail}</p>
-        {seedInsight ? (
-          <blockquote className="sj-growth-reveal__insight">
-            “{seedInsight}”
-          </blockquote>
-        ) : null}
+        <div className="sj-growth-reveal__caption" data-ready={displayedCopyReady || undefined}>
+          <p className="sj-growth-reveal__eyebrow">{celebration.kicker}</p>
+          <h1 id="growth-reveal-title">{celebration.title}</h1>
+          <p id="growth-reveal-detail">{celebration.detail}</p>
+          {seedInsight ? (
+            <blockquote className="sj-growth-reveal__insight">
+              “{seedInsight}”
+            </blockquote>
+          ) : null}
+        </div>
         <p className="sj-growth-reveal__meta sr-only">
           {beforePresentation.stageLabel} became {afterPresentation.stageLabel}.
           {presentSakura(treeSnapshot).memoryCount} memories held.
@@ -493,6 +501,9 @@ export function GrowthReveal({
       </div>
     </section>
   );
+
+  if (!portalReady || typeof document === "undefined") return reveal;
+  return createPortal(reveal, document.body);
 }
 
 // re-export for timing-aware tests if needed
