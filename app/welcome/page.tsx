@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SkipLink } from "@/features/shell/SkipLink";
+import { resolveWelcomeAuthProviders } from "@/lib/auth/welcome-providers";
 import { WelcomeLivingCompanion } from "./WelcomeLivingCompanion";
 import { WelcomeSignIn } from "./WelcomeSignIn";
 import "./welcome.css";
@@ -11,6 +12,8 @@ export const metadata = {
 };
 
 export default function WelcomePage() {
+  const providers = resolveWelcomeAuthProviders();
+
   return (
     <main className="sj-welcome" id="main-content">
       <SkipLink />
@@ -39,7 +42,7 @@ export default function WelcomePage() {
           Write when you are ready. Each finished page becomes a memory petal
           on a living sakura that stays yours.
         </p>
-        <WelcomeSignIn />
+        <WelcomeSignIn initialProviders={providers} />
       </section>
     </main>
   );

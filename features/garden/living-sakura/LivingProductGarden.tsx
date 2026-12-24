@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 import type { TreeSnapshot } from "@/lib/contracts";
 import type { PrivateGrowthUnits } from "@/features/growth/livingDevelopment";
 import type { GardenWeatherKind } from "@/features/reflection";
@@ -28,6 +28,18 @@ export interface LivingProductGardenProps {
   aboveCard?: boolean;
 }
 
+function subscribeWebGLCapability() {
+  return () => undefined;
+}
+
+function clientWebGLCapability() {
+  return canUseWebGL();
+}
+
+function serverWebGLCapability() {
+  return false;
+}
+
 /**
  * Product mount for Living Sakura.
  * Demotes living WebGL → GardenFallback seed mark. No illustrated 2D tree.
@@ -48,9 +60,14 @@ export function LivingProductGarden({
   aboveCard = false,
 }: LivingProductGardenProps) {
   const [livingFailed, setLivingFailed] = useState(false);
+  const probedWebGL = useSyncExternalStore(
+    subscribeWebGLCapability,
+    clientWebGLCapability,
+    serverWebGLCapability,
+  );
 
   const webglAvailable =
-    typeof webglOverride === "boolean" ? webglOverride : canUseWebGL();
+    typeof webglOverride === "boolean" ? webglOverride : probedWebGL;
 
   const tier = resolveLivingGardenTier({
     preferLiving: true,

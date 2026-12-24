@@ -10,6 +10,11 @@ import {
   withAssetContentType,
 } from "../lib/http/asset-content-type";
 import {
+  shouldStripFontPreloadHeaders,
+  stripFontPreloadHeaders,
+} from "../lib/http/font-preload-headers";
+import { withPublicDocumentCache } from "../lib/http/public-cache";
+import {
   consumeRateLimit,
   rateLimitResponse,
   rateLimitRuleForRequest,
@@ -43,7 +48,7 @@ const worker = {
     const nonce = createCspNonce();
     if (isStaticAssetPath(url.pathname) && env.ASSETS) {
       const asset = await env.ASSETS.fetch(request);
-      return applySecurityHeaders(
+      return finalizeResponse(
         withAssetContentType(asset, url.pathname),
         request,
         nonce,
@@ -51,7 +56,7 @@ const worker = {
     }
 
     const limited = await enforceRateLimit(request, env);
-    if (limited) return applySecurityHeaders(limited, request, nonce);
+    if (limited) return finalizeResponse(limited, request, nonce);
 
     const nonceRequest = requestWithCspNonce(request, nonce);
     const response =
@@ -61,9 +66,27 @@ const worker = {
     const normalized = shouldReplaceApiHtmlNotFound(request, response)
       ? apiNotFoundResponse()
       : response;
-    return applySecurityHeaders(normalized, request, nonce);
+    return finalizeResponse(normalized, request, nonce);
   },
 };
+
+function finalizeResponse(
+  response: Response,
+  request: Request,
+  nonce: string,
+): Response {
+  const secured = applySecurityHeaders(response, request, nonce);
+  const cached = withPublicDocumentCache(request, secured);
+  if (
+    shouldStripFontPreloadHeaders({
+      status: cached.status,
+      contentType: cached.headers.get("content-type"),
+    })
+  ) {
+    return stripFontPreloadHeaders(cached);
+  }
+  return cached;
+}
 
 async function enforceRateLimit(
   request: Request,

@@ -18,6 +18,8 @@ test("ships Seed Journal product metadata and protected routes", async () => {
     /A private reflection ritual that nurtures a living sakura tree\./,
   );
   assert.match(layout, /\/og\.png/);
+  assert.doesNotMatch(layout, /next\/headers/);
+  assert.match(layout, /next\/font\/local/);
   assert.doesNotMatch(page, /SkeletonPreview|codex-preview/);
   assert.doesNotMatch(layout, /Starter Project|codex-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
@@ -54,6 +56,13 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
       "drizzle/0003_harden_accounts.sql",
       "drizzle/0004_rate_limits.sql",
       "lib/storage/restore.ts",
+      "app/manifest.ts",
+      "public/sw.js",
+      "public/offline.html",
+      "app/fonts/inter-latin.woff2",
+      "app/fonts/newsreader-latin.woff2",
+      "features/app/SettingsScreen.tsx",
+      "lib/storage/editing-channel.ts",
     ].map((path) => access(new URL(`../${path}`, import.meta.url))),
   );
 
