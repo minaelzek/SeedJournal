@@ -1428,7 +1428,7 @@
   border-radius: 999px;
   color: var(--sj-color-text-muted);
   background: transparent;
-  font: 500 0.72rem/1 var(--sj-font-ui);
+  font: 500 var(--text-xs)/1 var(--sj-font-ui);
   cursor: pointer;
 }
 
@@ -1754,7 +1754,7 @@
 }
 
 .sj-mood--compact legend {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -259,7 +259,7 @@
 .sj-archive__calendar-weekdays {
   margin-bottom: 0.35rem;
   color: var(--sj-color-text-muted);
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-align: center;
   text-transform: uppercase;
