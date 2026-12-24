@@ -4,6 +4,9 @@ import { strictTransportSecurityForHost } from "./request-origin";
 // mirrors this static list; Cloudflare does not rely on those headers.
 // script-src and style-src keep 'unsafe-inline' only because Next/vinext and
 // the Google button require it. Do not widen script-src.
+// vinext 0.0.50 emits an inline bootstrap script and does not expose a
+// per-request nonce hook, so a hash/nonce CSP would break hydration.
+// The remaining unsafe-inline surface is limited to same-origin scripts.
 
 export const CONTENT_SECURITY_POLICY =
   "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://appleid.cdn-apple.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";

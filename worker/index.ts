@@ -2,6 +2,10 @@
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
 import { applySecurityHeaders } from "../lib/http/security-headers";
+import {
+  isStaticAssetPath,
+  withAssetContentType,
+} from "../lib/http/asset-content-type";
 
 interface Env {
   ASSETS: Fetcher;
@@ -30,6 +34,10 @@ interface ExecutionContext {
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
+    if (isStaticAssetPath(url.pathname)) {
+      const asset = await env.ASSETS.fetch(request);
+      return withAssetContentType(asset, url.pathname);
+    }
     const response =
       url.pathname === "/_vinext/image"
         ? await optimizeImage(request, env)

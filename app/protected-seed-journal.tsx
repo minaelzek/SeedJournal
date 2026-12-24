@@ -18,7 +18,7 @@ export async function ProtectedSeedJournal({
   const displayName =
     principal && principal.kind === "legacy"
       ? (principal.displayName ?? principal.email ?? "Gardener")
-      : "Gardener";
+      : "Your journal";
 
   return (
     <SeedJournalApp initialPath={initialPath} displayName={displayName} />

@@ -29,3 +29,4 @@ migrations_dir = "drizzle"
 # origins that may send credentialed mutations. Do not use a wildcard.
 # [vars]
 # SEED_JOURNAL_ALLOWED_ORIGINS = "https://journal.example.com"
+# Preview garden stays closed unless SEED_JOURNAL_PREVIEW_KEY is set as a secret.

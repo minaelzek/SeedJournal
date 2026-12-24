@@ -11,7 +11,7 @@ Cloudflare D1 and stay private to your signed-in account.
 - Deterministic, local reflection prompts with no paid AI dependency
 - Living Sakura v2 hero on a Japanese zen micro-stage; static seed mark if WebGL is unavailable
 - Journaling-as-nurture: every intentional complete grows the same companion (equal memory petal + surrounding life) — never streaks, XP, or grades
-- Encrypted autosave, local search, export, revisit, and deletion flows
+- Encrypted autosave, local search, passphrase-wrapped export, restore, revisit, and deletion flows
 - Continuous product film (home ↔ ritual ↔ reveal ↔ archive) with springy controls and reduced-motion support
 
 ## Development
@@ -20,6 +20,7 @@ Requires Node.js `>=22.13.0`.
 
 ```bash
 npm install
+npm run db:migrate
 npm run dev
 ```
 
@@ -38,8 +39,11 @@ Put local values in `.dev.vars`. That file is gitignored.
 | `APPLE_CLIENT_ID` | When Apple sign-in is on | Apple Services ID |
 | `SEED_JOURNAL_DEV_AUTH` | Never in production | `1` enables the local garden even when `NODE_ENV` is not `development`. Ignored when `NODE_ENV` is `production`. Do not set it on a public host. |
 | `SEED_JOURNAL_ALLOWED_ORIGINS` | No | Comma-separated extra `https` origins for a custom-domain cutover. Leave unset while the only public host is this Worker's `workers.dev` URL. |
+| `SEED_JOURNAL_PREVIEW_KEY` | Never by default | At least 24 characters. When set, the welcome page asks for that key and opens a shared test garden. Remove the secret when Google and Apple sign-in are ready. Do not commit the key. |
 
 A production build refuses the shared local account, client-supplied `oai-authenticated-user-id` headers, and the built-in development wrap key. `npm run dev` binds to `127.0.0.1` so those local paths stay on this machine.
+
+Lab routes (`/living-sakura`, `/img2threejs`) stay available in development and return not-found in production. Set `SEED_JOURNAL_LAB=1` only when a production-like build must expose those founder surfaces.
 
 ```bash
 npm test
@@ -97,6 +101,10 @@ deploy and again whenever `drizzle/` changes. Confirm `/api/health` returns
 `{"ok":true,"database":"up"}` after the Worker is live. Roll back the Worker
 from the Cloudflare deployment history. Do not reset D1 as part of an
 application rollback.
+
+Until Google and Apple are configured, production can open a shared test garden
+only when `SEED_JOURNAL_PREVIEW_KEY` is set as a Worker secret. Preview mode is
+never enabled by default.
 
 ### Adding a custom domain later
 

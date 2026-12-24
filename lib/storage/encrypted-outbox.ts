@@ -136,18 +136,72 @@ export async function removeEncryptedDraft(
   database.close();
 }
 
+function operationEntryId(operation: EncryptedOutboxOperation): string {
+  return operation.kind === "delete" ? operation.entryId : operation.envelope.id;
+}
+
 export async function enqueueEncryptedOperation(
   operation: EncryptedOutboxOperation,
 ): Promise<void> {
   assertOperation(operation);
+  const pending = await listEncryptedOperations(operation.accountId);
+  const entryId = operationEntryId(operation);
+  const superseded = pending.filter((candidate) => {
+    if (operationEntryId(candidate) !== entryId) return false;
+    if (operation.kind === "delete") {
+      return candidate.kind === "create" || candidate.kind === "update";
+    }
+    if (operation.kind === "create" || operation.kind === "update") {
+      return candidate.kind === "create" || candidate.kind === "update";
+    }
+    return false;
+  });
+
+  let nextOperation = operation;
+  if (operation.kind === "create" || operation.kind === "update") {
+    const priorCreate = superseded.find((candidate) => candidate.kind === "create");
+    const priorUpdate = superseded.find((candidate) => candidate.kind === "update");
+    if (priorCreate && priorCreate.kind === "create") {
+      nextOperation = {
+        ...priorCreate,
+        envelope: operation.envelope,
+      };
+    } else if (priorUpdate && priorUpdate.kind === "update" && operation.kind === "update") {
+      nextOperation = {
+        ...operation,
+        expectedRevision: priorUpdate.expectedRevision,
+        createdAt: priorUpdate.createdAt,
+        operationId: priorUpdate.operationId,
+      };
+    }
+  }
+
   const database = await openDatabase();
-  await requestToPromise(
-    database
+  try {
+    const store = database
       .transaction(OUTBOX_STORE, "readwrite")
-      .objectStore(OUTBOX_STORE)
-      .put(operation),
+      .objectStore(OUTBOX_STORE);
+    await Promise.all([
+      ...superseded
+        .filter((candidate) => candidate.operationId !== nextOperation.operationId)
+        .map((candidate) => requestToPromise(store.delete(candidate.operationId))),
+      requestToPromise(store.put(nextOperation)),
+    ]);
+  } finally {
+    database.close();
+  }
+}
+
+export async function removeEncryptedOperationsForEntry(
+  accountId: string,
+  entryId: string,
+): Promise<void> {
+  const pending = await listEncryptedOperations(accountId);
+  await Promise.all(
+    pending
+      .filter((operation) => operationEntryId(operation) === entryId)
+      .map((operation) => removeEncryptedOperation(operation.operationId)),
   );
-  database.close();
 }
 
 export async function listEncryptedOperations(

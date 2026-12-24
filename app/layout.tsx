@@ -32,14 +32,16 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: "Seed Journal",
     openGraph: {
       title: "Seed Journal",
-      description: "Nurture what grows within.",
+      description:
+        "A private reflection ritual that nurtures a living sakura tree.",
       type: "website",
       images: metadataBase ? [{ url: new URL("/og.png", metadataBase) }] : [],
     },
     twitter: {
       card: "summary_large_image",
       title: "Seed Journal",
-      description: "Nurture what grows within.",
+      description:
+        "A private reflection ritual that nurtures a living sakura tree.",
       images: metadataBase ? [new URL("/og.png", metadataBase)] : [],
     },
     robots: {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SkipLink } from "@/features/shell/SkipLink";
 import "./privacy.css";
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function PrivacyPage() {
   return (
     <main className="sj-privacy" id="main-content">
+      <SkipLink />
       <nav className="sj-privacy__nav" aria-label="Privacy">
         <Link href="/welcome">Seed Journal</Link>
         {" · "}
