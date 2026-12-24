@@ -16,7 +16,7 @@ import {
 describe("versioned prompt library", () => {
   it("ships at least eight opening prompts for every path", () => {
     Object.values(OPENING_PROMPTS).forEach((prompts) => {
-      expect(prompts.length).toBeGreaterThanOrEqual(8);
+      expect(prompts.length).toBeGreaterThanOrEqual(20);
       expect(new Set(prompts.map((prompt) => prompt.id)).size).toBe(
         prompts.length,
       );

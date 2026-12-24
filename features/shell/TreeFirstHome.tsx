@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useLayoutEffect, useState, useSyncExternalStore } from "react";
 import {
   ArrowRightIcon,
   FlowerLotusIcon,
@@ -8,10 +8,14 @@ import {
 } from "@phosphor-icons/react";
 import {
   careInvitation,
+  careRhythmDetail,
+  describeTreeStage,
   gentleCareNoteCopy,
   nextNamedGrowth,
   readGentleCareNoteEnabled,
   selectOnThisDayMemories,
+  stageForGrowthUnits,
+  stageGrowthMessage,
   type CareRhythm,
   type DueReturnBud,
 } from "@/features/growth";
@@ -81,7 +85,14 @@ export function TreeFirstHome({
   const isSeed = growthUnits === 0;
   const tendedToday = careRhythm?.tendedToday ?? false;
   const hasReturnBud = Boolean(returnBud);
-  const nextGrowth = nextNamedGrowth(reflectionCount);
+  const todayLocalDay =
+    careRhythm?.days.find((day) => day.isToday)?.localDay ??
+    new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date());
+  const nextGrowth = nextNamedGrowth(reflectionCount, todayLocalDay);
   const invitation = careInvitation({
     hasBegun,
     hasUnfinishedReflection,
@@ -93,28 +104,32 @@ export function TreeFirstHome({
   // Body copy only for first visit / draft — never over the living tree.
   const showWelcomeCopy =
     invitation.state === "first" || invitation.state === "draft";
-
-  const todayLocalDay =
-    careRhythm?.days.find((day) => day.isToday)?.localDay ??
-    new Intl.DateTimeFormat("en-CA", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).format(new Date());
   const onThisDay = selectOnThisDayMemories(memories, todayLocalDay, {
     excludeToday: true,
     limit: 3,
   });
 
-  const [gentleCareEnabled, setGentleCareEnabled] = useState(false);
+  const gentleCareEnabled = useSyncExternalStore(
+    () => () => undefined,
+    readGentleCareNoteEnabled,
+    () => false,
+  );
   const [arrivalPlaying, setArrivalPlaying] = useState(false);
-  useEffect(() => {
-    setGentleCareEnabled(readGentleCareNoteEnabled());
-  }, []);
+  const [stageOpen, setStageOpen] = useState(false);
+  const treeStage = stageForGrowthUnits(growthUnits);
+  const stageCopy = stageGrowthMessage(treeStage, {
+    growthUnits,
+    localDay: todayLocalDay,
+  });
+  const stageDetail = describeTreeStage(treeStage, {
+    memoryCount: reflectionCount,
+    growthUnits,
+    localDay: todayLocalDay,
+  });
   useLayoutEffect(() => {
     if (!isSeed || hasBegun) {
-      setArrivalPlaying(false);
-      return;
+      const idle = window.setTimeout(() => setArrivalPlaying(false), 0);
+      return () => window.clearTimeout(idle);
     }
     const reducedMotion =
       typeof window !== "undefined" &&
@@ -136,10 +151,10 @@ export function TreeFirstHome({
         reducedMotion,
       })
     ) {
-      setArrivalPlaying(false);
-      return;
+      const idle = window.setTimeout(() => setArrivalPlaying(false), 0);
+      return () => window.clearTimeout(idle);
     }
-    setArrivalPlaying(true);
+    const start = window.setTimeout(() => setArrivalPlaying(true), 0);
     const doneTimer = window.setTimeout(() => {
       setArrivalPlaying(false);
       try {
@@ -155,6 +170,7 @@ export function TreeFirstHome({
       }
     }, FIRST_OPEN_ARRIVAL_MS);
     return () => {
+      window.clearTimeout(start);
       window.clearTimeout(doneTimer);
     };
   }, [hasBegun, isSeed]);
@@ -165,24 +181,28 @@ export function TreeFirstHome({
     hasUnfinishedReflection,
   });
 
-  const quietChrome = arrivalPlaying || companionOpen;
+  const quietChrome = companionOpen;
   const showDockTitle = arrivalPlaying || invitation.state === "first";
   const dockTitle = arrivalPlaying
     ? FIRST_OPEN_BEATS[0].title
     : invitation.title;
+  const HomeRoot = companionOpen ? "div" : "main";
 
   return (
     <>
       <SeedJournalHeader
+        inert={companionOpen}
         onOpenArchive={quietChrome ? undefined : onOpenArchive}
         onOpenSettings={quietChrome ? undefined : onOpenSettings}
         onLock={quietChrome ? undefined : onLock}
-        weather={arrivalPlaying || !hasBegun ? undefined : weather}
+        weather={!hasBegun ? undefined : weather}
       />
-      <main
+      <HomeRoot
         className="sj-home"
         id={companionOpen ? undefined : "main-content"}
+        tabIndex={companionOpen ? undefined : -1}
         aria-hidden={companionOpen || undefined}
+        inert={companionOpen || undefined}
         data-conversing={companionOpen || undefined}
         data-has-draft={hasUnfinishedReflection || undefined}
         data-tended-today={tendedToday || undefined}
@@ -193,13 +213,13 @@ export function TreeFirstHome({
       >
         {/* Top strip after the arrival beat — tree owns the rest.
             First visit keeps its one line in the dock, with the button. */}
-        {arrivalPlaying || invitation.state === "first" ? null : (
+        {invitation.state === "first" ? null : (
           <section
             className="sj-home__welcome"
             aria-labelledby="sj-home-title"
           >
             {invitation.eyebrow ? (
-              <p className="sj-home__eyebrow">{invitation.eyebrow}</p>
+              <p className="sj-eyebrow sj-home__eyebrow">{invitation.eyebrow}</p>
             ) : null}
             <h1 id="sj-home-title">{invitation.title}</h1>
             {invitation.description ? (
@@ -231,6 +251,9 @@ export function TreeFirstHome({
               Garden petal taps set selectedEntryId in SeedJournalApp/AppFrame.
               MemoryNavigator opens the petal viewer for that entry (no body in 3D).
             */}
+            <p className="sr-only">
+              Use Explore memory petals to open a journal with the keyboard.
+            </p>
             <MemoryNavigator
               memories={memories}
               selectedEntryId={selectedEntryId}
@@ -246,12 +269,33 @@ export function TreeFirstHome({
           care rhythm, and primary CTA never absolute-collide on ~375px.
         */}
         <div className="sj-home__dock">
+          <div className="sj-home__stage-inspect">
+            <button
+              type="button"
+              className="sj-home__stage-label"
+              aria-expanded={stageOpen}
+              onClick={() => setStageOpen((open) => !open)}
+            >
+              {stageCopy.title.replace(/\.$/u, "")}
+            </button>
+            {stageOpen ? (
+              <p className="sj-home__stage-detail" role="status">
+                {stageDetail}{" "}
+                {nextGrowth
+                  ? nextGrowth.description
+                  : "The tree keeps growing with each page you leave."}
+              </p>
+            ) : null}
+          </div>
           {showDockTitle ? (
             <h1 id="sj-home-title" className="sj-home__arrival">
               {dockTitle}
             </h1>
           ) : null}
-          {arrivalPlaying ? null : onThisDay.length > 0 && !hasReturnBud ? (
+          {nextGrowth && hasBegun ? (
+            <p className="sj-home__milestone">{nextGrowth.label}</p>
+          ) : null}
+          {onThisDay.length > 0 && !hasReturnBud ? (
             <section
               className="sj-on-this-day"
               aria-label="On this day in your journal"
@@ -286,8 +330,7 @@ export function TreeFirstHome({
             </section>
           ) : null}
 
-          {!arrivalPlaying &&
-          hasReturnBud &&
+          {hasReturnBud &&
           returnBud &&
           onOpenReturnBud &&
           onReleaseReturnBud ? (
@@ -298,8 +341,33 @@ export function TreeFirstHome({
             />
           ) : null}
 
-          {!arrivalPlaying &&
-          !(
+          {hasBegun && careRhythm && !hasReturnBud ? (
+            <section
+              className="sj-care-rhythm"
+              data-tended-today={careRhythm.tendedToday || undefined}
+              aria-label="This week in the garden"
+            >
+              <div className="sj-care-rhythm__days" aria-hidden="true">
+                {careRhythm.days.map((day) => (
+                  <span
+                    key={day.localDay}
+                    className="sj-care-rhythm__day"
+                    data-tended={day.tended || undefined}
+                    data-today={day.isToday || undefined}
+                    data-open={day.isToday && !day.tended ? true : undefined}
+                    title={day.fullLabel}
+                  >
+                    <i />
+                  </span>
+                ))}
+              </div>
+              <p className="sj-care-rhythm__detail">
+                {careRhythmDetail(careRhythm)}
+              </p>
+            </section>
+          ) : null}
+
+          {!(
             hasReturnBud &&
             returnBud &&
             onOpenReturnBud &&
@@ -319,8 +387,7 @@ export function TreeFirstHome({
             </div>
           ) : null}
 
-          {!arrivalPlaying &&
-          !hasReturnBud &&
+          {!hasReturnBud &&
           (gentleCareNote ||
             invitation.footnote ||
             invitation.state === "first" ||
@@ -347,7 +414,7 @@ export function TreeFirstHome({
             </p>
           ) : null}
 
-          {!arrivalPlaying && hasUnfinishedReflection && onStartFreshJournal ? (
+          {hasUnfinishedReflection && onStartFreshJournal ? (
             <button
               type="button"
               className="sj-home__fresh-start"
@@ -357,7 +424,7 @@ export function TreeFirstHome({
             </button>
           ) : null}
         </div>
-      </main>
+      </HomeRoot>
     </>
   );
 }

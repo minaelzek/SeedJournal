@@ -170,7 +170,7 @@
   gap: 0.4rem;
   margin: 0 0 0.65rem;
   font-family: var(--font-ui, inherit);
-  font-size: 0.78rem;
+  font-size: var(--text-xs);
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -180,7 +180,7 @@
 .sj-growth-reveal h1 {
   margin: 0 0 0.65rem;
   font-family: var(--font-poetic, Georgia, serif);
-  font-size: clamp(1.65rem, 4.5vw, 2.15rem);
+  font-size: var(--text-title);
   font-weight: 500;
   line-height: 1.2;
   letter-spacing: -0.02em;
@@ -190,9 +190,9 @@
 .sj-growth-reveal__copy > p#growth-reveal-detail {
   margin: 0 auto 1.15rem;
   max-width: 28ch;
-  font-size: 1.02rem;
+  font-size: var(--text-md);
   line-height: 1.55;
-  color: var(--sj-color-text-muted, #66716a);
+  color: var(--sj-color-text-muted, #4e5953);
 }
 
 .sj-growth-reveal__insight {
@@ -201,7 +201,7 @@
   padding: 0.85rem 1.1rem;
   border-radius: 1.1rem;
   font-family: var(--font-poetic, Georgia, serif);
-  font-size: 1.05rem;
+  font-size: var(--text-lg);
   font-style: italic;
   line-height: 1.45;
   color: var(--sj-color-text);
@@ -220,7 +220,7 @@
   border: 0;
   border-radius: 999px;
   font-family: var(--font-ui, inherit);
-  font-size: 1rem;
+  font-size: var(--text-md);
   font-weight: 600;
   color: white;
   background: var(--sj-color-text);
@@ -242,8 +242,8 @@
 }
 
 .sj-growth-reveal__return:focus-visible {
-  outline: 2px solid var(--sj-color-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-growth-reveal[data-morph-intent="hanami"] .sj-growth-reveal__return,

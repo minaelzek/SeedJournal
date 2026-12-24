@@ -1,11 +1,38 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { destinationAfterSignIn } from "@/lib/auth/safe-next";
+import {
+  offerTryReflection,
+  writeWelcomeTryDraft,
+} from "./tryReflection";
+
+function persistTryDraftBeforeSignIn() {
+  if (typeof document === "undefined") return;
+  const field = document.getElementById(
+    "sj-welcome-try-body",
+  ) as HTMLTextAreaElement | null;
+  const result = offerTryReflection(field?.value ?? "");
+  if (!result) return;
+  writeWelcomeTryDraft({
+    body: result.body,
+    followUp: result.followUp,
+    kept: true,
+  });
+}
+
+function afterSignInPath(): string {
+  return destinationAfterSignIn(
+    new URLSearchParams(window.location.search).get("next"),
+  );
+}
 
 interface AuthProviders {
   google: { enabled: boolean; clientId?: string };
   apple: { enabled: boolean; clientId?: string };
   localGarden: boolean;
+  previewGarden: boolean;
 }
 
 declare global {
@@ -47,26 +74,46 @@ declare global {
   }
 }
 
-export function WelcomeSignIn() {
-  const [providers, setProviders] = useState<AuthProviders>();
+export function WelcomeSignIn({
+  initialProviders,
+}: {
+  initialProviders: AuthProviders;
+}) {
+  const [providers] = useState<AuthProviders>(initialProviders);
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [previewKey, setPreviewKey] = useState("");
   const googleButton = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    void fetch("/api/auth/providers", { cache: "no-store" })
-      .then(async (response) => {
-        if (!response.ok) throw new Error("providers");
-        setProviders((await response.json()) as AuthProviders);
-      })
-      .catch(() => {
-        setProviders({
-          google: { enabled: false },
-          apple: { enabled: false },
-          localGarden: process.env.NODE_ENV !== "production",
+  const completeSocial = useCallback(
+    async (provider: "google" | "apple", idToken: string) => {
+      persistTryDraftBeforeSignIn();
+      setPending(true);
+      setError(undefined);
+      try {
+        const token = await ensureCsrf();
+        const response = await fetch("/api/auth/social", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "content-type": "application/json",
+            "x-seedjournal-csrf": token,
+          },
+          body: JSON.stringify({ provider, idToken }),
         });
-      });
-  }, []);
+        if (!response.ok) {
+          throw new Error("sign-in");
+        }
+        window.location.assign(afterSignInPath());
+      } catch {
+        setError(
+          "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
+        );
+        setPending(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     if (!providers?.google.enabled || !providers.google.clientId) return;
@@ -86,45 +133,49 @@ export function WelcomeSignIn() {
           void completeSocial("google", response.credential);
         },
       });
+      const width = Math.max(
+        240,
+        Math.min(320, Math.floor(mount.getBoundingClientRect().width) || 320),
+      );
       window.google.accounts.id.renderButton(mount, {
         theme: "outline",
         size: "large",
         shape: "pill",
         text: "continue_with",
-        width: 320,
+        width,
       });
     };
     document.head.appendChild(script);
     return () => {
       script.remove();
     };
-  }, [providers]);
+  }, [completeSocial, providers]);
 
-  const completeSocial = async (provider: "google" | "apple", idToken: string) => {
+  const continuePreview = async () => {
+    persistTryDraftBeforeSignIn();
     setPending(true);
     setError(undefined);
     try {
       const token = await ensureCsrf();
-      const response = await fetch("/api/auth/social", {
+      const response = await fetch("/api/auth/preview-session", {
         method: "POST",
         credentials: "same-origin",
         headers: {
           "content-type": "application/json",
           "x-seedjournal-csrf": token,
         },
-        body: JSON.stringify({ provider, idToken }),
+        body: JSON.stringify({ previewKey }),
       });
-      if (!response.ok) {
-        throw new Error("sign-in");
-      }
-      window.location.assign("/?arrive=1");
+      if (!response.ok) throw new Error("preview");
+      window.location.assign(afterSignInPath());
     } catch {
-      setError("The garden could not open that sign-in. Please try again.");
+      setError("That test garden key was not accepted.");
       setPending(false);
     }
   };
 
   const continueLocal = async () => {
+    persistTryDraftBeforeSignIn();
     setPending(true);
     setError(undefined);
     try {
@@ -139,7 +190,7 @@ export function WelcomeSignIn() {
         body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error("local");
-      window.location.assign("/?arrive=1");
+      window.location.assign(afterSignInPath());
     } catch {
       setError("The local garden could not open.");
       setPending(false);
@@ -148,6 +199,7 @@ export function WelcomeSignIn() {
 
   const signInWithApple = async () => {
     if (!providers?.apple.enabled || !providers.apple.clientId) return;
+    persistTryDraftBeforeSignIn();
     setPending(true);
     setError(undefined);
     try {
@@ -155,6 +207,8 @@ export function WelcomeSignIn() {
       window.AppleID?.auth.init({
         clientId: providers.apple.clientId,
         scope: "name email",
+        // Apple and Google must allow this exact origin. On workers.dev that is
+        // the URL Wrangler prints; a later custom domain is this origin too.
         redirectURI: window.location.origin,
         usePopup: true,
       });
@@ -163,7 +217,9 @@ export function WelcomeSignIn() {
       if (!idToken) throw new Error("apple");
       await completeSocial("apple", idToken);
     } catch {
-      setError("Apple sign-in did not finish.");
+      setError(
+        "Apple sign-in did not finish. You can try again, or continue with Google.",
+      );
       setPending(false);
     }
   };
@@ -197,13 +253,45 @@ export function WelcomeSignIn() {
           Continue in this garden
         </button>
       ) : null}
-      {!providers ? (
-        <p className="sj-welcome__footnote">Opening the gate…</p>
+      {providers?.previewGarden ? (
+        <form
+          className="sj-welcome__preview"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void continuePreview();
+          }}
+        >
+          <p className="sj-welcome__preview-banner" role="status">
+            Preview mode is on. This opens a shared test garden, not a private
+            Google or Apple journal. Remove the preview key before a public
+            launch.
+          </p>
+          <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
+            Test garden key
+          </label>
+          <input
+            id="sj-preview-key"
+            className="sj-welcome__preview-input"
+            type="password"
+            name="previewKey"
+            autoComplete="off"
+            value={previewKey}
+            onChange={(event) => setPreviewKey(event.target.value)}
+            disabled={pending}
+          />
+          <button
+            type="submit"
+            className="sj-welcome__cta"
+            disabled={pending || previewKey.trim().length === 0}
+          >
+            Open a test garden
+          </button>
+        </form>
       ) : null}
-      {providers &&
-      !providers.google.enabled &&
+      {!providers.google.enabled &&
       !providers.apple.enabled &&
-      !providers.localGarden ? (
+      !providers.localGarden &&
+      !providers.previewGarden ? (
         <p className="sj-welcome__footnote">
           This garden opens with Google or Apple. Sign-in is not ready on
           this host yet.
@@ -219,11 +307,17 @@ export function WelcomeSignIn() {
           {error}
         </p>
       ) : null}
-      <p className="sj-welcome__footnote">
-        Private to your Google or Apple account. Entries are encrypted before
-        they are stored. A signed-in session can open them. This is not a
-        zero-knowledge vault.
-      </p>
+      <details className="sj-welcome__privacy-note">
+        <summary>How privacy works</summary>
+        <p>
+          Private to your Google or Apple account. Entries are encrypted before
+          they are stored. A signed-in session can open them. This is
+          account-private, not a lock that even we cannot open.
+        </p>
+        <Link className="sj-welcome__privacy" href="/privacy">
+          Read the full privacy note
+        </Link>
+      </details>
     </div>
   );
 }

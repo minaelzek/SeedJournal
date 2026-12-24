@@ -232,7 +232,17 @@ export function growthCelebration(
   const earned = selectEarnedGrowthEvent(delta);
   const form = growthFormFromKind(earned?.kind ?? "leaf");
   const formLabel = growthFormLabel(form);
-  const stageCopy = stageGrowthMessage(stage);
+  const stageCopy = stageGrowthMessage(stage, {
+    growthUnits: delta.events.reduce(
+      (total, event) => total + (event.growthUnits || 0),
+      0,
+    ),
+    localDay: new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date()),
+  });
   const memoryEvents = delta.events.filter((event) =>
     event.kind.startsWith("memory_"),
   );
@@ -240,7 +250,7 @@ export function growthCelebration(
 
   // Equal beauty: every completion is a permanent memory petal.
   const petalLead = hasMemory
-    ? "A bud opened on your sakura."
+    ? "A memory petal opened on your sakura."
     : "Your sakura received quiet care.";
 
   let title = petalLead;

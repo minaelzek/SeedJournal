@@ -8,47 +8,23 @@ import {
   copyArrayBuffer,
   wipeBytes,
 } from "@/lib/crypto/encoding";
+import { allowDevAuth } from "./dev-auth";
+import { loadMasterWrapKey } from "./wrap-key";
 
-const KEY_AAD = new TextEncoder().encode("SeedJournal|account-key|1");
-const DEV_WRAP_MATERIAL = "seed-journal-dev-wrap-key-do-not-use-in-production";
+export function accountKeyAadV1(): Uint8Array {
+  return new TextEncoder().encode("SeedJournal|account-key|1");
+}
+
+export function accountKeyAadV2(accountId: string): Uint8Array {
+  return new TextEncoder().encode(`SeedJournal|account-key|2|${accountId}`);
+}
 
 function workerEnv(): { ACCOUNT_WRAP_KEY?: string } {
   return env as unknown as { ACCOUNT_WRAP_KEY?: string };
 }
 
-async function importAesKey(raw: Uint8Array): Promise<CryptoKey> {
-  return crypto.subtle.importKey(
-    "raw",
-    copyArrayBuffer(raw),
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
-}
-
-async function masterWrapKey(): Promise<CryptoKey> {
-  const configured = workerEnv().ACCOUNT_WRAP_KEY?.trim();
-  if (configured) {
-    const raw = base64ToBytes(configured);
-    try {
-      if (raw.byteLength !== 32) {
-        throw new Error("ACCOUNT_WRAP_KEY must be 32 bytes of standard base64.");
-      }
-      return await importAesKey(raw);
-    } finally {
-      wipeBytes(raw);
-    }
-  }
-  if (process.env.NODE_ENV === "production") {
-    throw new Error("ACCOUNT_WRAP_KEY is required in production.");
-  }
-  const material = new TextEncoder().encode(DEV_WRAP_MATERIAL);
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", material));
-  try {
-    return await importAesKey(digest);
-  } finally {
-    wipeBytes(digest);
-  }
+function masterWrapKey(): Promise<CryptoKey> {
+  return loadMasterWrapKey(workerEnv().ACCOUNT_WRAP_KEY, allowDevAuth());
 }
 
 export async function ensureAccountDataKey(accountId: string): Promise<string> {
@@ -57,13 +33,14 @@ export async function ensureAccountDataKey(accountId: string): Promise<string> {
 
   const rawKey = crypto.getRandomValues(new Uint8Array(32));
   const wrapIv = crypto.getRandomValues(new Uint8Array(12));
+  const aad = accountKeyAadV2(accountId);
   try {
     const wrappingKey = await masterWrapKey();
     const wrapped = await crypto.subtle.encrypt(
       {
         name: "AES-GCM",
         iv: copyArrayBuffer(wrapIv),
-        additionalData: copyArrayBuffer(KEY_AAD),
+        additionalData: copyArrayBuffer(aad),
         tagLength: 128,
       },
       wrappingKey,
@@ -88,6 +65,7 @@ export async function ensureAccountDataKey(accountId: string): Promise<string> {
   } finally {
     wipeBytes(rawKey);
     wipeBytes(wrapIv);
+    wipeBytes(aad);
   }
 }
 
@@ -104,22 +82,100 @@ export async function unwrapAccountDataKey(
   let raw: Uint8Array | null = null;
   try {
     const wrappingKey = await masterWrapKey();
-    const decrypted = await crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv: copyArrayBuffer(iv),
-        additionalData: copyArrayBuffer(KEY_AAD),
-        tagLength: 128,
-      },
+    const opened = await decryptWrappedAccountKey(
       wrappingKey,
-      copyArrayBuffer(wrapped),
+      iv,
+      wrapped,
+      accountId,
     );
-    raw = new Uint8Array(decrypted);
-    if (raw.byteLength !== 32) throw new Error("Invalid account data key.");
+    raw = opened.raw;
+    if (opened.version === 1) {
+      await rewrapAccountDataKey(accountId, wrappingKey, raw);
+    }
     return bytesToBase64(raw);
   } finally {
     wipeBytes(iv);
     wipeBytes(wrapped);
     if (raw) wipeBytes(raw);
+  }
+}
+
+async function decryptWrappedAccountKey(
+  wrappingKey: CryptoKey,
+  iv: Uint8Array,
+  wrapped: Uint8Array,
+  accountId: string,
+): Promise<{ raw: Uint8Array; version: 1 | 2 }> {
+  const v2 = accountKeyAadV2(accountId);
+  try {
+    const decrypted = await crypto.subtle.decrypt(
+      {
+        name: "AES-GCM",
+        iv: copyArrayBuffer(iv),
+        additionalData: copyArrayBuffer(v2),
+        tagLength: 128,
+      },
+      wrappingKey,
+      copyArrayBuffer(wrapped),
+    );
+    const raw = new Uint8Array(decrypted);
+    if (raw.byteLength !== 32) throw new Error("Invalid account data key.");
+    return { raw, version: 2 };
+  } catch {
+    const v1 = accountKeyAadV1();
+    try {
+      const decrypted = await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM",
+          iv: copyArrayBuffer(iv),
+          additionalData: copyArrayBuffer(v1),
+          tagLength: 128,
+        },
+        wrappingKey,
+        copyArrayBuffer(wrapped),
+      );
+      const raw = new Uint8Array(decrypted);
+      if (raw.byteLength !== 32) throw new Error("Invalid account data key.");
+      return { raw, version: 1 };
+    } finally {
+      wipeBytes(v1);
+    }
+  } finally {
+    wipeBytes(v2);
+  }
+}
+
+async function rewrapAccountDataKey(
+  accountId: string,
+  wrappingKey: CryptoKey,
+  raw: Uint8Array,
+): Promise<void> {
+  const wrapIv = crypto.getRandomValues(new Uint8Array(12));
+  const aad = accountKeyAadV2(accountId);
+  try {
+    const wrapped = await crypto.subtle.encrypt(
+      {
+        name: "AES-GCM",
+        iv: copyArrayBuffer(wrapIv),
+        additionalData: copyArrayBuffer(aad),
+        tagLength: 128,
+      },
+      wrappingKey,
+      copyArrayBuffer(raw),
+    );
+    const db = getDb();
+    await db
+      .update(accountDataKeys)
+      .set({
+        wrapIv: bytesToBase64(wrapIv),
+        wrappedKey: bytesToBase64(new Uint8Array(wrapped)),
+        updatedAt: Date.now(),
+      })
+      .where(eq(accountDataKeys.accountId, accountId));
+  } catch {
+    // A failed rewrite must not hide a readable v1 key from this session.
+  } finally {
+    wipeBytes(wrapIv);
+    wipeBytes(aad);
   }
 }

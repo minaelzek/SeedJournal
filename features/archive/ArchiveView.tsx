@@ -4,11 +4,18 @@ import {
   ArrowLeft,
   MagnifyingGlass,
   NotePencil,
+  Trash,
   X,
 } from "@phosphor-icons/react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PromptCategory } from "@/lib/contracts";
 import type { DecryptedJournalEntry } from "@/features/journal";
+import { journalMoodLabel } from "@/features/journal/mood";
+import {
+  buildArchiveCalendarMonth,
+  parseYearMonth,
+  shiftYearMonth,
+} from "./calendar";
 import {
   collectArchiveTags,
   entryExcerpt,
@@ -35,6 +42,7 @@ export interface ArchiveViewProps {
   onOpenEntry: (entryId: string) => void;
   onNewEntry: () => void;
   onBack?: () => void;
+  onDeleteDraft?: (entryId: string) => Promise<void> | void;
 }
 
 function todayLocalDayEnCa(): string {
@@ -50,30 +58,67 @@ export function ArchiveView({
   onOpenEntry,
   onNewEntry,
   onBack,
+  onDeleteDraft,
 }: ArchiveViewProps) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [category, setCategory] = useState<PromptCategory | "all">("all");
   const [tag, setTag] = useState("");
   const [onThisDay, setOnThisDay] = useState(false);
-  const tags = useMemo(() => collectArchiveTags(entries), [entries]);
+  const [draftsOnly, setDraftsOnly] = useState(false);
+  const [view, setView] = useState<"list" | "calendar">("list");
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
+  const pages = useMemo(() => [...entries], [entries]);
+  const tags = useMemo(() => collectArchiveTags(pages), [pages]);
   const todayLocalDay = useMemo(() => todayLocalDayEnCa(), []);
-  const results = useMemo(
-    () =>
-      searchEntries(entries, {
-        query: deferredQuery,
-        category,
-        tag,
-        onThisDayLocalDay: onThisDay ? todayLocalDay : undefined,
-      }),
-    [category, deferredQuery, entries, onThisDay, tag, todayLocalDay],
-  );
+  const initialMonth = parseYearMonth(todayLocalDay) ?? {
+    year: new Date().getFullYear(),
+    month: new Date().getMonth() + 1,
+  };
+  const [visibleMonth, setVisibleMonth] = useState(initialMonth);
+  const results = useMemo(() => {
+    const found = searchEntries(pages, {
+      query: deferredQuery,
+      category,
+      tag,
+      onThisDayLocalDay: onThisDay ? todayLocalDay : undefined,
+    });
+    return draftsOnly ? found.filter((entry) => !entry.completedAt) : found;
+  }, [category, deferredQuery, draftsOnly, onThisDay, pages, tag, todayLocalDay]);
   const searching = Boolean(
-    query || category !== "all" || tag || onThisDay,
+    query || category !== "all" || tag || onThisDay || draftsOnly,
   );
+  const draftCount = pages.filter((entry) => !entry.completedAt).length;
+  const calendar = useMemo(
+    () =>
+      buildArchiveCalendarMonth({
+        year: visibleMonth.year,
+        month: visibleMonth.month,
+        entries: results,
+        todayLocalDay,
+      }),
+    [results, todayLocalDay, visibleMonth.month, visibleMonth.year],
+  );
+  const selectedDayEntries = selectedDay
+    ? results.filter((entry) => {
+        const day =
+          entry.localDay ||
+          new Intl.DateTimeFormat("en-CA", {
+            year: "numeric",
+            month: "2-digit",
+            day: "2-digit",
+          }).format(entry.completedAt ?? entry.updatedAt);
+        return day === selectedDay;
+      })
+    : [];
 
   return (
-    <section className="sj-archive" id="main-content" aria-label="Journal archive">
+    <main
+      className="sj-archive"
+      id="main-content"
+      tabIndex={-1}
+      aria-label="Journal archive"
+    >
       <div className="sj-archive__shell">
         <header className="sj-archive__header">
           <button
@@ -95,10 +140,10 @@ export function ArchiveView({
         </header>
 
         <div className="sj-archive__intro">
-          <p className="sj-archive__eyebrow">Held with the tree</p>
+          <p className="sj-archive__eyebrow">Held with the sakura</p>
           <h1>Journal</h1>
           <p className="sj-archive__lede">
-            Every page remains private to your unlocked session. Each one is an
+            Every page remains private to your signed-in session. Each one is an
             equal memory petal on your sakura — return when one wants another
             breath.
           </p>
@@ -130,7 +175,26 @@ export function ArchiveView({
             ) : null}
           </div>
 
-          <div className="sj-archive__chips" role="group" aria-label="Filter by path">
+          <div className="sj-archive__view-toggle" role="group" aria-label="Archive view">
+            <button
+              type="button"
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+              className="sj-archive__chip"
+            >
+              List
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "calendar"}
+              onClick={() => setView("calendar")}
+              className="sj-archive__chip"
+            >
+              Calendar
+            </button>
+          </div>
+
+          <div className="sj-archive__chips" role="group" aria-label="Filter by topic">
             {CATEGORIES.map((item) => (
               <button
                 key={item.value}
@@ -150,6 +214,16 @@ export function ArchiveView({
             >
               On this day
             </button>
+            {draftCount > 0 ? (
+              <button
+                type="button"
+                aria-pressed={draftsOnly}
+                onClick={() => setDraftsOnly((current) => !current)}
+                className="sj-archive__chip"
+              >
+                Drafts
+              </button>
+            ) : null}
           </div>
           {onThisDay ? (
             <p className="sj-archive__on-this-day-note">
@@ -178,21 +252,48 @@ export function ArchiveView({
 
         {results.length > 0 ? (
           <>
-            <p className="sj-archive__count">
+            <p
+              className="sj-archive__count"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               {searching
                 ? `${results.length} ${results.length === 1 ? "entry" : "entries"} found`
-                : `${results.length} ${results.length === 1 ? "memory" : "memories"}`}
+                : `${results.length} ${results.length === 1 ? "page" : "pages"}`}
             </p>
-            <ol className="sj-archive__list">
-              {results.map((entry) => (
-                <li key={entry.id}>
-                  <EntryRow
-                    entry={entry}
-                    onOpen={() => onOpenEntry(entry.id)}
-                  />
-                </li>
-              ))}
-            </ol>
+            {view === "calendar" ? (
+              <ArchiveCalendar
+                calendar={calendar}
+                selectedDay={selectedDay}
+                selectedDayEntries={selectedDayEntries}
+                onShift={(delta) => {
+                  setVisibleMonth((current) =>
+                    shiftYearMonth(current.year, current.month, delta),
+                  );
+                  setSelectedDay(null);
+                }}
+                onSelectDay={setSelectedDay}
+                onOpenEntry={onOpenEntry}
+                onDeleteDraft={onDeleteDraft}
+              />
+            ) : (
+              <ol className="sj-archive__list">
+                {results.map((entry) => (
+                  <li key={entry.id}>
+                    <EntryRow
+                      entry={entry}
+                      onOpen={() => onOpenEntry(entry.id)}
+                      onDeleteDraft={
+                        !entry.completedAt && onDeleteDraft
+                          ? () => onDeleteDraft(entry.id)
+                          : undefined
+                      }
+                    />
+                  </li>
+                ))}
+              </ol>
+            )}
           </>
         ) : (
           <EmptyArchive
@@ -202,57 +303,239 @@ export function ArchiveView({
               setCategory("all");
               setTag("");
               setOnThisDay(false);
+              setDraftsOnly(false);
             }}
             onNewEntry={onNewEntry}
           />
         )}
       </div>
-    </section>
+    </main>
   );
 }
 
 function EntryRow({
   entry,
   onOpen,
+  onDeleteDraft,
 }: {
   entry: DecryptedJournalEntry;
   onOpen: () => void;
+  onDeleteDraft?: () => Promise<void> | void;
 }) {
+  const [confirming, setConfirming] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const restoreDeleteFocus = useRef(false);
   const timestamp = entry.completedAt ?? entry.updatedAt;
+
+  useLayoutEffect(() => {
+    if (confirming) {
+      confirmRef.current?.focus();
+      return;
+    }
+    if (!restoreDeleteFocus.current) return;
+    restoreDeleteFocus.current = false;
+    deleteTriggerRef.current?.focus();
+  }, [confirming]);
+  const isDraft = !entry.completedAt;
   const title =
     entry.payload.title.trim() ||
     entry.payload.seedInsight.trim() ||
     entry.payload.prompt.renderedText;
   return (
-    <button type="button" onClick={onOpen} className="sj-archive__row sj-control">
-      <span
-        className="sj-archive__petal-mark"
-        aria-hidden="true"
-      />
-      <time dateTime={new Date(timestamp).toISOString()}>
-        {new Intl.DateTimeFormat(undefined, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }).format(timestamp)}
-      </time>
-      <span>
-        <span className="sj-archive__row-title">{title}</span>
-        <span className="sj-archive__row-excerpt">
-          {entryExcerpt(entry.payload.body)}
-        </span>
-        <span className="sj-archive__row-form">Memory petal</span>
-        {entry.payload.tags.length > 0 ? (
-          <span className="sj-archive__tags">
-            {entry.payload.tags.slice(0, 3).map((tag) => (
-              <span className="sj-archive__tag" key={tag}>
-                {tag}
-              </span>
-            ))}
+    <div className="sj-archive__row-wrap">
+      <button type="button" onClick={onOpen} className="sj-archive__row sj-control">
+        <span
+          className="sj-archive__petal-mark"
+          aria-hidden="true"
+        />
+        <time dateTime={new Date(timestamp).toISOString()}>
+          {new Intl.DateTimeFormat(undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }).format(timestamp)}
+        </time>
+        <span>
+          <span className="sj-archive__row-title">{title}</span>
+          <span className="sj-archive__row-excerpt">
+            {entryExcerpt(entry.payload.body)}
           </span>
-        ) : null}
-      </span>
-    </button>
+          {isDraft ? (
+            <span className="sj-archive__draft-badge">Draft</span>
+          ) : (
+            <span className="sj-archive__row-form">
+              Memory petal
+              {entry.payload.mood
+                ? ` · ${journalMoodLabel(entry.payload.mood)}`
+                : ""}
+              {entry.payload.returnBud?.state === "waiting" ? " · Return bud" : ""}
+            </span>
+          )}
+          {entry.payload.tags.length > 0 ? (
+            <span className="sj-archive__tags">
+              {entry.payload.tags.slice(0, 3).map((tag) => (
+                <span className="sj-archive__tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {onDeleteDraft ? (
+        confirming ? (
+          <div className="sj-archive__draft-confirm" role="group" aria-label="Delete this draft">
+            <button
+              ref={confirmRef}
+              type="button"
+              className="sj-archive__ghost-btn"
+              onClick={() => void onDeleteDraft()}
+            >
+              Delete draft
+            </button>
+            <button
+              type="button"
+              className="sj-archive__ghost-btn"
+              onClick={() => {
+                restoreDeleteFocus.current = true;
+                setConfirming(false);
+              }}
+            >
+              Keep it
+            </button>
+          </div>
+        ) : (
+          <button
+            ref={deleteTriggerRef}
+            type="button"
+            className="sj-archive__draft-delete"
+            aria-label="Delete draft"
+            onClick={() => setConfirming(true)}
+          >
+            <Trash aria-hidden size={16} />
+            Delete
+          </button>
+        )
+      ) : null}
+    </div>
+  );
+}
+
+function formatArchiveDay(localDay: string): string {
+  const [year, month, day] = localDay.split("-").map(Number);
+  if (!year || !month || !day) return localDay;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(
+    new Date(year, month - 1, day, 12),
+  );
+}
+
+function ArchiveCalendar({
+  calendar,
+  selectedDay,
+  selectedDayEntries,
+  onShift,
+  onSelectDay,
+  onOpenEntry,
+  onDeleteDraft,
+}: {
+  calendar: ReturnType<typeof buildArchiveCalendarMonth>;
+  selectedDay: string | null;
+  selectedDayEntries: readonly DecryptedJournalEntry[];
+  onShift: (delta: number) => void;
+  onSelectDay: (localDay: string) => void;
+  onOpenEntry: (entryId: string) => void;
+  onDeleteDraft?: (entryId: string) => Promise<void> | void;
+}) {
+  return (
+    <div className="sj-archive__calendar">
+      <div className="sj-archive__calendar-nav">
+        <button
+          type="button"
+          className="sj-archive__ghost-btn"
+          onClick={() => onShift(-1)}
+        >
+          Previous month
+        </button>
+        <h2>{calendar.label}</h2>
+        <button
+          type="button"
+          className="sj-archive__ghost-btn"
+          onClick={() => onShift(1)}
+        >
+          Next month
+        </button>
+      </div>
+      <div className="sj-archive__calendar-weekdays" aria-hidden="true">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
+          <span key={day}>{day}</span>
+        ))}
+      </div>
+      <div className="sj-archive__calendar-grid" role="grid" aria-label={calendar.label}>
+        {calendar.weeks.map((week) => (
+          <div className="sj-archive__calendar-week" role="row" key={week[0]?.localDay}>
+            {week.map((day) => {
+              const count = day.entries.length;
+              return (
+                <button
+                  key={day.localDay}
+                  type="button"
+                  role="gridcell"
+                  className="sj-archive__calendar-day"
+                  data-outside={!day.inMonth || undefined}
+                  data-today={day.isToday || undefined}
+                  data-on-this-day={day.isOnThisDay || undefined}
+                  data-return-bud={day.hasReturnBud || undefined}
+                  data-selected={selectedDay === day.localDay || undefined}
+                  aria-selected={selectedDay === day.localDay}
+                  aria-label={`${day.localDay}${count ? `, ${count} ${count === 1 ? "memory" : "memories"}` : ""}${day.hasReturnBud ? ", return bud" : ""}${day.isOnThisDay ? ", on this day" : ""}`}
+                  onClick={() => onSelectDay(day.localDay)}
+                >
+                  <span>{day.dayOfMonth}</span>
+                  {count > 0 ? <i aria-hidden="true" /> : null}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </div>
+      {selectedDay ? (
+        <div className="sj-archive__calendar-daylist">
+          <h3>
+            {selectedDayEntries.length > 0
+              ? `Pages from ${formatArchiveDay(selectedDay)}`
+              : `No pages on ${formatArchiveDay(selectedDay)}`}
+          </h3>
+          {selectedDayEntries.length > 0 ? (
+            <ol className="sj-archive__list">
+              {selectedDayEntries.map((entry) => (
+                <li key={entry.id}>
+                  <EntryRow
+                    entry={entry}
+                    onOpen={() => onOpenEntry(entry.id)}
+                    onDeleteDraft={
+                      !entry.completedAt && onDeleteDraft
+                        ? () => onDeleteDraft(entry.id)
+                        : undefined
+                    }
+                  />
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="sj-archive__on-this-day-note">
+              This day is quiet. Return buds and On this day marks still show
+              on the month.
+            </p>
+          )}
+        </div>
+      ) : (
+        <p className="sj-archive__on-this-day-note">
+          Choose a day to browse that page. Dots mark memories; a ring marks a
+          waiting return bud; a quieter mark is On this day.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -266,12 +549,17 @@ function EmptyArchive({
   onNewEntry: () => void;
 }) {
   return (
-    <div className="sj-archive__empty">
+    <div
+      className="sj-archive__empty"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       <h2>{searching ? "No entries found" : "Your first page is waiting"}</h2>
       <p>
         {searching
           ? "Try a different word, path, tag, or clear On this day."
-          : "The record will grow quietly as you return to care for the tree."}
+          : "The record will grow quietly as you return to care for the sakura."}
       </p>
       <button
         type="button"

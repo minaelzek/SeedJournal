@@ -1,37 +1,22 @@
 import { existsSync } from "node:fs";
 import vinext from "vinext";
-import { defineConfig } from "vite";
-import hostingConfig from "./.openai/hosting.json";
+import { defineConfig, type Plugin } from "vite";
 import { sites } from "./build/sites-vite-plugin";
-
-const SITE_CREATOR_PLACEHOLDER_DATABASE_ID =
-  "00000000-0000-4000-8000-000000000000";
-
-const { d1, r2 } = hostingConfig;
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 
+// Used only when wrangler.toml is absent. Binding name matches the Worker code.
 const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
-  d1_databases: d1
-    ? [
-        {
-          binding: d1,
-          database_name: "seed-journal-d1",
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
-        },
-      ]
-    : [],
-  r2_buckets: r2
-    ? [
-        {
-          binding: r2,
-          bucket_name: "seed-journal-r2",
-        },
-      ]
-    : [],
+  d1_databases: [
+    {
+      binding: "DB",
+      database_name: "seedjournal",
+      database_id: "7dec0e1e-ac67-46ac-9a6a-ad1ab91fae68",
+    },
+  ],
 };
 
 // Prefer the local Wrangler file when it exists. Passing the same compatibility
@@ -41,6 +26,60 @@ const localBindingConfig = {
 const cloudflareWorkerConfig = existsSync("wrangler.toml")
   ? { configPath: "./wrangler.toml" }
   : { config: localBindingConfig };
+
+function labSurfacesEnabledNow(): boolean {
+  if (process.env.SEED_JOURNAL_LAB === "1") return true;
+  if (process.argv.includes("dev")) return true;
+  if (process.argv.includes("build")) return false;
+  return process.env.NODE_ENV !== "production";
+}
+
+const LAB_PAGE_IDS = [
+  "/app/living-sakura/page.tsx",
+  "/app/img2threejs/page.tsx",
+  "/app/img2threejs/growth/page.tsx",
+  "/app/img2threejs/product/page.tsx",
+];
+
+function excludeLabModulesFromProduction(): Plugin {
+  return {
+    name: "seedjournal-exclude-lab-modules",
+    enforce: "pre",
+    transform(code, id) {
+      if (labSurfacesEnabledNow()) return null;
+      const normalized = id.replaceAll("\\", "/");
+      if (LAB_PAGE_IDS.some((page) => normalized.endsWith(page))) {
+        return {
+          code: `import { notFound } from "next/navigation";
+export default function LabDisabledPage() {
+  notFound();
+}
+`,
+          map: null,
+        };
+      }
+      if (normalized.endsWith("/features/shell/AppFrame.tsx")) {
+        return {
+          code: code
+            .replace(
+              /const labRenderersEnabled = labSurfacesEnabled\(\);/u,
+              "const labRenderersEnabled = false;",
+            )
+            .replace(
+              /import\("@\/features\/garden\/SakuraScene"\)/gu,
+              'import("@/features/garden/lab-stubs")',
+            )
+            .replace(
+              /import\("@\/features\/garden\/img2threejs\/Img2ThreeSakuraScene"\)/gu,
+              'import("@/features/garden/lab-stubs")',
+            ),
+          map: null,
+        };
+      }
+      return null;
+    },
+  };
+}
 
 export default defineConfig(async () => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
@@ -57,6 +96,7 @@ export default defineConfig(async () => {
       ? { watch: { useFsEvents: false, usePolling: true } }
       : undefined,
     plugins: [
+      excludeLabModulesFromProduction(),
       vinext(),
       sites(),
       cloudflare({

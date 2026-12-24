@@ -4,10 +4,11 @@ import {
   ArrowLeftIcon,
   BookOpenTextIcon,
   GearSixIcon,
-  LockSimpleIcon,
+  SignOutIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { GardenWeather } from "@/features/reflection";
+import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
 import "./shell.css";
 
 export interface SeedJournalHeaderProps {
@@ -17,6 +18,8 @@ export interface SeedJournalHeaderProps {
   onBack?: () => void;
   compact?: boolean;
   weather?: GardenWeather;
+  /** Companion or composer is covering the garden. Keep header out of tab order. */
+  inert?: boolean;
 }
 
 export function SeedJournalHeader({
@@ -26,9 +29,15 @@ export function SeedJournalHeader({
   onBack,
   compact = false,
   weather,
+  inert = false,
 }: SeedJournalHeaderProps) {
   return (
-    <header className="sj-header" data-compact={compact || undefined}>
+    <header
+      className="sj-header"
+      data-compact={compact || undefined}
+      aria-hidden={inert || undefined}
+      inert={inert || undefined}
+    >
       <div className="sj-header__identity">
         {onBack ? (
           <button
@@ -42,7 +51,7 @@ export function SeedJournalHeader({
           </button>
         ) : null}
         <Link className="sj-wordmark" href="/" aria-label="Seed Journal home">
-          <span aria-hidden className="sj-wordmark__seed" />
+          <SeedJournalMark size="sm" />
           <span>Seed Journal</span>
         </Link>
       </div>
@@ -80,10 +89,10 @@ export function SeedJournalHeader({
                 className="sj-icon-button"
                 type="button"
                 onClick={onLock}
-                aria-label="Lock journal"
-                title="Lock journal"
+                aria-label="Sign out"
+                title="Sign out"
               >
-                <LockSimpleIcon aria-hidden />
+                <SignOutIcon aria-hidden />
               </button>
             ) : null}
             {onOpenSettings ? (

@@ -2,7 +2,13 @@
 
 ## Staging smoke check
 
-Run the supported Cloudflare/Sites preview after the runtime configuration is
+Deploy target is Cloudflare Workers on the `workers.dev` hostname from
+`wrangler deploy`, and the D1 database named in `wrangler.toml`.
+`.openai/hosting.json` is not a deploy target. HSTS on that workers.dev
+host does not include `includeSubDomains`. A custom domain, added later in
+`wrangler.toml`, does.
+
+Run the local Cloudflare preview after the runtime configuration is
 available:
 
 ```text
@@ -26,14 +32,15 @@ Before a staging release, confirm:
 - request IDs and error responses are visible in the staging logs;
 - no production data is used by the test identity.
 
-Apply Cloudflare platform rate limiting to the public API routes in the
-deployment environment. Seed Journal intentionally does not add a custom D1
-rate limiter to the application.
+The Worker applies a D1-backed sliding window to `/api/auth/*` and to
+mutations on `/api/entries` and `/api/account`. A limited request returns
+JSON 429 with `Retry-After`. Platform WAF rules can sit in front of that
+limit; they do not replace it.
 
 ## Rollback
 
-Roll back the Worker/Sites release to the previously known-good build using
-the platform deployment history. Do not reset D1 as part of an application
+Roll back the Worker release to the previously known-good build using
+the Cloudflare deployment history. Do not reset D1 as part of an application
 rollback. If a schema migration is not backward compatible, stop the rollout
 and restore the last compatible application/schema pair instead of applying an
 ad-hoc reverse migration.

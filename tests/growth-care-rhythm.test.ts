@@ -84,14 +84,14 @@ describe("care invitation pull (Duolingo-style loop, calm copy)", () => {
       hasBegun: true,
       reflectionCount: 4,
       rhythm,
-      nextChangeLabel: "A second shoot is gathering.",
+      nextChangeLabel: "A second shoot is opening.",
     });
 
     expect(invitation.state).toBe("open");
     expect(invitation.ctaLabel).toBe("Care for the sakura");
     expect(invitation.title).toBe("Your sakura slept.");
     expect(invitation.description).toBe(
-      "It is still here. A second shoot is gathering.",
+      "It is still here. A second shoot is opening.",
     );
     expect(invitation.footnote).not.toMatch(/\d|reflection/i);
     expect(`${invitation.eyebrow} ${invitation.title} ${invitation.ctaLabel}`).not.toMatch(
@@ -109,7 +109,7 @@ describe("care invitation pull (Duolingo-style loop, calm copy)", () => {
       hasBegun: true,
       reflectionCount: 3,
       rhythm,
-      nextChangeLabel: "A third shoot is gathering.",
+      nextChangeLabel: "A third shoot is lengthening.",
     });
 
     expect(invitation.state).toBe("tended");

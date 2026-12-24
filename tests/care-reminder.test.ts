@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
   CARE_REMINDER_STORAGE_KEY,
+  buildCareRitualIcs,
   gentleCareNoteCopy,
+  millisecondsUntilNextNotice,
+  readCareNotifyPreference,
   readGentleCareNoteEnabled,
+  writeCareNotifyPreference,
   writeGentleCareNoteEnabled,
 } from "../features/growth/careReminder";
 
@@ -86,5 +90,61 @@ describe("gentle care note (no streak nag)", () => {
     });
     expect(copy).toBeTruthy();
     expect(copy!.toLowerCase()).not.toMatch(/streak|missed|fail|guilt|xp|score/);
+  });
+});
+
+describe("calendar ritual and browser notices", () => {
+  it("builds a recurring local .ics with a link back to the garden", () => {
+    const ics = buildCareRitualIcs({
+      hour: 21,
+      minute: 0,
+      cadence: "daily",
+      origin: "https://seed.example",
+      now: new Date("2026-12-24T12:00:00"),
+      uid: "care-ritual-test@seedjournal",
+    });
+    expect(ics).toContain("BEGIN:VCALENDAR");
+    expect(ics).toContain("RRULE:FREQ=DAILY");
+    expect(ics).toContain("DTSTART:20261224T210000");
+    expect(ics).toContain("https://seed.example/");
+    expect(ics).toContain("A quiet hour with Seed Journal");
+    expect(ics.toLowerCase()).not.toMatch(/streak|missed|fail|guilt/);
+
+    const weekdays = buildCareRitualIcs({
+      hour: 9,
+      cadence: "weekdays",
+      origin: "https://seed.example",
+      now: new Date("2026-12-26T12:00:00"),
+    });
+    expect(weekdays).toContain("RRULE:FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR");
+    expect(weekdays).toContain("DTSTART:20261228T090000");
+  });
+
+  it("stores opt-in notice preferences and can pause without guilt copy", () => {
+    const storage = memoryStorage();
+    expect(readCareNotifyPreference(storage).enabled).toBe(false);
+    writeCareNotifyPreference(
+      { enabled: true, paused: false, hour: 21, minute: 0 },
+      storage,
+    );
+    expect(readCareNotifyPreference(storage)).toEqual({
+      enabled: true,
+      paused: false,
+      hour: 21,
+      minute: 0,
+    });
+    writeCareNotifyPreference(
+      { enabled: true, paused: true, hour: 21, minute: 0 },
+      storage,
+    );
+    expect(readCareNotifyPreference(storage).paused).toBe(true);
+    expect(
+      millisecondsUntilNextNotice(readCareNotifyPreference(storage)),
+    ).toBeNull();
+    writeCareNotifyPreference(
+      { enabled: false, paused: false, hour: 21, minute: 0 },
+      storage,
+    );
+    expect(readCareNotifyPreference(storage).enabled).toBe(false);
   });
 });

@@ -3,21 +3,37 @@ import { access, readFile } from "node:fs/promises";
 import test from "node:test";
 
 test("ships Seed Journal product metadata and protected routes", async () => {
-  const [page, layout, packageJson, hosting] = await Promise.all([
+  const [page, layout, packageJson, hosting, wrangler] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/layout.tsx", import.meta.url), "utf8"),
     readFile(new URL("../package.json", import.meta.url), "utf8"),
     readFile(new URL("../.openai/hosting.json", import.meta.url), "utf8"),
+    readFile(new URL("../wrangler.toml", import.meta.url), "utf8"),
   ]);
 
   assert.match(page, /ProtectedSeedJournal/);
   assert.match(layout, /Seed Journal/);
-  assert.match(layout, /Nurture what grows within\./);
+  assert.match(
+    layout,
+    /A private reflection ritual that nurtures a living sakura tree\./,
+  );
   assert.match(layout, /\/og\.png/);
+  assert.doesNotMatch(layout, /next\/headers/);
+  assert.match(layout, /next\/font\/local/);
+  assert.match(layout, /\/icon\.svg/);
+  assert.match(layout, /\/favicon\.ico/);
+  assert.match(layout, /\/apple-touch-icon\.png/);
   assert.doesNotMatch(page, /SkeletonPreview|codex-preview/);
   assert.doesNotMatch(layout, /Starter Project|codex-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
-  assert.equal(JSON.parse(hosting).d1, "DB");
+  const hostingRecord = JSON.parse(hosting);
+  assert.equal(hostingRecord.deploy_target, false);
+  assert.equal(hostingRecord.d1, null);
+  assert.match(wrangler, /binding = "DB"/);
+  assert.match(
+    wrangler,
+    /database_id = "7dec0e1e-ac67-46ac-9a6a-ad1ab91fae68"/,
+  );
 });
 
 test("includes privacy, reflection, and garden production surfaces", async () => {
@@ -34,8 +50,39 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
       "features/archive/ArchiveView.tsx",
       "lib/crypto/vault.ts",
       "public/og.png",
+      "public/icon.svg",
+      "public/favicon.ico",
+      "public/apple-touch-icon.png",
+      "app/icon.svg",
+      "features/brand/SeedJournalMark.tsx",
+      "app/robots.ts",
+      "lib/lab-surfaces.ts",
+      "app/terms/page.tsx",
+      "app/api/account/restore/route.ts",
+      "app/api/health/route.ts",
+      "drizzle/0003_harden_accounts.sql",
+      "drizzle/0004_rate_limits.sql",
+      "lib/storage/restore.ts",
+      "app/manifest.ts",
+      "public/sw.js",
+      "public/offline.html",
+      "app/fonts/inter-latin.woff2",
+      "app/fonts/newsreader-latin.woff2",
+      "features/app/SettingsScreen.tsx",
+      "lib/storage/editing-channel.ts",
     ].map((path) => access(new URL(`../${path}`, import.meta.url))),
   );
+
+  const [livingLab, imgLab, robots] = await Promise.all([
+    readFile(new URL("../app/living-sakura/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/img2threejs/page.tsx", import.meta.url), "utf8"),
+    readFile(new URL("../app/robots.ts", import.meta.url), "utf8"),
+  ]);
+  assert.match(livingLab, /labSurfacesEnabled/);
+  assert.match(livingLab, /notFound/);
+  assert.match(imgLab, /labSurfacesEnabled/);
+  assert.match(robots, /\/living-sakura/);
+  assert.match(robots, /\/img2threejs/);
 
   await assert.rejects(
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),

@@ -2,40 +2,50 @@
 
 import type { ReactNode } from "react";
 import dynamic from "next/dynamic";
-import { describeTreeStage } from "@/features/growth";
+import { describeTreeStage } from "@/features/growth/stages";
 import type { GardenWeather } from "@/features/reflection";
 import type { TreeGrowthDelta, TreeSnapshot, TreeStage } from "@/lib/contracts";
 import type { QualityTier } from "@/features/garden/types";
+import { labSurfacesEnabled } from "@/lib/lab-surfaces";
+import { SkipLink } from "./SkipLink";
 import "./shell.css";
 
-/** Legacy WebGL experiment retained for comparison and rollback diagnostics. */
-const SakuraScene = dynamic(
-  () =>
-    import("@/features/garden/SakuraScene").then((module) => module.SakuraScene),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="sj-garden-chunk-fallback" aria-hidden="true">
-        <span />
-      </div>
-    ),
-  },
-);
+const labRenderersEnabled = labSurfacesEnabled();
 
-const Img2ThreeSakuraScene = dynamic(
-  () =>
-    import("@/features/garden/img2threejs/Img2ThreeSakuraScene").then(
-      (module) => module.Img2ThreeSakuraScene,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="sj-garden-chunk-fallback" aria-hidden="true">
-        <span />
-      </div>
-    ),
-  },
-);
+/** Legacy WebGL experiment retained for comparison and rollback diagnostics. */
+const SakuraScene = labRenderersEnabled
+  ? dynamic(
+      () =>
+        import("@/features/garden/SakuraScene").then(
+          (module) => module.SakuraScene,
+        ),
+      {
+        ssr: false,
+        loading: () => (
+          <div className="sj-garden-chunk-fallback" aria-hidden="true">
+            <span />
+          </div>
+        ),
+      },
+    )
+  : null;
+
+const Img2ThreeSakuraScene = labRenderersEnabled
+  ? dynamic(
+      () =>
+        import("@/features/garden/img2threejs/Img2ThreeSakuraScene").then(
+          (module) => module.Img2ThreeSakuraScene,
+        ),
+      {
+        ssr: false,
+        loading: () => (
+          <div className="sj-garden-chunk-fallback" aria-hidden="true">
+            <span />
+          </div>
+        ),
+      },
+    )
+  : null;
 
 /** Living product garden with WebGL → seed-mark demotion. */
 const LivingProductGarden = dynamic(
@@ -157,14 +167,12 @@ export function AppFrame({
       data-return-bud={returnBudEntryId ? true : undefined}
       data-reveal-mode={revealMode || undefined}
     >
-      <a className="sj-skip-link" href="#main-content">
-        Skip to main content
-      </a>
+      <SkipLink />
       {mountGarden && snapshot ? (
         <div
           className="sj-app-frame__garden"
           data-tree-stage={treeStage}
-          role={hasInteractiveGarden ? "group" : undefined}
+          role={hasInteractiveGarden || revealMode ? "region" : undefined}
           aria-label={
             hasInteractiveGarden
               ? "Living Sakura garden. Tap a glowing memory petal to open its journal entry."
@@ -187,7 +195,7 @@ export function AppFrame({
               weatherKind={weather?.kind}
               aboveCard={aboveCard}
             />
-          ) : gardenRenderer === "webgl" ? (
+          ) : gardenRenderer === "webgl" && SakuraScene ? (
             <SakuraScene
               snapshot={snapshot}
               quality={quality}
@@ -198,13 +206,26 @@ export function AppFrame({
               selectedEntryId={selectedEntryId}
               onSelectEntry={onSelectEntry}
             />
-          ) : (
+          ) : gardenRenderer === "img2threejs" && Img2ThreeSakuraScene ? (
             <Img2ThreeSakuraScene
               snapshot={snapshot}
               quality={quality}
               motionMode={gardenMode}
               selectedEntryId={selectedEntryId}
               onSelectEntry={onSelectEntry}
+            />
+          ) : (
+            <LivingProductGarden
+              snapshot={snapshot}
+              selectedEntryId={selectedEntryId}
+              onSelectEntry={revealMode ? undefined : onSelectEntry}
+              interactive={gardenMode === "active" && !revealMode}
+              revealMode={revealMode}
+              reducedMotion={reducedMotion}
+              newestGrowthUnits={newestGrowthUnits}
+              onCeremonyComplete={onCeremonyComplete}
+              weatherKind={weather?.kind}
+              aboveCard={aboveCard}
             />
           )}
         </div>
@@ -225,6 +246,10 @@ export function AppFrame({
           {describeTreeStage(treeStage, {
             memoryCount,
             branchCount,
+            growthUnits: snapshot.events.reduce(
+              (total, event) => total + event.growthUnits,
+              0,
+            ),
           })}
         </p>
       ) : null}

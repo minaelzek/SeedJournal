@@ -14,6 +14,8 @@ export interface ProductTreeFraming {
   fov: number;
   /** Optional root lift so small trees sit above the dock ground line. */
   rootLiftY: number;
+  /** Optional look-at X so the welcome seed can sit beside the card. */
+  lookX?: number;
 }
 
 /** Warm courtyard air — matches living stage cream, not a greyer canvas void. */
@@ -164,6 +166,147 @@ export function revealShootFraming(
     cameraY: join + Math.min(0.9, span * 0.62),
     fov,
     rootLiftY: 0,
+  };
+}
+
+/**
+ * Welcome hero framing. The cherry stone sits in the clear band above the
+ * welcome card; the camera stays close enough that the seed, nest, and
+ * gravel wash read as a Zen stage rather than a distant brown dome.
+ */
+export function welcomeFallbackCenterX(width: number): number {
+  if (width < 896) return width / 2;
+  const rem = 16;
+  const card = Math.min(36 * rem, 0.4 * width);
+  const padLeft = Math.max(1.5 * rem, (width - card - 8 * rem) * 0.28);
+  const seedW = Math.min(0.26 * width, 20 * rem);
+  return padLeft + seedW / 2;
+}
+
+export function projectWelcomePoint(
+  point: { x: number; y: number; z: number },
+  framing: ProductTreeFraming,
+  width: number,
+  height: number,
+): { x: number; y: number } {
+  const eye = { x: 0, y: framing.cameraY, z: framing.distance };
+  const target = { x: framing.lookX ?? 0, y: framing.focusY, z: 0 };
+  const forward = normalize({
+    x: target.x - eye.x,
+    y: target.y - eye.y,
+    z: target.z - eye.z,
+  });
+  const worldUp = { x: 0, y: 1, z: 0 };
+  const right = normalize(cross(forward, worldUp));
+  const up = cross(right, forward);
+  const rel = {
+    x: point.x - eye.x,
+    y: point.y - eye.y,
+    z: point.z - eye.z,
+  };
+  const camX = dot(rel, right);
+  const camY = dot(rel, up);
+  const camZ = dot(rel, forward);
+  const aspect = width / Math.max(height, 1);
+  const halfH = Math.tan(((framing.fov * Math.PI) / 180) / 2);
+  const halfW = halfH * aspect;
+  const ndcX = camX / (camZ * halfW);
+  const ndcY = camY / (camZ * halfH);
+  return {
+    x: ((ndcX + 1) / 2) * width,
+    y: ((1 - ndcY) / 2) * height,
+  };
+}
+
+function lookXForFallbackCenter(
+  framing: Omit<ProductTreeFraming, "lookX">,
+  width: number,
+  height: number,
+): number {
+  const targetX = welcomeFallbackCenterX(width);
+  let low = 0;
+  let high = 2.4;
+  for (let step = 0; step < 18; step += 1) {
+    const mid = (low + high) / 2;
+    const projected = projectWelcomePoint(
+      { x: 0, y: 0.17, z: 0 },
+      { ...framing, lookX: mid },
+      width,
+      height,
+    );
+    if (projected.x > targetX) low = mid;
+    else high = mid;
+  }
+  return (low + high) / 2;
+}
+
+function normalize(v: { x: number; y: number; z: number }) {
+  const length = Math.hypot(v.x, v.y, v.z) || 1;
+  return { x: v.x / length, y: v.y / length, z: v.z / length };
+}
+
+function cross(
+  a: { x: number; y: number; z: number },
+  b: { x: number; y: number; z: number },
+) {
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
+}
+
+function dot(
+  a: { x: number; y: number; z: number },
+  b: { x: number; y: number; z: number },
+) {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+export function welcomeSeedFraming(
+  options: {
+    narrow?: boolean;
+    short?: boolean;
+    beside?: boolean;
+    width?: number;
+    height?: number;
+  } = {},
+): ProductTreeFraming {
+  const narrow = options.narrow === true;
+  const short = options.short === true;
+  const beside = options.beside === true && !narrow;
+  const width = options.width ?? (beside ? 1440 : narrow ? 390 : 1280);
+  const height = options.height ?? (short ? 700 : narrow ? 844 : 900);
+  const distance = narrow ? (short ? 5.85 : 5.55) : short ? 4.45 : 3.85;
+  const fov = narrow ? 34 : 30;
+  // Higher camera looks down onto the nest so the mound never becomes a dune horizon.
+  const cameraY = narrow ? 2.28 : short ? 2.12 : 2.18;
+  // Wide viewports park the stone in the left garden beside the try-first card.
+  // Stacked viewports keep the stone in the clear band above that card.
+  const targetFromTop = beside
+    ? short
+      ? 0.4
+      : 0.44
+    : short && narrow
+      ? 0.08
+      : short
+        ? 0.12
+        : narrow
+          ? 0.14
+          : 0.18;
+  const ndc = (0.5 - targetFromTop) * 2;
+  const halfH = distance * Math.tan(((fov * Math.PI) / 180) / 2);
+  const seedY = 0.17;
+  const framing = {
+    focusY: seedY - ndc * halfH,
+    distance,
+    cameraY,
+    fov,
+    rootLiftY: 0,
+  };
+  return {
+    ...framing,
+    lookX: beside ? lookXForFallbackCenter(framing, width, height) : 0,
   };
 }
 

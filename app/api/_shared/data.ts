@@ -46,6 +46,7 @@ export function serializeGrowthEvent(event: GrowthEvent): TreeGrowthEvent {
     kind: event.kind,
     growthUnits: event.growthUnits as TreeGrowthEvent["growthUnits"],
     seed: event.seed,
+    sourceCompletionId: event.sourceCompletionId,
   };
 }
 

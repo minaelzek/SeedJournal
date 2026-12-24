@@ -1,6 +1,7 @@
 import type {
   EncryptedEntryEnvelope,
   JournalEntryPayloadV1,
+  JournalMood,
 } from "@/lib/contracts";
 import {
   base64ToBytes,
@@ -150,6 +151,18 @@ function isJournalPayloadV1(value: unknown): value is JournalEntryPayloadV1 {
     Boolean(payload.prompt) &&
     typeof payload.prompt?.id === "string" &&
     payload.prompt.libraryVersion === "1" &&
-    typeof payload.prompt.renderedText === "string"
+    typeof payload.prompt.renderedText === "string" &&
+    (payload.mood === undefined || isJournalMood(payload.mood))
+  );
+}
+
+function isJournalMood(value: unknown): value is JournalMood {
+  return (
+    value === "still" ||
+    value === "heavy" ||
+    value === "hopeful" ||
+    value === "tender" ||
+    value === "restless" ||
+    value === "grateful"
   );
 }

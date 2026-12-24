@@ -11,6 +11,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type MutableRefObject,
 } from "react";
 import * as THREE from "three";
@@ -31,7 +32,11 @@ import {
   type PointerPrecision,
 } from "./memoryInteraction";
 import { createLivingSakuraModel } from "./livingSakuraModel";
-import { productTreeFraming, revealShootFraming } from "./livingSakuraFraming";
+import {
+  productTreeFraming,
+  revealShootFraming,
+  welcomeSeedFraming,
+} from "./livingSakuraFraming";
 import {
   CourtyardAir,
   CourtyardEnvironment,
@@ -75,6 +80,8 @@ export interface LivingSakuraSceneProps {
   weatherKind?: GardenWeatherKind;
   /** Shift the crown upward while the journal card covers the lower frame. */
   aboveCard?: boolean;
+  /** Welcome hero: close seed framing above the sign-in card, no CSS lift. */
+  welcomeStage?: boolean;
   onModelStats?: (stats: {
     branches: number;
     memories: number;
@@ -96,6 +103,44 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
+function subscribeDocumentHidden(onStoreChange: () => void) {
+  document.addEventListener("visibilitychange", onStoreChange);
+  return () => document.removeEventListener("visibilitychange", onStoreChange);
+}
+
+function documentHiddenSnapshot() {
+  return document.hidden;
+}
+
+function documentVisibleSnapshot() {
+  return false;
+}
+
+function useDocumentHidden(): boolean {
+  return useSyncExternalStore(
+    subscribeDocumentHidden,
+    documentHiddenSnapshot,
+    documentVisibleSnapshot,
+  );
+}
+
+function useElementInView(target: MutableRefObject<HTMLElement | null>): boolean {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const node = target.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setInView(Boolean(entry?.isIntersecting));
+      },
+      { threshold: 0.01 },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [target]);
+  return inView;
+}
+
 function usePointerPrecision(): PointerPrecision {
   const [precision, setPrecision] = useState<PointerPrecision>("fine");
   useEffect(() => {
@@ -108,23 +153,47 @@ function usePointerPrecision(): PointerPrecision {
   return precision;
 }
 
+function useCompactGarden(): boolean {
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 48rem)");
+    const update = () => setCompact(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return compact;
+}
+
 function ResponsiveCamera({
   journalCount,
   aboveCard = false,
   revealMode = false,
+  welcomeStage = false,
 }: {
   journalCount: number;
   aboveCard?: boolean;
   revealMode?: boolean;
+  welcomeStage?: boolean;
 }) {
   const { size } = useThree();
   const narrow = size.width / Math.max(size.height, 1) < 0.82;
+  const short = size.height < 760;
+  const beside = welcomeStage && !narrow && size.width >= 896;
   const framing = revealMode
     ? revealShootFraming(journalCount, narrow)
-    : productTreeFraming(journalCount, { narrow, aboveCard });
+    : welcomeStage
+      ? welcomeSeedFraming({
+          narrow,
+          short,
+          beside,
+          width: size.width,
+          height: size.height,
+        })
+      : productTreeFraming(journalCount, { narrow, aboveCard });
   const focus = useMemo(
-    () => new THREE.Vector3(0, framing.focusY, 0),
-    [framing.focusY],
+    () => new THREE.Vector3(framing.lookX ?? 0, framing.focusY, 0),
+    [framing.focusY, framing.lookX],
   );
   // Pull back so the volumetric crown stays framed through a full walk-around.
   // Early journals use closer framing so the companion sits above the home dock.
@@ -296,7 +365,7 @@ function collectIdleOrgans(root: THREE.Object3D): IdleOrganFlutter[] {
  * order: trunk, leader, primary, secondary, tertiary
  */
 // Design bands: trunk 0.15–0.35 · primary ~0.3–0.8 · secondary 0.8–1.8 · twigs 1.5–3.5
-const WIND_AMPLITUDE_DEGREES = [0.42, 0.78, 1.22, 1.92, 3.35] as const;
+const WIND_AMPLITUDE_DEGREES = [0.32, 0.72, 1.18, 1.86, 3.2] as const;
 
 function LivingTree({
   journalCount,
@@ -305,6 +374,7 @@ function LivingTree({
   reducedMotion,
   revealMode,
   structureOnly,
+  welcomeStage,
   onCeremonyComplete,
   onModelStats,
   viewYaw,
@@ -321,6 +391,7 @@ function LivingTree({
   reducedMotion: boolean;
   revealMode: boolean;
   structureOnly: boolean;
+  welcomeStage: boolean;
   onCeremonyComplete?: () => void;
   onModelStats?: LivingSakuraSceneProps["onModelStats"];
   viewYaw: number;
@@ -352,6 +423,7 @@ function LivingTree({
         // Reveal progress is sampled on this same model — do not rebuild as it changes.
         revealProgress: revealMode ? 0.001 : 1,
         structureOnly,
+        welcomeBloom: welcomeStage,
       }),
     [
       journalCount,
@@ -360,6 +432,7 @@ function LivingTree({
       revealMode,
       rootSeed,
       structureOnly,
+      welcomeStage,
     ],
   );
   const modelRef = useRef(model);
@@ -750,6 +823,7 @@ export function LivingSakuraScene({
   structureOnly = false,
   weatherKind = "still",
   aboveCard = false,
+  welcomeStage = false,
   onCeremonyComplete,
   onContextLost,
   onModelStats,
@@ -757,6 +831,11 @@ export function LivingSakuraScene({
   const prefersReducedMotion = usePrefersReducedMotion();
   const reducedMotion = reducedMotionProp ?? prefersReducedMotion;
   const pointerPrecision = usePointerPrecision();
+  const compactGarden = useCompactGarden();
+  const isDocumentHidden = useDocumentHidden();
+  const sceneRef = useRef<HTMLDivElement | null>(null);
+  const isInView = useElementInView(sceneRef);
+  const pauseLoop = reducedMotion || isDocumentHidden || !isInView;
   // Ceremony stages never take pointer; garden may still orbit when interactive.
   const allowInteraction = interactive && !revealMode && !structureOnly;
   const onContextLostRef = useRef(onContextLost);
@@ -770,18 +849,22 @@ export function LivingSakuraScene({
   // garden frame). Do not put aria-label on the R3F host div — it has no role.
   return (
     <div
+      ref={sceneRef}
       className={styles.scene}
       data-living-sakura-scene
       data-reveal-mode={revealMode || undefined}
       data-reduced-motion={reducedMotion || undefined}
+      data-frameloop={pauseLoop ? "demand" : "always"}
       data-structure-only={structureOnly || undefined}
       data-weather={weatherKind}
+      data-welcome-stage={welcomeStage || undefined}
       data-context-lost-wired={onContextLost ? "true" : undefined}
       aria-hidden={revealMode || structureOnly ? true : undefined}
     >
       <Canvas
-        dpr={[1, 1.5]}
-        shadows
+        frameloop={pauseLoop ? "demand" : "always"}
+        dpr={compactGarden ? [1, 1.25] : [1, 1.5]}
+        shadows={!compactGarden && !reducedMotion}
         gl={{
           antialias: true,
           alpha: true,
@@ -792,6 +875,7 @@ export function LivingSakuraScene({
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 1.04;
           gl.outputColorSpace = THREE.SRGBColorSpace;
+          if (welcomeStage) gl.setClearColor(0x000000, 0);
           // Runtime context loss must demote the product garden (not blank canvas).
           registerWebGLContextLost(gl.domElement, () => {
             onContextLostRef.current?.();
@@ -803,9 +887,14 @@ export function LivingSakuraScene({
           journalCount={journalCount}
           aboveCard={aboveCard}
           revealMode={revealMode}
+          welcomeStage={welcomeStage}
         />
         <WeatherGrade kind={weatherKind} />
-        <CourtyardAir journalCount={journalCount} weatherKind={weatherKind} />
+        <CourtyardAir
+          journalCount={journalCount}
+          weatherKind={weatherKind}
+          welcomeStage={welcomeStage}
+        />
         <CourtyardEnvironment weatherKind={weatherKind} />
         <ambientLight
           intensity={weatherKind === "rain" ? 0.22 : 0.18}
@@ -873,7 +962,7 @@ export function LivingSakuraScene({
           structureOnly={structureOnly}
         />
         <Suspense fallback={null}>
-          <StageGround weatherKind={weatherKind} />
+          <StageGround weatherKind={weatherKind} welcomeStage={welcomeStage} />
           <LivingTree
             journalCount={journalCount}
             newestGrowthUnits={newestGrowthUnits}
@@ -885,13 +974,14 @@ export function LivingSakuraScene({
             reducedMotion={reducedMotion}
             revealMode={revealMode}
             structureOnly={structureOnly}
+            welcomeStage={welcomeStage}
             weatherKind={weatherKind}
             focusWorld={focusWorld}
             onCeremonyComplete={onCeremonyComplete}
             onModelStats={onModelStats}
             viewYaw={viewYaw}
           />
-          <SoftContactShadows />
+          {welcomeStage ? null : <SoftContactShadows />}
         </Suspense>
         {allowInteraction ? (
           <ControlledOrbit

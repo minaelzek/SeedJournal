@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type MouseEvent,
-  type PointerEvent,
-} from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowRightIcon,
@@ -47,32 +40,8 @@ function memorySheetIsVisible(dialog: HTMLElement | null) {
   return dialog.getClientRects().length > 0;
 }
 
-/**
- * Pointer presses activate on pointerup only if pointerdown started here.
- * A petal press that opens this sheet must not click Open journal on release.
- * Keyboard activation still arrives as a click with detail 0.
- */
-function sheetButtonProps(action: () => void) {
-  return {
-    onPointerDown(event: PointerEvent<HTMLButtonElement>) {
-      if (event.button !== 0) return;
-      event.currentTarget.dataset.sheetPress = "true";
-    },
-    onPointerUp(event: PointerEvent<HTMLButtonElement>) {
-      const pressed = event.currentTarget.dataset.sheetPress === "true";
-      delete event.currentTarget.dataset.sheetPress;
-      if (!pressed || event.button !== 0) return;
-      action();
-    },
-    onPointerCancel(event: PointerEvent<HTMLButtonElement>) {
-      delete event.currentTarget.dataset.sheetPress;
-    },
-    onClick(event: MouseEvent<HTMLButtonElement>) {
-      if (event.detail !== 0) return;
-      action();
-    },
-  };
-}
+/** Ignore the opening pointer's leftover click for a short beat after mount. */
+const SHEET_CLICK_GUARD_MS = 150;
 
 export interface MemoryNavigatorProps {
   memories: GardenMemoryRecord[];
@@ -92,6 +61,9 @@ export function MemoryNavigator({
   const [navigatorOpen, setNavigatorOpen] = useState(false);
   const previewRef = useRef<HTMLElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  const exploreRef = useRef<HTMLButtonElement>(null);
+  const sheetOpenedAt = useRef(0);
+  const previewWasOpen = useRef(false);
   const selected = useMemo(
     () => memories.find((memory) => memory.entryId === selectedEntryId),
     [memories, selectedEntryId],
@@ -104,6 +76,10 @@ export function MemoryNavigator({
     selected?.journalOrdinal ??
     (selectedIndex >= 0 ? selectedIndex + 1 : null);
   const selectedTitle = selected?.title || "A quiet reflection";
+  const runSheetAction = (action: () => void) => {
+    if (Date.now() - sheetOpenedAt.current < SHEET_CLICK_GUARD_MS) return;
+    action();
+  };
 
   // Announce petal focus when garden or list sets selection (dialog also focuses).
   const selectionAnnouncement = selected
@@ -121,13 +97,20 @@ export function MemoryNavigator({
   const openEntryId = selected?.entryId ?? null;
 
   useEffect(() => {
-    if (!openEntryId) return;
-    const title = titleRef.current;
-    if (title) {
-      title.focus({ preventScroll: true });
+    if (openEntryId) {
+      sheetOpenedAt.current = Date.now();
+      previewWasOpen.current = true;
+      const title = titleRef.current;
+      if (title) {
+        title.focus({ preventScroll: true });
+        return;
+      }
+      previewRef.current?.focus({ preventScroll: true });
       return;
     }
-    previewRef.current?.focus({ preventScroll: true });
+    if (!previewWasOpen.current) return;
+    previewWasOpen.current = false;
+    exploreRef.current?.focus({ preventScroll: true });
   }, [openEntryId]);
 
   useEffect(() => {
@@ -150,7 +133,7 @@ export function MemoryNavigator({
     <>
       <Dialog.Root open={navigatorOpen} onOpenChange={setNavigatorOpen}>
         <Dialog.Trigger asChild>
-          <button className="sj-memory-explore" type="button">
+          <button ref={exploreRef} className="sj-memory-explore" type="button">
             <FlowerLotusIcon aria-hidden weight="regular" />
             <span>Explore memory petals</span>
             <span className="sj-memory-explore__count">
@@ -249,14 +232,16 @@ export function MemoryNavigator({
             <button
               className="sj-secondary-button"
               type="button"
-              {...sheetButtonProps(() => onSelectEntry(null))}
+              onClick={() => runSheetAction(() => onSelectEntry(null))}
             >
               Close memory
             </button>
             <button
               className="sj-secondary-button"
               type="button"
-              {...sheetButtonProps(() => onRevisitEntry?.(selected.entryId))}
+              onClick={() =>
+                runSheetAction(() => onRevisitEntry?.(selected.entryId))
+              }
             >
               <ClockCounterClockwiseIcon aria-hidden />
               Revisit
@@ -264,7 +249,9 @@ export function MemoryNavigator({
             <button
               className="sj-primary-button"
               type="button"
-              {...sheetButtonProps(() => onReadEntry?.(selected.entryId))}
+              onClick={() =>
+                runSheetAction(() => onReadEntry?.(selected.entryId))
+              }
             >
               <BookOpenTextIcon aria-hidden />
               Open journal

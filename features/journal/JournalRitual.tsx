@@ -16,8 +16,9 @@ import {
   useState,
 } from "react";
 import { composeGardenReply, isSceneFollowUpId } from "@/features/reflection";
-import type { JournalEntryPayloadV1, PromptCategory } from "@/lib/contracts";
+import type { JournalEntryPayloadV1, JournalMood, PromptCategory } from "@/lib/contracts";
 import { ConversationCard } from "./ConversationCard";
+import { MoodCheckIn } from "./MoodCheckIn";
 import { EntryEditor } from "./EntryEditor";
 import {
   closeConversation,
@@ -74,7 +75,7 @@ export interface JournalRitualProps extends NewJournalOptions {
   onFresh?: () => void;
 }
 
-/** Kept for existing imports. The card offers only after focus leaves, not on a typing timer. */
+/** Kept for existing imports. The card offers a garden line only after Send or ⌘↵. */
 export const CONVERSATION_OFFER_MS = 1_400;
 
 export function JournalRitual({
@@ -113,7 +114,6 @@ export function JournalRitual({
   const [isCompleting, setIsCompleting] = useState(false);
   const saveVersion = useRef(0);
   const pendingCompletionId = useRef<string | undefined>(undefined);
-  const cardOffered = useRef({ writing: false, reflection: false });
 
   const previousBodies = useMemo(
     () => previousEntries.slice(0, 10).map((entry) => entry.payload.body),
@@ -162,31 +162,7 @@ export function JournalRitual({
     dispatch({ type: "begin-writing" });
   }, [layout, state.stage]);
 
-  useEffect(() => {
-    if (layout !== "card" || state.stage !== "writing") return;
-    if (!state.entry.body.trim()) return;
-    const preview = composeGardenReply({
-      text: state.entry.body,
-      renderedPrompt: state.entry.prompt.renderedText,
-      turn: 1,
-    });
-    if (!preview.renderedText) return;
-    const timer = window.setTimeout(() => {
-      dispatch({
-        type: "offer-reflection",
-        previousBodies,
-        previousFollowUpIds,
-      });
-    }, CONVERSATION_OFFER_MS);
-    return () => window.clearTimeout(timer);
-  }, [
-    layout,
-    previousBodies,
-    previousFollowUpIds,
-    state.entry.body,
-    state.entry.prompt.renderedText,
-    state.stage,
-  ]);
+  // The card offers a garden line after Send or ⌘↵, never on blur or a typing timer.
 
   useEffect(() => {
     if (layout !== "card" || state.stage !== "nurtured") return;
@@ -294,6 +270,7 @@ export function JournalRitual({
             })
           }
           onKeepSmall={() => dispatch({ type: "keep-small-seed" })}
+          onMood={(mood) => dispatch({ type: "set-mood", mood })}
         />
       );
     }
@@ -424,39 +401,16 @@ export function JournalRitual({
           dispatch({ type: "answer-second-follow-up", response })
         }
         onBlur={() => void saveImmediately()}
-        onSettle={(field, value) => {
-          if (field === "body") {
-            if (state.stage !== "writing" || cardOffered.current.writing) return;
-            if (!value.trim()) return;
-            dispatch({ type: "set-body", body: value });
-            const preview = composeGardenReply({
-              text: value,
-              renderedPrompt: state.entry.prompt.renderedText,
-              turn: 1,
-            });
-            if (preview.kind === "silent") return;
-            cardOffered.current.writing = true;
-            dispatch({
-              type: "offer-reflection",
-              previousBodies,
-              previousFollowUpIds,
-            });
-            return;
-          }
-          if (state.stage !== "reflection-offered" || cardOffered.current.reflection) {
-            return;
-          }
-          if (!value.trim()) return;
-          cardOffered.current.reflection = true;
-          dispatch({ type: "answer-follow-up", response: value });
-          dispatch({
-            type: "offer-second-reflection",
-            previousBodies,
-            previousFollowUpIds,
-          });
-        }}
         onInsight={(seedInsight) =>
           dispatch({ type: "set-seed-insight", seedInsight })
+        }
+        onCategory={(category) =>
+          dispatch({ type: "set-category", category })
+        }
+        onTags={(tags) => dispatch({ type: "set-tags", tags })}
+        onMood={(mood) => dispatch({ type: "set-mood", mood })}
+        onReturnBud={(scheduled) =>
+          dispatch({ type: "set-return-bud", scheduled })
         }
         resumed={resumed}
         onFresh={onFresh}
@@ -468,7 +422,8 @@ export function JournalRitual({
           dispatch({ type: "skip-follow-up" });
         }}
         onSend={() => {
-          if (!state.entry.body.trim() || state.stage !== "writing") return;
+          if (!state.entry.body.trim()) return;
+          if (state.stage !== "writing" && state.stage !== "new") return;
           dispatch({
             type: "offer-reflection",
             previousBodies,
@@ -676,6 +631,7 @@ function WritingStep({
   onBlur,
   onReflect,
   onKeepSmall,
+  onMood,
 }: {
   state: RitualState;
   eligible: boolean;
@@ -685,6 +641,7 @@ function WritingStep({
   onBlur: () => void;
   onReflect: () => void;
   onKeepSmall: () => void;
+  onMood: (mood: JournalMood | undefined) => void;
 }) {
   const hasBody = state.entry.body.trim().length > 0;
   const reflectionState = eligible
@@ -710,6 +667,7 @@ function WritingStep({
             {reflectionState}
           </span>
         </div>
+        <MoodCheckIn value={state.entry.mood} onChange={onMood} />
       </div>
       <div className="sj-ritual-actions">
         <button

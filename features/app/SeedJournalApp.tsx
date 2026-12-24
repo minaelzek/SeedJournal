@@ -1,39 +1,39 @@
 "use client";
 
 import {
+  lazy,
+  Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
   type ReactNode,
 } from "react";
-import {
-  ArrowLeft,
-  DownloadSimple,
-  SignOut,
-  Trash,
-} from "@phosphor-icons/react";
-import Link from "next/link";
-import { ArchiveView, EntryReader } from "@/features/archive";
 import type { GardenMemoryRecord } from "@/features/garden";
 import {
   clearPendingTreeSeed,
   readPendingTreeSeed,
 } from "@/features/garden/pendingTreeSeed";
+import { createCareRhythm } from "@/features/growth/careRhythm";
+import { selectDueReturnBud } from "@/features/growth/returnBud";
+import { stageForGrowthUnits } from "@/features/growth/stages";
 import {
-  createCareRhythm,
-  GrowthReveal,
-  selectDueReturnBud,
-  stageForGrowthUnits,
-} from "@/features/growth";
-import {
+  createRitualState,
   JournalRitual,
   type DecryptedJournalEntry,
   type JournalRitualDraft,
 } from "@/features/journal";
 import { weatherForEntry, type GardenWeather } from "@/features/reflection";
-import { AppFrame, SeedJournalHeader, TreeFirstHome } from "@/features/shell";
+import { AppFrame, TreeFirstHome } from "@/features/shell";
+import { ViewErrorBoundary } from "@/features/shell/ViewErrorBoundary";
+import { welcomePathFor } from "@/lib/auth/safe-next";
+import {
+  completeInactivityLock,
+  rememberLockSignOutWarning,
+} from "./lockJournal";
+import { StatusScreen } from "./StatusScreen";
 import type {
   EncryptedEntryEnvelope,
   JournalEntryPayloadV1,
@@ -48,18 +48,49 @@ import {
   type ClientVaultMetadata,
 } from "@/lib/crypto";
 import {
-  buildEncryptedArchive,
-  buildReadableMarkdown,
   clearEncryptedLocalData,
+  createEditingChannel,
   enqueueEncryptedOperation,
+  getEncryptedDraft,
   listEncryptedDrafts,
   listEncryptedOperations,
   putEncryptedDraft,
   removeEncryptedDraft,
   removeEncryptedOperation,
+  removeEncryptedOperationsForEntry,
+  type EditingPresence,
   type EncryptedOutboxOperation,
 } from "@/lib/storage";
 import "./app.css";
+
+const ArchiveView = lazy(() =>
+  import("@/features/archive/ArchiveView").then((module) => ({
+    default: module.ArchiveView,
+  })),
+);
+const EntryReader = lazy(() =>
+  import("@/features/archive/EntryReader").then((module) => ({
+    default: module.EntryReader,
+  })),
+);
+const GrowthReveal = lazy(() =>
+  import("@/features/growth/GrowthReveal").then((module) => ({
+    default: module.GrowthReveal,
+  })),
+);
+const SettingsScreen = lazy(() =>
+  import("@/features/app/SettingsScreen").then((module) => ({
+    default: module.SettingsScreen,
+  })),
+);
+
+function ViewFallback() {
+  return (
+    <p className="sj-view-fallback" role="status">
+      Opening this view…
+    </p>
+  );
+}
 
 type Route =
   | { name: "home" }
@@ -80,6 +111,7 @@ interface BootstrapResponse {
   dataKey?: string;
   journal: { entryCount: number };
   csrfToken: string;
+  preview?: boolean;
 }
 
 type StoredVault = ClientVaultMetadata & {
@@ -139,7 +171,18 @@ export function SeedJournalApp({
   >([]);
   const [visualTestUnits] = useState<number | null>(readVisualTestUnits);
   const [visualPreviewEpoch] = useState(() => Date.now());
+  const [bootNonce, setBootNonce] = useState(0);
+  const [sessionWarning, setSessionWarning] = useState(false);
+  const [signOutWarning, setSignOutWarning] = useState<string>();
+  const welcomeDraftPendingRef = useRef(false);
+  const staySignedInRef = useRef<() => void>(() => undefined);
   const reducedMotion = useReducedMotionPreference();
+  const [editingConflict, setEditingConflict] = useState<string>();
+  const editingChannelRef = useRef<ReturnType<typeof createEditingChannel> | null>(
+    null,
+  );
+  const watchingEntryIdRef = useRef<string | null>(null);
+  const [editingChannelReady, setEditingChannelReady] = useState(0);
   const [draftWeather, setDraftWeather] = useState<GardenWeather | null>(null);
   const weatherTimerRef = useRef(0);
   const suppressDraftResumeRef = useRef(false);
@@ -169,6 +212,91 @@ export function SeedJournalApp({
     bootstrapRef.current = bootstrap;
   }, [bootstrap]);
 
+  const syncDraftFromPeer = useCallback(
+    async (entryId: string) => {
+      const session = bootstrapRef.current;
+      if (!session || !vaultKey) return;
+      try {
+        const envelope = await getEncryptedDraft(session.account.id, entryId);
+        if (!envelope) return;
+        const payload = await decryptEntryPayload(
+          vaultKey,
+          session.account.id,
+          envelope,
+        );
+        envelopeRef.current.set(entryId, envelope);
+        setEnvelopes(Array.from(envelopeRef.current.values()));
+        setEntries((current) => {
+          const next: DecryptedJournalEntry = {
+            id: entryId,
+            payload,
+            createdAt: envelope.clientCreatedAt,
+            updatedAt: envelope.clientUpdatedAt,
+            ...(envelope.completedAt === undefined
+              ? {}
+              : { completedAt: envelope.completedAt }),
+            ...(envelope.localDay === undefined
+              ? {}
+              : { localDay: envelope.localDay }),
+          };
+          return [next, ...current.filter((entry) => entry.id !== entryId)];
+        });
+      } catch {
+        // A peer tab's draft stays isolated if this tab cannot open it yet.
+      }
+    },
+    [vaultKey],
+  );
+
+  useEffect(() => {
+    if (!bootstrap) return;
+    const channel = createEditingChannel(bootstrap.account.id, (presence: EditingPresence) => {
+      const watchingId = watchingEntryIdRef.current;
+      if (!watchingId || presence.entryId !== watchingId) {
+        if (presence.type === "closed") {
+          void syncDraftFromPeer(presence.entryId);
+        }
+        return;
+      }
+      if (presence.type === "editing") {
+        setEditingConflict(
+          "This page is open in another tab. Saving here can overwrite those words.",
+        );
+        return;
+      }
+      setEditingConflict(undefined);
+      void syncDraftFromPeer(presence.entryId);
+    });
+    editingChannelRef.current = channel;
+    setEditingChannelReady((value) => value + 1);
+    return () => {
+      channel.close();
+      if (editingChannelRef.current === channel) {
+        editingChannelRef.current = null;
+      }
+    };
+  }, [bootstrap, syncDraftFromPeer]);
+
+  useEffect(() => {
+    const channel = editingChannelRef.current;
+    const editingId =
+      route.name === "new"
+        ? activeEntryId
+        : route.name === "entry"
+          ? route.entryId
+          : null;
+    watchingEntryIdRef.current = editingId;
+    if (!channel) return;
+    if (!editingId) {
+      setEditingConflict(undefined);
+      return;
+    }
+    channel.announce(editingId, true);
+    return () => {
+      channel.announce(editingId, false);
+    };
+  }, [activeEntryId, bootstrap, editingChannelReady, route]);
+
   const clearPlaintextSession = useCallback(
     (reason: SessionClearReason) => {
       sessionEpochRef.current += 1;
@@ -191,14 +319,17 @@ export function SeedJournalApp({
       setBootstrap(undefined);
       setVault(undefined);
 
+      const welcome = welcomePathFor(
+        `${window.location.pathname}${window.location.search}`,
+      );
       if (reason === "lock") {
-        setError("The garden is locked. Sign in to open it again.");
-        window.location.replace("/welcome");
+        setError("You have been signed out. Sign in to open the garden again.");
+        window.location.replace(welcome);
         return;
       }
       if (reason === "timeout") {
-        setError("The garden locked after a quiet stretch. Sign in to open it again.");
-        window.location.replace("/welcome");
+        setError("You were signed out after a quiet stretch. Sign in to open the garden again.");
+        window.location.replace(welcome);
         return;
       }
       if (reason === "auth-failure" || reason === "logout") {
@@ -207,7 +338,7 @@ export function SeedJournalApp({
             ? undefined
             : "Your sign-in session has expired. Please sign in again.",
         );
-        window.location.replace("/welcome");
+        window.location.replace(welcome);
         return;
       }
       navigate({ name: "home" });
@@ -247,7 +378,7 @@ export function SeedJournalApp({
         setBootstrap(response);
         if (response.dataKey) {
           const key = await importVaultKeyFromBase64(response.dataKey);
-          setVault(sessionVaultStub(response));
+          setVault(null);
           setVaultKey(key);
           return;
         }
@@ -262,7 +393,6 @@ export function SeedJournalApp({
       } catch (caught) {
         if (isAuthenticationFailure(caught)) {
           clearPlaintextSession("auth-failure");
-          window.location.replace("/welcome");
         } else {
           const status = getSyncStatusForFailure(caught);
           setSyncState(status.state);
@@ -271,7 +401,7 @@ export function SeedJournalApp({
         }
       }
     })();
-  }, [clearPlaintextSession]);
+  }, [bootNonce, clearPlaintextSession]);
 
   const mutate = useCallback(
     async <T,>(url: string, method: string, body: unknown): Promise<T> => {
@@ -489,7 +619,36 @@ export function SeedJournalApp({
           (left.completedAt ?? left.updatedAt),
       );
       setEntries(sortedEntries);
-      if (
+      const keptWelcomeDraft = await import("@/app/welcome/tryReflection").then(
+        (module) => module.consumeKeptWelcomeTryDraft(),
+      );
+      if (keptWelcomeDraft?.body.trim()) {
+        welcomeDraftPendingRef.current = true;
+        const welcomeEntryId = crypto.randomUUID();
+        const ritual = createRitualState({
+          entryId: welcomeEntryId,
+          localDay: localDay(),
+          identitySeed: bootstrap.account.treeSeed,
+        });
+        const payload: JournalEntryPayloadV1 = {
+          ...ritual.entry,
+          body: keptWelcomeDraft.body,
+          ritual: { ...ritual.entry.ritual, stage: "writing" },
+        };
+        const now = Date.now();
+        setEntries((current) => [
+          {
+            id: welcomeEntryId,
+            payload,
+            createdAt: now,
+            updatedAt: now,
+          },
+          ...current.filter((entry) => entry.id !== welcomeEntryId),
+        ]);
+        setResumedEntryId(welcomeEntryId);
+        setActiveEntryId(welcomeEntryId);
+        navigate({ name: "new" });
+      } else if (
         window.location.pathname === "/journal/new" &&
         !suppressDraftResumeRef.current
       ) {
@@ -505,16 +664,30 @@ export function SeedJournalApp({
       setGrowthEvents(events);
       setLoadingMessage("");
     },
-    [bootstrap, clearPlaintextSession],
+    [bootstrap, clearPlaintextSession, navigate],
   );
 
   useEffect(() => {
     if (!bootstrap || !vaultKey) return;
-    void loadJournal(vaultKey).catch((caught: unknown) => {
-      if (isAuthenticationFailure(caught)) return;
-      setError("Your memories could not be restored. Please try again.");
-    });
+    const timer = window.setTimeout(() => {
+      void loadJournal(vaultKey).catch((caught: unknown) => {
+        if (isAuthenticationFailure(caught)) return;
+        setError("Your memories could not be restored. Please try again.");
+      });
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [bootstrap, loadJournal, vaultKey]);
+
+  useEffect(() => {
+    if (!bootstrap || !vaultKey) return;
+    void import("@/features/growth/careReminder").then((module) => {
+      const preference = module.readCareNotifyPreference();
+      if (preference.enabled && !preference.paused) {
+        void module.registerCarePushHook();
+        module.scheduleCareNotification(preference);
+      }
+    });
+  }, [bootstrap, vaultKey]);
 
   const saveDraftNow = useCallback(
     async (entryId: string, payload: JournalEntryPayloadV1) => {
@@ -588,6 +761,10 @@ export function SeedJournalApp({
       }
 
       if (!isCurrentSession()) return;
+      if (welcomeDraftPendingRef.current) {
+        welcomeDraftPendingRef.current = false;
+        clearWelcomeTryDraftSafe();
+      }
       envelopeRef.current.set(entryId, storedEnvelope);
       setEnvelopes(Array.from(envelopeRef.current.values()));
       setEntries((current) => {
@@ -968,29 +1145,43 @@ export function SeedJournalApp({
   useEffect(() => {
     if (!vaultKey) return;
     const inactivityLimit = 15 * 60 * 1000;
+    const warningLead = 60 * 1000;
     let lastActivity = Date.now();
     let timer = window.setTimeout(lockIfInactive, inactivityLimit);
+    let warningTimer = window.setTimeout(
+      () => setSessionWarning(true),
+      inactivityLimit - warningLead,
+    );
 
     function lockJournal() {
-      const token = bootstrapRef.current?.csrfToken;
-      void (async () => {
-        if (token) {
-          try {
-            await fetch("/api/auth/logout", {
-              method: "POST",
-              credentials: "same-origin",
-              headers: {
-                "Content-Type": "application/json",
-                "x-seedjournal-csrf": token,
-              },
-              body: JSON.stringify({}),
-            });
-          } catch {
-            // The garden still locks if the network is gone.
-          }
-        }
-        clearPlaintextSession("timeout");
-      })();
+      void completeInactivityLock({
+        signOut: () => requestServerSignOut(bootstrapRef.current?.csrfToken),
+        clearPlaintext: () => {
+          clearWelcomeTryDraftSafe();
+          clearPlaintextSession("timeout");
+        },
+        rememberWarning: rememberLockSignOutWarning,
+      });
+    }
+
+    function scheduleTimers() {
+      window.clearTimeout(timer);
+      window.clearTimeout(warningTimer);
+      const remaining = inactivityLimit - (Date.now() - lastActivity);
+      if (remaining <= 0) {
+        lockJournal();
+        return;
+      }
+      if (remaining <= warningLead) {
+        setSessionWarning(true);
+      } else {
+        setSessionWarning(false);
+        warningTimer = window.setTimeout(
+          () => setSessionWarning(true),
+          remaining - warningLead,
+        );
+      }
+      timer = window.setTimeout(lockIfInactive, remaining);
     }
 
     function lockIfInactive() {
@@ -999,14 +1190,16 @@ export function SeedJournalApp({
         lockJournal();
         return;
       }
-      timer = window.setTimeout(lockIfInactive, remaining);
+      scheduleTimers();
     }
 
     function noteActivity() {
       lastActivity = Date.now();
-      window.clearTimeout(timer);
-      timer = window.setTimeout(lockIfInactive, inactivityLimit);
+      setSessionWarning(false);
+      scheduleTimers();
     }
+
+    staySignedInRef.current = noteActivity;
 
     function checkVisibility() {
       if (document.visibilityState === "visible") lockIfInactive();
@@ -1019,6 +1212,7 @@ export function SeedJournalApp({
     document.addEventListener("visibilitychange", checkVisibility);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(warningTimer);
       activityEvents.forEach((eventName) =>
         window.removeEventListener(eventName, noteActivity),
       );
@@ -1165,11 +1359,39 @@ export function SeedJournalApp({
     [applyLocalDeletion, bootstrap, mutate, runEntryMutation],
   );
 
+  const abandonUnfinishedDraft = useCallback(
+    async (entryId: string) => {
+      suppressDraftResumeRef.current = true;
+      setResumedEntryId(null);
+      const accountId = bootstrapRef.current?.account.id;
+      if (accountId) {
+        try {
+          await removeEncryptedDraft(accountId, entryId);
+          await removeEncryptedOperationsForEntry(accountId, entryId);
+        } catch {
+          // Local cleanup should not block starting a fresh page.
+        }
+      }
+      if (envelopeRef.current.has(entryId)) {
+        try {
+          await deleteEntry(entryId);
+          return;
+        } catch {
+          applyLocalDeletion(entryId);
+          return;
+        }
+      }
+      applyLocalDeletion(entryId);
+    },
+    [applyLocalDeletion, deleteEntry],
+  );
+
   const deleteAccount = useCallback(async () => {
     const session = bootstrapRef.current;
     if (!session) return;
     const accountId = session.account.id;
     await mutate("/api/account", "DELETE", { confirmation: "DELETE" });
+    clearWelcomeTryDraftSafe();
     clearPlaintextSession("account-delete");
     try {
       await clearEncryptedLocalData(accountId);
@@ -1209,41 +1431,18 @@ export function SeedJournalApp({
   }, [localCleanupFailure]);
 
   const signOut = useCallback(async () => {
-    try {
-      if (bootstrapRef.current?.csrfToken) {
-        await fetch("/api/auth/logout", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-            "x-seedjournal-csrf": bootstrapRef.current.csrfToken,
-          },
-          body: JSON.stringify({}),
-        });
-      }
-    } catch {
-      // Cookie clear on the server is best-effort; always leave the garden.
+    const signedOut = await requestServerSignOut(
+      bootstrapRef.current?.csrfToken,
+    );
+    if (!signedOut) {
+      setSignOutWarning(
+        "Sign-out did not finish. You may still be signed in on this device.",
+      );
+      return;
     }
+    setSignOutWarning(undefined);
+    clearWelcomeTryDraftSafe();
     clearPlaintextSession("logout");
-  }, [clearPlaintextSession]);
-
-  const lockGarden = useCallback(async () => {
-    try {
-      if (bootstrapRef.current?.csrfToken) {
-        await fetch("/api/auth/logout", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-            "x-seedjournal-csrf": bootstrapRef.current.csrfToken,
-          },
-          body: JSON.stringify({}),
-        });
-      }
-    } catch {
-      // The garden still locks if the network is gone.
-    }
-    clearPlaintextSession("lock");
   }, [clearPlaintextSession]);
 
   const displayedGrowthEvents = useMemo(
@@ -1277,12 +1476,18 @@ export function SeedJournalApp({
 
   const memories = useMemo<GardenMemoryRecord[]>(() => {
     const byId = new Map(entries.map((entry) => [entry.id, entry]));
-    let journalOrdinal = 0;
-    return displayedGrowthEvents.flatMap((event) => {
+    return displayedGrowthEvents.flatMap((event, index, events) => {
       if (!event.entryId || !event.kind.startsWith("memory_")) return [];
       const entry = byId.get(event.entryId);
       if (!entry) return [];
-      journalOrdinal += 1;
+      const journalOrdinal = events
+        .slice(0, index + 1)
+        .filter(
+          (candidate) =>
+            Boolean(candidate.entryId) &&
+            candidate.kind.startsWith("memory_") &&
+            byId.has(candidate.entryId ?? ""),
+        ).length;
       const form = event.kind.replace("memory_", "").replaceAll("_", "-") as
         | "leaf"
         | "bud"
@@ -1307,9 +1512,14 @@ export function SeedJournalApp({
   }, [displayedGrowthEvents, entries]);
 
   const pendingGrowthReveal = growthRevealQueue[0] ?? null;
-  useEffect(() => {
+  const pendingRevealKey = pendingGrowthReveal
+    ? `${pendingGrowthReveal.entryId}:${pendingGrowthReveal.delta.nextSequence}`
+    : "";
+  const [ceremonyRevealKey, setCeremonyRevealKey] = useState(pendingRevealKey);
+  if (ceremonyRevealKey !== pendingRevealKey) {
+    setCeremonyRevealKey(pendingRevealKey);
     setCeremonyComplete(false);
-  }, [pendingGrowthReveal?.entryId, pendingGrowthReveal?.delta.nextSequence]);
+  }
 
   if (localCleanupFailure) {
     return (
@@ -1328,10 +1538,25 @@ export function SeedJournalApp({
         detail={error}
         action={
           authFailure
-            ? () => window.location.replace("/welcome")
-            : undefined
+            ? () =>
+                window.location.replace(
+                  welcomePathFor(
+                    `${window.location.pathname}${window.location.search}`,
+                  ),
+                )
+            : () => {
+                setError(undefined);
+                setAuthFailure(false);
+                setBootstrap(undefined);
+                setVault(undefined);
+                setVaultKey(null);
+                setLoadingMessage("Opening your garden…");
+                setBootNonce((value) => value + 1);
+              }
         }
-        actionLabel={authFailure ? "Sign in again" : undefined}
+        actionLabel={authFailure ? "Sign in again" : "Try again"}
+        secondaryAction={authFailure ? undefined : () => void signOut()}
+        secondaryActionLabel={authFailure ? undefined : "Sign out"}
       />
     );
   }
@@ -1429,7 +1654,7 @@ export function SeedJournalApp({
           onBeginJournal={() => undefined}
           onOpenArchive={() => navigate({ name: "archive" })}
           onOpenSettings={() => navigate({ name: "settings" })}
-          onLock={() => void lockGarden()}
+          onLock={() => void signOut()}
         />
         <JournalRitual
           key={activeEntryId}
@@ -1453,17 +1678,9 @@ export function SeedJournalApp({
           resumed={resumedEntryId === activeEntryId && Boolean(restoredEntry)}
           onFresh={() => {
             const leaving = activeEntryId;
-            suppressDraftResumeRef.current = true;
-            setResumedEntryId(null);
-            void removeEncryptedDraft(bootstrap.account.id, leaving);
-            envelopeRef.current.delete(leaving);
-            setEnvelopes(Array.from(envelopeRef.current.values()));
-            setEntries((current) =>
-              current.filter(
-                (entry) => entry.completedAt !== undefined || entry.id !== leaving,
-              ),
-            );
-            setActiveEntryId(crypto.randomUUID());
+            void abandonUnfinishedDraft(leaving).finally(() => {
+              setActiveEntryId(crypto.randomUUID());
+            });
           }}
           onExit={() => {
             window.clearTimeout(weatherTimerRef.current);
@@ -1489,6 +1706,9 @@ export function SeedJournalApp({
           navigate({ name: "new" });
         }}
         onBack={() => navigate({ name: "home" })}
+        onDeleteDraft={async (entryId) => {
+          await deleteEntry(entryId);
+        }}
       />
     );
   } else if (route.name === "entry") {
@@ -1511,13 +1731,25 @@ export function SeedJournalApp({
             setSelectedEntryId(entry.id);
             navigate({ name: "home" });
           }}
-          onSave={updateCompletedEntry}
+          onSave={async (entryId, payload) => {
+            const current = entries.find((item) => item.id === entryId);
+            if (current?.completedAt) {
+              await updateCompletedEntry(entryId, payload);
+              return;
+            }
+            await saveDraft(entryId, payload);
+          }}
           onDelete={async (entryId) => {
             await deleteEntry(entryId);
             setSelectedEntryId(null);
             navigate({ name: "home" });
           }}
           onRevisit={revisit}
+          onContinueDraft={(entryId) => {
+            setResumedEntryId(entryId);
+            setActiveEntryId(entryId);
+            navigate({ name: "new" });
+          }}
         />
       );
     }
@@ -1529,7 +1761,8 @@ export function SeedJournalApp({
           bootstrap.account.email ||
           displayName
         }
-        vault={vault ?? sessionVaultStub(bootstrap)}
+        dataKey={bootstrap.dataKey}
+        accountId={bootstrap.account.id}
         envelopes={envelopes}
         entries={entries}
         growthEvents={growthEvents}
@@ -1538,6 +1771,10 @@ export function SeedJournalApp({
         onBack={() => navigate({ name: "home" })}
         onDeleteAccount={deleteAccount}
         onSignOut={() => void signOut()}
+        onRestore={async (payload) => {
+          await mutate("/api/account/restore", "POST", payload);
+          window.location.assign("/");
+        }}
        />
     );
   } else if (showGrowthReveal && pendingGrowthReveal) {
@@ -1547,7 +1784,7 @@ export function SeedJournalApp({
       0,
     );
     routeContent = (
-      <main className="sj-growth-reveal-surface" id="main-content">
+      <main className="sj-growth-reveal-surface" id="main-content" tabIndex={-1}>
         <GrowthReveal
           delta={pendingGrowthReveal.delta}
           seedInsight={pendingGrowthReveal.seedInsight}
@@ -1584,20 +1821,11 @@ export function SeedJournalApp({
         }}
         onStartFreshJournal={() => {
           const leaving = unfinishedReflection?.id;
-          suppressDraftResumeRef.current = true;
-          setResumedEntryId(null);
-          if (leaving) {
-            void removeEncryptedDraft(bootstrap.account.id, leaving);
-            envelopeRef.current.delete(leaving);
-            setEnvelopes(Array.from(envelopeRef.current.values()));
-            setEntries((current) =>
-              current.filter(
-                (entry) => entry.completedAt !== undefined || entry.id !== leaving,
-              ),
-            );
-          }
-          setActiveEntryId(crypto.randomUUID());
-          navigate({ name: "new" });
+          void (async () => {
+            if (leaving) await abandonUnfinishedDraft(leaving);
+            setActiveEntryId(crypto.randomUUID());
+            navigate({ name: "new" });
+          })();
         }}
         onOpenReturnBud={(entryId) =>
           resolveReturnBud(entryId, "opened")
@@ -1607,7 +1835,7 @@ export function SeedJournalApp({
         }
         onOpenArchive={() => navigate({ name: "archive" })}
         onOpenSettings={() => navigate({ name: "settings" })}
-        onLock={() => void lockGarden()}
+        onLock={() => void signOut()}
         onReadEntry={(entryId) => {
           // Leave the petal viewer so home does not re-open it after reading.
           setSelectedEntryId(null);
@@ -1667,256 +1895,46 @@ export function SeedJournalApp({
       onCeremonyComplete={() => setCeremonyComplete(true)}
       aboveCard={route.name === "new" && !showGrowthReveal}
     >
-      <SyncStatus
-        state={syncState}
-        message={syncMessage}
-        onRetry={() => void flushEncryptedOutbox()}
-      />
-      {routeContent}
-    </AppFrame>
-  );
-}
-
-function sessionVaultStub(_bootstrap: BootstrapResponse): StoredVault {
-  return {
-    formatVersion: 1,
-    kdf: "PBKDF2-SHA-256",
-    iterations: 600_000,
-    salt: "AAAAAAAAAAAAAAAAAAAAAA==",
-    wrapAlgorithm: "AES-256-GCM",
-    wrapIv: "AAAAAAAAAAAAAAAA",
-    wrappedKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-    revision: 1,
-    updatedAt: Date.now(),
-  };
-}
-
-function SettingsScreen({
-  displayName,
-  vault,
-  envelopes,
-  entries,
-  growthEvents,
-  rootSeed,
-  treeAlgorithmVersion,
-  onBack,
-  onDeleteAccount,
-  onSignOut,
-}: {
-  displayName: string;
-  vault: StoredVault;
-  envelopes: EncryptedEntryEnvelope[];
-  entries: DecryptedJournalEntry[];
-  growthEvents: TreeGrowthEvent[];
-  rootSeed: string;
-  treeAlgorithmVersion: 1 | 2;
-  onBack: () => void;
-  onDeleteAccount: () => Promise<void>;
-  onSignOut: () => void;
-}) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
-  const [confirmReadable, setConfirmReadable] = useState(false);
-  const [deleting, setDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState<string>();
-  const [gentleCareNote, setGentleCareNote] = useState(false);
-
-  useEffect(() => {
-    void import("@/features/growth/careReminder").then((module) => {
-      setGentleCareNote(module.readGentleCareNoteEnabled());
-    });
-  }, []);
-
-  const download = (blob: Blob, filename: string) => {
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = filename;
-    anchor.click();
-    URL.revokeObjectURL(url);
-  };
-
-  return (
-    <>
-      <SeedJournalHeader onBack={onBack} />
-      <main className="sj-settings" id="main-content">
-        <p className="sj-eyebrow">{displayName}</p>
-        <h1>Journal settings</h1>
-        <section>
-          <h2>Privacy</h2>
-          <p>
-            Your words are encrypted on this device before they are stored.
-            A signed-in session can open them, because the wrapped key is kept
-            with the account. The server stores that ciphertext and knows that
-            an entry exists, and when. This is not a lock that even we cannot
-            open.
-          </p>
-          <Link className="sj-settings__button" href="/privacy">
-            Read how the garden keeps a journal
-          </Link>
-        </section>
-        <section>
-          <h2>Care note</h2>
-          <p>
-            A soft line on home when today is still open. Never a push
-            notification, never a streak to protect.
-          </p>
-          <label className="sj-settings__toggle">
-            <input
-              type="checkbox"
-              checked={gentleCareNote}
-              onChange={(event) => {
-                const enabled = event.target.checked;
-                setGentleCareNote(enabled);
-                void import("@/features/growth/careReminder").then((module) => {
-                  module.writeGentleCareNoteEnabled(enabled);
-                });
-              }}
-            />
-            <span>Show a gentle care note on home</span>
-          </label>
-        </section>
-        <section>
-          <h2>Keep a copy</h2>
-          <div className="sj-settings__actions">
-            <button
-              className="sj-settings__choice"
-              type="button"
-              onClick={() =>
-                download(
-                  buildEncryptedArchive({
-                    tree: {
-                      rootSeed,
-                      algorithmVersion: treeAlgorithmVersion,
-                    },
-                    vault,
-                    entries: envelopes,
-                    growthEvents,
-                  }),
-                  "seed-journal-backup.seedjournal",
-                )
-              }
-            >
-              <DownloadSimple aria-hidden />
-              <span>
-                <strong>Encrypted backup</strong>
-                <small>For safekeeping. This garden cannot open it again.</small>
-              </span>
-            </button>
-            <button
-              className="sj-settings__choice"
-              type="button"
-              aria-expanded={confirmReadable}
-              onClick={() => setConfirmReadable(true)}
-            >
-              <DownloadSimple aria-hidden />
-              <span>
-                <strong>Readable pages</strong>
-                <small>Anyone who receives this file can read every word.</small>
-              </span>
-            </button>
-          </div>
-          {confirmReadable ? (
-            <div className="sj-settings__confirm" role="group" aria-label="Download readable pages">
-              <p>
-                This file is plain text. It is not encrypted. Keep it only
-                where you would keep a paper journal.
-              </p>
-              <div className="sj-settings__confirm-actions">
-                <button
-                  className="sj-settings__button"
-                  type="button"
-                  onClick={() => {
-                    download(
-                      buildReadableMarkdown(
-                        entries.map((entry) => ({
-                          payload: entry.payload,
-                          completedAt: entry.completedAt,
-                        })),
-                      ),
-                      "seed-journal.md",
-                    );
-                    setConfirmReadable(false);
-                  }}
-                >
-                  Download the readable copy
-                </button>
-                <button
-                  className="sj-settings__quiet"
-                  type="button"
-                  onClick={() => setConfirmReadable(false)}
-                >
-                  Keep it here
-                </button>
-              </div>
-            </div>
+      {bootstrap.preview || syncState !== "idle" ? (
+        <div role="region" aria-label="Garden status">
+          {bootstrap.preview ? (
+            <p className="sj-preview-banner" role="status">
+              Preview mode is on. This is a shared test garden, not a private
+              Google or Apple journal.
+            </p>
           ) : null}
-        </section>
-        <section className="sj-settings__danger">
-          <h2>Delete journal</h2>
-          <p>
-            This removes the entries, the tree, and the account from this
-            garden, including the copy kept on this device. Take a backup
-            first if you want the words to survive.
-          </p>
-          {confirmDelete ? (
-            <div className="sj-settings__confirm" role="group" aria-label="Confirm deletion">
-              <p>The garden cannot bring this journal back.</p>
-              <div className="sj-settings__confirm-actions">
-                <button
-                  className="sj-settings__button sj-settings__button--danger"
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => {
-                    setDeleting(true);
-                    setDeleteError(undefined);
-                    void onDeleteAccount().catch(() => {
-                      setDeleting(false);
-                      setDeleteError(
-                        "The journal is still here. Nothing was removed.",
-                      );
-                    });
-                  }}
-                >
-                  <Trash aria-hidden /> Remove the journal
-                </button>
-                <button
-                  className="sj-settings__quiet"
-                  type="button"
-                  disabled={deleting}
-                  onClick={() => {
-                    setDeleteError(undefined);
-                    setConfirmDelete(false);
-                  }}
-                >
-                  Keep it
-                </button>
-              </div>
-              {deleteError ? (
-                <p role="alert">{deleteError}</p>
-              ) : null}
-            </div>
-          ) : (
-            <button
-              className="sj-settings__button sj-settings__button--danger"
-              type="button"
-              onClick={() => {
-                setDeleteError(undefined);
-                setConfirmDelete(true);
-              }}
-            >
-              <Trash aria-hidden /> Delete my journal
-            </button>
-          )}
-        </section>
-        <button
-          className="sj-settings__signout"
-          type="button"
-          onClick={onSignOut}
-        >
-          <SignOut aria-hidden /> Sign out
-        </button>
-      </main>
-    </>
+          <SyncStatus
+            state={syncState}
+            message={syncMessage}
+            onRetry={() => void flushEncryptedOutbox()}
+          />
+        </div>
+      ) : null}
+      {sessionWarning ? (
+        <div className="sj-session-warning" role="status">
+          <p>You’ll be signed out in a minute if the garden stays quiet.</p>
+          <button
+            type="button"
+            onClick={() => staySignedInRef.current()}
+          >
+            Stay signed in
+          </button>
+        </div>
+      ) : null}
+      {signOutWarning ? (
+        <div className="sj-session-warning" role="alert">
+          <p>{signOutWarning}</p>
+        </div>
+      ) : null}
+      {editingConflict ? (
+        <p className="sj-editing-conflict" role="status">
+          {editingConflict}
+        </p>
+      ) : null}
+      <ViewErrorBoundary>
+        <Suspense fallback={<ViewFallback />}>{routeContent}</Suspense>
+      </ViewErrorBoundary>
+    </AppFrame>
   );
 }
 
@@ -1945,45 +1963,6 @@ function SyncStatus({
         </button>
       ) : null}
     </div>
-  );
-}
-
-function StatusScreen({
-  title,
-  detail,
-  busy = false,
-  action,
-  actionLabel,
-}: {
-  title: string;
-  detail: string;
-  busy?: boolean;
-  action?: () => void;
-  actionLabel?: string;
-}) {
-  return (
-    <main
-      className="sj-status-screen"
-      id="main-content"
-      aria-busy={busy || undefined}
-    >
-      <div>
-        <span className={busy ? "sj-status-orb sj-status-orb--busy" : "sj-status-orb"} />
-        <h1>{title}</h1>
-        <p
-          role={busy ? "status" : "alert"}
-          aria-live={busy ? "polite" : "assertive"}
-          aria-atomic="true"
-        >
-          {detail}
-        </p>
-        {action ? (
-          <button type="button" onClick={action}>
-            <ArrowLeft aria-hidden /> {actionLabel}
-          </button>
-        ) : null}
-      </div>
-    </main>
   );
 }
 
@@ -2288,6 +2267,30 @@ function inferRitualStage(
 function localDay() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+async function requestServerSignOut(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "x-seedjournal-csrf": token,
+      },
+      body: JSON.stringify({}),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+function clearWelcomeTryDraftSafe() {
+  void import("@/app/welcome/tryReflection").then((module) =>
+    module.clearWelcomeTryDraft(),
+  );
 }
 
 function useReducedMotionPreference() {

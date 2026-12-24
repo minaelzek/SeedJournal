@@ -1,6 +1,9 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { SeedJournalApp } from "@/features/app/SeedJournalApp";
+import { devAuthAllowedForHostHeader } from "@/lib/auth/dev-auth";
 import { getRequestPrincipal } from "@/lib/auth/principal";
+import { welcomePathFor } from "@/lib/auth/safe-next";
 
 export async function ProtectedSeedJournal({
   initialPath,
@@ -8,14 +11,15 @@ export async function ProtectedSeedJournal({
   initialPath: string;
 }) {
   const principal = await getRequestPrincipal();
-  if (!principal && process.env.NODE_ENV === "production") {
-    redirect("/welcome");
+  const requestHeaders = await headers();
+  if (!principal && !devAuthAllowedForHostHeader(requestHeaders.get("host"))) {
+    redirect(welcomePathFor(initialPath));
   }
 
   const displayName =
     principal && principal.kind === "legacy"
       ? (principal.displayName ?? principal.email ?? "Gardener")
-      : "Gardener";
+      : "Your journal";
 
   return (
     <SeedJournalApp initialPath={initialPath} displayName={displayName} />

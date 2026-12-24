@@ -1,6 +1,7 @@
 import {
   getOpeningPrompts,
   PROMPT_LIBRARY_VERSION,
+  selectSeasonAwarePrompts,
   type FollowUpPrompt,
   type OpeningPrompt,
 } from "@/data/prompts";
@@ -77,14 +78,19 @@ export function selectDailyOpeningPrompt(options: {
   localDay: string;
   identitySeed?: string;
   alternateOffset?: number;
+  hour?: number;
 }): OpeningPrompt {
   const {
     category,
     localDay,
     identitySeed = "seed-journal",
     alternateOffset = 0,
+    hour,
   } = options;
-  const prompts = getOpeningPrompts(category);
+  const prompts = selectSeasonAwarePrompts(getOpeningPrompts(category), {
+    localDay,
+    hour,
+  });
   const index =
     (seededIndex(
       `${PROMPT_LIBRARY_VERSION}|${identitySeed}|${localDay}|${category}`,

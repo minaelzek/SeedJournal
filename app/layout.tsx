@@ -1,49 +1,70 @@
-import type { Metadata } from "next";
-import { headers } from "next/headers";
-import { Inter, Newsreader } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import Link from "next/link";
+import localFont from "next/font/local";
+import { RegisterServiceWorker } from "@/features/shell/RegisterServiceWorker";
+import { publicSiteOrigin } from "@/lib/site";
 import "./globals.css";
 
-const inter = Inter({
+const inter = localFont({
+  src: "./fonts/inter-latin.woff2",
   variable: "--font-inter",
-  subsets: ["latin"],
   display: "swap",
+  weight: "100 900",
+  fallback: ["sans-serif"],
 });
 
-const newsreader = Newsreader({
+const newsreader = localFont({
+  src: "./fonts/newsreader-latin.woff2",
   variable: "--font-newsreader",
-  subsets: ["latin"],
   display: "swap",
+  weight: "200 800",
+  fallback: ["serif"],
 });
 
-export async function generateMetadata(): Promise<Metadata> {
-  const requestHeaders = await headers();
-  const host = requestHeaders.get("x-forwarded-host") ?? requestHeaders.get("host");
-  const protocol = requestHeaders.get("x-forwarded-proto") ?? "https";
-  const metadataBase = host ? new URL(`${protocol}://${host}`) : undefined;
+const metadataBase = publicSiteOrigin();
 
-  return {
-    metadataBase,
-    title: {
-      default: "Seed Journal",
-      template: "%s · Seed Journal",
-    },
+export const metadata: Metadata = {
+  metadataBase,
+  title: {
+    default: "Seed Journal",
+    template: "%s · Seed Journal",
+  },
+  description:
+    "A private reflection ritual that nurtures a living sakura tree.",
+  applicationName: "Seed Journal",
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "Seed Journal",
+    statusBarStyle: "default",
+  },
+  icons: {
+    icon: [
+      { url: "/icon.svg", type: "image/svg+xml" },
+      { url: "/favicon.ico", sizes: "any" },
+    ],
+    apple: [{ url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+  },
+  openGraph: {
+    title: "Seed Journal",
     description:
       "A private reflection ritual that nurtures a living sakura tree.",
-    applicationName: "Seed Journal",
-    openGraph: {
-      title: "Seed Journal",
-      description: "Nurture what grows within.",
-      type: "website",
-      images: metadataBase ? [{ url: new URL("/og.png", metadataBase) }] : [],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: "Seed Journal",
-      description: "Nurture what grows within.",
-      images: metadataBase ? [new URL("/og.png", metadataBase)] : [],
-    },
-  };
-}
+    type: "website",
+    images: [{ url: "/og.png" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Seed Journal",
+    description:
+      "A private reflection ritual that nurtures a living sakura tree.",
+    images: ["/og.png"],
+  },
+  robots: { index: true, follow: true },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#c78179",
+};
 
 export default function RootLayout({
   children,
@@ -54,6 +75,11 @@ export default function RootLayout({
     <html lang="en">
       <body className={`${inter.variable} ${newsreader.variable}`}>
         {children}
+        <footer className="sj-site-footer">
+          <Link href="/privacy">Privacy</Link>
+          <Link href="/terms">Terms</Link>
+        </footer>
+        <RegisterServiceWorker />
       </body>
     </html>
   );

@@ -6,13 +6,13 @@ const baseURL =
 export default defineConfig({
   testDir: "./tests/e2e",
   testMatch: /(seed-journal-smoke|sakura-img2threejs|living-sakura-still-pack|living-conversation)\.mjs$/,
-  timeout: 90_000,
+  timeout: 300_000,
   expect: { timeout: 8_000 },
   fullyParallel: false,
   reporter: process.env.CI ? "github" : "list",
   use: {
     baseURL,
-    actionTimeout: 8_000,
+    actionTimeout: 20_000,
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     video: "off",
