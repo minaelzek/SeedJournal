@@ -1149,6 +1149,18 @@
   --sj-converse-limit: min(74dvh, 40rem);
 }
 
+.sj-converse[data-mood] {
+  --sj-converse-limit: min(54dvh, 30rem);
+}
+
+.sj-converse[data-mood][data-return-bud] {
+  --sj-converse-limit: min(62dvh, 34rem);
+}
+
+.sj-converse[data-crisis][data-mood] {
+  --sj-converse-limit: min(78dvh, 42rem);
+}
+
 /* Keyboard only. A closed keyboard must stay at the phase cap so the crown remains visible. */
 .sj-converse[data-keyboard="open"] {
   --sj-converse-limit: var(--sj-converse-above, min(40dvh, 22rem));
@@ -1699,6 +1711,50 @@
   opacity: 0.45;
   cursor: not-allowed;
   box-shadow: none;
+}
+
+.sj-mood {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.sj-mood legend {
+  margin: 0 0 0.45rem;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+  font-size: 0.78rem;
+}
+
+.sj-mood__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sj-mood__choice {
+  min-height: 2.35rem;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--sj-color-border, var(--color-border)) 88%, transparent);
+  border-radius: 999px;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.sj-mood__choice[aria-pressed="true"] {
+  color: var(--sj-color-text, var(--color-text-primary));
+  border-color: color-mix(in srgb, var(--sj-color-blossom, #e8a4b4) 55%, transparent);
+  background: color-mix(in srgb, var(--sj-color-blossom-light, #f7d4de) 42%, transparent);
+}
+
+.sj-mood--compact {
+  margin-top: 0.35rem;
+}
+
+.sj-mood--compact legend {
+  font-size: 0.72rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

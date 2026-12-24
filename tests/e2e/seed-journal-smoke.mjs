@@ -104,7 +104,7 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
 
   try {
     await page.goto("/welcome", { waitUntil: "domcontentloaded" });
-    await page.getByRole("heading", { name: "A seed is waiting." }).waitFor();
+    await page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }).waitFor();
     await assertNoBlockingA11y(page, "welcome");
 
     await page.goto("/privacy", { waitUntil: "domcontentloaded" });
@@ -181,7 +181,7 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     await page.locator("main.sj-home").waitFor({ state: "visible" });
 
     await page.getByRole("button", { name: "Sign out" }).click();
-    await page.getByRole("heading", { name: "A seed is waiting." }).waitFor();
+    await page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }).waitFor();
     await waitForPrivateSession(page);
     await page.getByRole("button", { name: /Begin a reflection|Care for the sakura|Care for the tree|Continue reflection|Write another page/ }).first().click();
     await page.getByLabel("Journal entry").fill(

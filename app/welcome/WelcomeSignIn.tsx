@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { destinationAfterSignIn } from "@/lib/auth/safe-next";
 
@@ -284,11 +285,17 @@ export function WelcomeSignIn({
           {error}
         </p>
       ) : null}
-      <p className="sj-welcome__footnote">
-        Private to your Google or Apple account. Entries are encrypted before
-        they are stored. A signed-in session can open them. This is not a
-        zero-knowledge vault.
-      </p>
+      <details className="sj-welcome__privacy-note">
+        <summary>How privacy works</summary>
+        <p>
+          Private to your Google or Apple account. Entries are encrypted before
+          they are stored. A signed-in session can open them. This is
+          account-private, not a lock that even we cannot open.
+        </p>
+        <Link className="sj-welcome__privacy" href="/privacy">
+          Read the full privacy note
+        </Link>
+      </details>
     </div>
   );
 }

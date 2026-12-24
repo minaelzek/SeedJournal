@@ -26,6 +26,9 @@ export default defineConfig({
       "tests/archive-reader.test.tsx",
       "tests/home-arrival.test.tsx",
       "tests/status-screen.test.tsx",
+      "tests/welcome-sandbox.test.ts",
+      "tests/archive-calendar.test.ts",
+      "tests/prompt-library.test.ts",
     ],
   },
 });

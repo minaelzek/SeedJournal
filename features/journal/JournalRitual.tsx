@@ -16,8 +16,9 @@ import {
   useState,
 } from "react";
 import { composeGardenReply, isSceneFollowUpId } from "@/features/reflection";
-import type { JournalEntryPayloadV1, PromptCategory } from "@/lib/contracts";
+import type { JournalEntryPayloadV1, JournalMood, PromptCategory } from "@/lib/contracts";
 import { ConversationCard } from "./ConversationCard";
+import { MoodCheckIn } from "./MoodCheckIn";
 import { EntryEditor } from "./EntryEditor";
 import {
   closeConversation,
@@ -269,6 +270,7 @@ export function JournalRitual({
             })
           }
           onKeepSmall={() => dispatch({ type: "keep-small-seed" })}
+          onMood={(mood) => dispatch({ type: "set-mood", mood })}
         />
       );
     }
@@ -406,6 +408,7 @@ export function JournalRitual({
           dispatch({ type: "set-category", category })
         }
         onTags={(tags) => dispatch({ type: "set-tags", tags })}
+        onMood={(mood) => dispatch({ type: "set-mood", mood })}
         onReturnBud={(scheduled) =>
           dispatch({ type: "set-return-bud", scheduled })
         }
@@ -628,6 +631,7 @@ function WritingStep({
   onBlur,
   onReflect,
   onKeepSmall,
+  onMood,
 }: {
   state: RitualState;
   eligible: boolean;
@@ -637,6 +641,7 @@ function WritingStep({
   onBlur: () => void;
   onReflect: () => void;
   onKeepSmall: () => void;
+  onMood: (mood: JournalMood | undefined) => void;
 }) {
   const hasBody = state.entry.body.trim().length > 0;
   const reflectionState = eligible
@@ -662,6 +667,7 @@ function WritingStep({
             {reflectionState}
           </span>
         </div>
+        <MoodCheckIn value={state.entry.mood} onChange={onMood} />
       </div>
       <div className="sj-ritual-actions">
         <button

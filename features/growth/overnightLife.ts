@@ -13,87 +13,384 @@ export interface AbsenceSleep {
   dew: boolean;
 }
 
+interface Milestone {
+  at: number;
+  label: string;
+  description: string;
+}
+
 function preview(label: string, description: string): NamedGrowthPreview {
   return { label, description };
 }
 
+const WEEK_ONE: readonly Milestone[] = [
+  {
+    at: 0,
+    label: "A cherry stone is waiting to open.",
+    description: "The first honest page will wake the stone.",
+  },
+  {
+    at: 1,
+    label: "A second shoot is gathering.",
+    description: "Another tender stem is gathering beside the first.",
+  },
+  {
+    at: 2,
+    label: "Another lateral is gathering.",
+    description: "A new lateral is gathering from the living stem.",
+  },
+  {
+    at: 3,
+    label: "A third shoot is gathering.",
+    description: "A third tender shoot is gathering along the stem.",
+  },
+  {
+    at: 4,
+    label: "The stem is gathering more pink life.",
+    description: "Pink is gathering along the lengthening stem.",
+  },
+  {
+    at: 7,
+    label: "The sprout is still lengthening.",
+    description: "The sprout is still reaching, quiet and green.",
+  },
+  {
+    at: 11,
+    label: "A sapling whip is gathering.",
+    description: "The next chapter is a single sapling whip.",
+  },
+];
+
+const SAPLING_MILESTONES: readonly Milestone[] = [
+  {
+    at: 12,
+    label: "A first lantern bud is gathering.",
+    description: "A small lantern bud is gathering on the young whip.",
+  },
+  {
+    at: 18,
+    label: "Rain-washed bark is gathering.",
+    description: "The bark is gathering a quieter, rain-washed grain.",
+  },
+  {
+    at: 24,
+    label: "A spring breeze is gathering.",
+    description: "A light spring breeze is gathering through the young stem.",
+  },
+  {
+    at: 30,
+    label: "Twilight petals are gathering.",
+    description: "Twilight petals are gathering where the whip first opened.",
+  },
+  {
+    at: 36,
+    label: "Quiet moss is gathering.",
+    description: "Quiet moss is gathering at the root of the sapling.",
+  },
+  {
+    at: 42,
+    label: "Inner shade is gathering.",
+    description: "A first inner shade is gathering under the lengthening stem.",
+  },
+  {
+    at: 47,
+    label: "An open V is gathering.",
+    description: "Two unequal leaders are gathering into an open V.",
+  },
+];
+
+const YOUNG_TREE_MILESTONES: readonly Milestone[] = [
+  {
+    at: 48,
+    label: "Low lanterns are gathering.",
+    description: "Low lantern buds are gathering along the opening V.",
+  },
+  {
+    at: 54,
+    label: "Rain-dark leaders are gathering.",
+    description: "The two leaders are gathering a rain-dark, living grain.",
+  },
+  {
+    at: 60,
+    label: "Summer air is gathering.",
+    description: "Warmer air is gathering in the open V of the crown.",
+  },
+  {
+    at: 66,
+    label: "Evening light is gathering.",
+    description: "Evening light is gathering on the new wood.",
+  },
+  {
+    at: 72,
+    label: "A second canopy pocket is gathering.",
+    description: "A second pocket of canopy is gathering beside the first.",
+  },
+  {
+    at: 78,
+    label: "Remembering bark is gathering.",
+    description: "The bark is gathering the memory of earlier rain.",
+  },
+  {
+    at: 84,
+    label: "Forked petals are gathering.",
+    description: "Petals are gathering in the quiet fork of the leaders.",
+  },
+  {
+    at: 90,
+    label: "A wider crown is gathering.",
+    description: "The crown is gathering a little more width, without hurry.",
+  },
+  {
+    at: 95,
+    label: "A low sweeping bough is gathering.",
+    description: "A low sweeping bough is gathering at the established crown.",
+  },
+];
+
+const ESTABLISHED_MILESTONES: readonly Milestone[] = [
+  {
+    at: 96,
+    label: "Lanterns along the bough are gathering.",
+    description: "Lantern buds are gathering along the low sweeping bough.",
+  },
+  {
+    at: 102,
+    label: "Washed bark after rain is gathering.",
+    description: "The established bark is gathering a washed, quieter color.",
+  },
+  {
+    at: 108,
+    label: "A slower spring breeze is gathering.",
+    description: "A slower breeze is gathering through the widening crown.",
+  },
+  {
+    at: 114,
+    label: "Twilight through the canopy is gathering.",
+    description: "Twilight is gathering in the spaces of the canopy.",
+  },
+  {
+    at: 120,
+    label: "Settled blossom clusters are gathering.",
+    description: "Blossom clusters are gathering into a calmer canopy.",
+  },
+  {
+    at: 126,
+    label: "Green shade is gathering.",
+    description: "Green shade is gathering under the established crown.",
+  },
+  {
+    at: 132,
+    label: "An inner garden is gathering.",
+    description: "An inner garden is gathering in the shade of the tree.",
+  },
+  {
+    at: 138,
+    label: "Weathered roots are gathering.",
+    description: "The roots are gathering a steadier hold on the weather.",
+  },
+  {
+    at: 144,
+    label: "Petals after heat are gathering.",
+    description: "Petals are gathering again after the first long heat.",
+  },
+  {
+    at: 150,
+    label: "Late light on the leaders is gathering.",
+    description: "Late light is gathering on the two living leaders.",
+  },
+  {
+    at: 156,
+    label: "A keeping canopy is gathering.",
+    description: "The canopy is gathering the habit of keeping company.",
+  },
+  {
+    at: 162,
+    label: "Autumn hush is gathering.",
+    description: "An autumn hush is gathering in the leaves.",
+  },
+  {
+    at: 168,
+    label: "A deeper ring of bark is gathering.",
+    description: "A deeper ring of bark is gathering around the trunk.",
+  },
+  {
+    at: 174,
+    label: "Winter-ready buds are gathering.",
+    description: "Winter-ready buds are gathering without closing the garden.",
+  },
+  {
+    at: 180,
+    label: "The vase is beginning to gather.",
+    description: "The open vase of the mature crown is beginning to gather.",
+  },
+  {
+    at: 186,
+    label: "A last gathering before the vase.",
+    description: "The crown is gathering one last quiet width before the vase.",
+  },
+  {
+    at: 191,
+    label: "The mature vase is gathering.",
+    description: "The mature vase is gathering its open crown.",
+  },
+];
+
+const SEASONAL_CYCLE: ReadonlyArray<{
+  season: "spring" | "summer" | "autumn" | "winter";
+  beats: ReadonlyArray<{ label: string; description: string }>;
+}> = [
+  {
+    season: "spring",
+    beats: [
+      {
+        label: "Return buds are gathering.",
+        description: "Return buds are gathering for another spring of care.",
+      },
+      {
+        label: "Lantern blossom is gathering.",
+        description: "Lantern blossom is gathering along the mature crown.",
+      },
+      {
+        label: "Petal weather is gathering.",
+        description: "A light petal weather is gathering through the vase.",
+      },
+      {
+        label: "Green after bloom is gathering.",
+        description: "Green after bloom is gathering under the open crown.",
+      },
+    ],
+  },
+  {
+    season: "summer",
+    beats: [
+      {
+        label: "A full summer canopy is gathering.",
+        description: "A full summer canopy is gathering over the garden.",
+      },
+      {
+        label: "Deep shade is gathering.",
+        description: "Deep, kind shade is gathering under the mature tree.",
+      },
+      {
+        label: "Evening gold is gathering.",
+        description: "Evening gold is gathering on the summer leaves.",
+      },
+      {
+        label: "Slow rain is gathering.",
+        description: "Slow rain is gathering in the quiet of the canopy.",
+      },
+    ],
+  },
+  {
+    season: "autumn",
+    beats: [
+      {
+        label: "A first turning leaf is gathering.",
+        description: "A first turning leaf is gathering at the edge of the crown.",
+      },
+      {
+        label: "Quiet harvest light is gathering.",
+        description: "Quiet harvest light is gathering through the thinning leaves.",
+      },
+      {
+        label: "A thinner crown is gathering.",
+        description: "The crown is gathering a thinner, clearer autumn shape.",
+      },
+      {
+        label: "A last warm petal is gathering.",
+        description: "A last warm petal is gathering before the cooler months.",
+      },
+    ],
+  },
+  {
+    season: "winter",
+    beats: [
+      {
+        label: "Resting bark is gathering.",
+        description: "Resting bark is gathering its winter grain.",
+      },
+      {
+        label: "Held buds are gathering.",
+        description: "Held buds are gathering, waiting without hurry.",
+      },
+      {
+        label: "Frost-quiet roots are gathering.",
+        description: "Frost-quiet roots are gathering under the resting tree.",
+      },
+      {
+        label: "Waiting stone-light is gathering.",
+        description: "A waiting stone-light is gathering for the next spring.",
+      },
+    ],
+  },
+];
+
+const ALL_PRE_MATURE: readonly Milestone[] = [
+  ...WEEK_ONE,
+  ...SAPLING_MILESTONES,
+  ...YOUNG_TREE_MILESTONES,
+  ...ESTABLISHED_MILESTONES,
+];
+
+function milestoneAtOrBefore(
+  count: number,
+  milestones: readonly Milestone[],
+): Milestone {
+  let chosen = milestones[0];
+  for (const milestone of milestones) {
+    if (count >= milestone.at) chosen = milestone;
+    else break;
+  }
+  return chosen;
+}
+
+export function seasonForLocalDay(
+  localDay?: string,
+): "spring" | "summer" | "autumn" | "winter" {
+  const month = localDay && /^\d{4}-\d{2}-\d{2}$/u.test(localDay)
+    ? Number(localDay.slice(5, 7))
+    : new Date().getMonth() + 1;
+  if (month >= 3 && month <= 5) return "spring";
+  if (month >= 6 && month <= 8) return "summer";
+  if (month >= 9 && month <= 11) return "autumn";
+  return "winter";
+}
+
+function postMaturePreview(
+  count: number,
+  localDay?: string,
+): NamedGrowthPreview {
+  const season = seasonForLocalDay(localDay);
+  const cycle = SEASONAL_CYCLE.find((item) => item.season === season) ?? SEASONAL_CYCLE[0];
+  const years = Math.floor((count - 192) / 24) + 1;
+  const beatIndex = Math.floor(((count - 192) % 24) / 6) % cycle.beats.length;
+  const beat = cycle.beats[beatIndex];
+  const yearPhrase =
+    years <= 1 ? "this season" : `season ${years} of the mature garden`;
+  return preview(
+    beat.label,
+    `${beat.description} The living vase is still changing with ${yearPhrase}.`,
+  );
+}
+
 /**
- * Week-one named previews and chapter-gate teases.
- * After the mature vase, there is no next named form.
+ * Week-one named previews, chapter-gate teases, mid-chapter botanical
+ * micro-milestones, and post-mature seasonal blossom cycles.
  */
 export function nextNamedGrowth(
   journalCount: number,
+  localDay?: string,
 ): NamedGrowthPreview | null {
   const count = Number.isFinite(journalCount)
     ? Math.max(0, Math.floor(journalCount))
     : 0;
 
-  if (count === 0) {
-    return preview(
-      "A cherry stone is waiting to open.",
-      "The first honest page will wake the stone.",
-    );
+  if (count >= 192) {
+    return postMaturePreview(count, localDay);
   }
-  if (count === 1) {
-    return preview(
-      "A second shoot is gathering.",
-      "Another tender stem is gathering beside the first.",
-    );
-  }
-  if (count === 2) {
-    return preview(
-      "Another lateral is gathering.",
-      "A new lateral is gathering from the living stem.",
-    );
-  }
-  if (count === 3) {
-    return preview(
-      "A third shoot is gathering.",
-      "A third tender shoot is gathering along the stem.",
-    );
-  }
-  if (count <= 6) {
-    return preview(
-      "The stem is gathering more pink life.",
-      "Pink is gathering along the lengthening stem.",
-    );
-  }
-  if (count <= 10) {
-    return preview(
-      "The sprout is still lengthening.",
-      "The sprout is still reaching, quiet and green.",
-    );
-  }
-  if (count === 11) {
-    return preview(
-      "A sapling whip is gathering.",
-      "The next chapter is a single sapling whip.",
-    );
-  }
-  if (count === 47) {
-    return preview(
-      "An open V is gathering.",
-      "Two unequal leaders are gathering into an open V.",
-    );
-  }
-  if (count === 95) {
-    return preview(
-      "A low sweeping bough is gathering.",
-      "A low sweeping bough is gathering at the established crown.",
-    );
-  }
-  if (count === 191) {
-    return preview(
-      "The mature vase is gathering.",
-      "The mature vase is gathering its open crown.",
-    );
-  }
-  if (count >= 192) return null;
 
-  return preview(
-    "The crown is still answering.",
-    "The living crown is still answering your care.",
-  );
+  const milestone = milestoneAtOrBefore(count, ALL_PRE_MATURE);
+  return preview(milestone.label, milestone.description);
 }
 
 /**

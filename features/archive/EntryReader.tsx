@@ -10,6 +10,7 @@ import {
 import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EntryEditor, type DecryptedJournalEntry } from "@/features/journal";
 import type { JournalEntryPayloadV1, PromptCategory } from "@/lib/contracts";
+import { journalMoodLabel } from "@/features/journal/mood";
 import "./archive.css";
 
 const CATEGORIES: ReadonlyArray<{
@@ -209,6 +210,11 @@ export function EntryReader({
         <p className="sj-entry-reader__prompt">
           {entry.payload.prompt.renderedText}
         </p>
+        {draft.mood ? (
+          <p className="sj-entry-reader__mood">
+            Weather in you: {journalMoodLabel(draft.mood)}
+          </p>
+        ) : null}
 
         {confirmingDiscard ? (
           <div

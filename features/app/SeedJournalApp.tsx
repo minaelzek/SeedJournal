@@ -20,6 +20,7 @@ import { createCareRhythm } from "@/features/growth/careRhythm";
 import { selectDueReturnBud } from "@/features/growth/returnBud";
 import { stageForGrowthUnits } from "@/features/growth/stages";
 import {
+  createRitualState,
   JournalRitual,
   type DecryptedJournalEntry,
   type JournalRitualDraft,
@@ -612,7 +613,35 @@ export function SeedJournalApp({
           (left.completedAt ?? left.updatedAt),
       );
       setEntries(sortedEntries);
-      if (
+      const keptWelcomeDraft = await import("@/app/welcome/tryReflection").then(
+        (module) => module.consumeKeptWelcomeTryDraft(),
+      );
+      if (keptWelcomeDraft?.body.trim()) {
+        const welcomeEntryId = crypto.randomUUID();
+        const ritual = createRitualState({
+          entryId: welcomeEntryId,
+          localDay: localDay(),
+          identitySeed: bootstrap.account.treeSeed,
+        });
+        const payload: JournalEntryPayloadV1 = {
+          ...ritual.entry,
+          body: keptWelcomeDraft.body,
+          ritual: { ...ritual.entry.ritual, stage: "writing" },
+        };
+        const now = Date.now();
+        setEntries((current) => [
+          {
+            id: welcomeEntryId,
+            payload,
+            createdAt: now,
+            updatedAt: now,
+          },
+          ...current.filter((entry) => entry.id !== welcomeEntryId),
+        ]);
+        setResumedEntryId(welcomeEntryId);
+        setActiveEntryId(welcomeEntryId);
+        navigate({ name: "new" });
+      } else if (
         window.location.pathname === "/journal/new" &&
         !suppressDraftResumeRef.current
       ) {
@@ -628,7 +657,7 @@ export function SeedJournalApp({
       setGrowthEvents(events);
       setLoadingMessage("");
     },
-    [bootstrap, clearPlaintextSession],
+    [bootstrap, clearPlaintextSession, navigate],
   );
 
   useEffect(() => {
@@ -641,6 +670,17 @@ export function SeedJournalApp({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [bootstrap, loadJournal, vaultKey]);
+
+  useEffect(() => {
+    if (!bootstrap || !vaultKey) return;
+    void import("@/features/growth/careReminder").then((module) => {
+      const preference = module.readCareNotifyPreference();
+      if (preference.enabled && !preference.paused) {
+        void module.registerCarePushHook();
+        module.scheduleCareNotification(preference);
+      }
+    });
+  }, [bootstrap, vaultKey]);
 
   const saveDraftNow = useCallback(
     async (entryId: string, payload: JournalEntryPayloadV1) => {

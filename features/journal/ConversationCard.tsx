@@ -13,7 +13,8 @@ import {
   CRISIS_SUPPORT,
   detectsDistress,
 } from "@/features/reflection";
-import type { PromptCategory } from "@/lib/contracts";
+import type { JournalMood, PromptCategory } from "@/lib/contracts";
+import { MoodCheckIn } from "./MoodCheckIn";
 import type { RitualState } from "./ritual-machine";
 import type { SaveState } from "./types";
 import {
@@ -117,6 +118,7 @@ export interface ConversationCardProps {
   onInsight: (seedInsight: string) => void;
   onCategory?: (category: PromptCategory) => void;
   onTags?: (tags: string[]) => void;
+  onMood?: (mood: JournalMood | undefined) => void;
   onReturnBud?: (scheduled: boolean) => void;
   resumed?: boolean;
   onFresh?: () => void;
@@ -139,6 +141,7 @@ export function ConversationCard({
   onInsight,
   onCategory,
   onTags,
+  onMood,
   onReturnBud,
   resumed = false,
   onFresh,
@@ -409,6 +412,7 @@ export function ConversationCard({
         data-stage={state.stage}
         data-return-bud={showReturnBud || undefined}
         data-crisis={showCrisis || undefined}
+        data-mood={onMood && !receiving ? true : undefined}
         data-alert={completionError ? "true" : undefined}
         aria-labelledby="sj-converse-heading"
         onMouseDown={focusSheet}
@@ -623,6 +627,13 @@ export function ConversationCard({
             {continueHint()}.
           </p>
         )}
+        {onMood && !receiving ? (
+          <MoodCheckIn
+            compact
+            value={state.entry.mood}
+            onChange={onMood}
+          />
+        ) : null}
 
         {listening ? (
           <p className="sj-converse__listening" role="status">

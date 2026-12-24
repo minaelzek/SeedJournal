@@ -23,6 +23,14 @@ export type {
   RitualProgressLabel,
 } from "./ritualProgress";
 export { measureReflectionEligibility } from "./text-metrics";
+export { MoodCheckIn } from "./MoodCheckIn";
+export {
+  JOURNAL_MOOD_LABELS,
+  JOURNAL_MOODS,
+  isJournalMood,
+  journalMoodLabel,
+} from "./mood";
+export type { JournalMood } from "./mood";
 export type {
   CompletionResult,
   DecryptedJournalEntry,

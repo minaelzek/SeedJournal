@@ -7,5 +7,9 @@ export {
   entryExcerpt,
   searchEntries,
 } from "./search";
+export {
+  buildArchiveCalendarMonth,
+  groupEntriesByLocalDay,
+} from "./calendar";
 export type { ArchiveFilters } from "./search";
 

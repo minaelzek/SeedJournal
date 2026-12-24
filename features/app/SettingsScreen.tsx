@@ -68,6 +68,14 @@ export function SettingsScreen({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
   const [gentleCareNote, setGentleCareNote] = useState(false);
+  const [calendarHour, setCalendarHour] = useState(21);
+  const [calendarCadence, setCalendarCadence] = useState<"daily" | "weekdays">(
+    "daily",
+  );
+  const [notifyEnabled, setNotifyEnabled] = useState(false);
+  const [notifyPaused, setNotifyPaused] = useState(false);
+  const [notifyHour, setNotifyHour] = useState(21);
+  const [notifyStatus, setNotifyStatus] = useState<string>();
   const encryptedTriggerRef = useRef<HTMLButtonElement>(null);
   const readableTriggerRef = useRef<HTMLButtonElement>(null);
   const deleteTriggerRef = useRef<HTMLButtonElement>(null);
@@ -81,6 +89,20 @@ export function SettingsScreen({
   useEffect(() => {
     void import("@/features/growth/careReminder").then((module) => {
       setGentleCareNote(module.readGentleCareNoteEnabled());
+      const calendar = module.readCareCalendarPreference();
+      setCalendarHour(calendar.hour);
+      setCalendarCadence(calendar.cadence);
+      const notify = module.readCareNotifyPreference();
+      setNotifyEnabled(notify.enabled);
+      setNotifyPaused(notify.paused);
+      setNotifyHour(notify.hour);
+      if (notify.enabled && notify.paused) {
+        setNotifyStatus("Notices are paused. The garden will not tap you.");
+      } else if (notify.enabled) {
+        setNotifyStatus(
+          "A quiet notice can arrive at your chosen hour. You can pause it anytime.",
+        );
+      }
     });
   }, []);
 
@@ -170,8 +192,9 @@ export function SettingsScreen({
         <section>
           <h2>Care note</h2>
           <p>
-            A soft line on home when today is still open. Never a push
-            notification, never a streak to protect.
+            A soft line on home when today is still open. Never a streak to
+            protect. You can also keep a quiet hour on your calendar, or allow
+            a browser notice you can pause at any time.
           </p>
           <label className="sj-settings__toggle">
             <input
@@ -187,6 +210,175 @@ export function SettingsScreen({
             />
             <span>Show a gentle care note on home</span>
           </label>
+          <div className="sj-settings__fields sj-settings__care-ritual">
+            <label>
+              Quiet hour
+              <input
+                type="time"
+                value={`${String(calendarHour).padStart(2, "0")}:00`}
+                onChange={(event) => {
+                  const hour = Number(event.target.value.slice(0, 2));
+                  setCalendarHour(hour);
+                  void import("@/features/growth/careReminder").then((module) => {
+                    module.writeCareCalendarPreference({
+                      hour,
+                      minute: 0,
+                      cadence: calendarCadence,
+                    });
+                  });
+                }}
+              />
+            </label>
+            <label>
+              Calendar rhythm
+              <select
+                value={calendarCadence}
+                onChange={(event) => {
+                  const cadence =
+                    event.target.value === "weekdays" ? "weekdays" : "daily";
+                  setCalendarCadence(cadence);
+                  void import("@/features/growth/careReminder").then((module) => {
+                    module.writeCareCalendarPreference({
+                      hour: calendarHour,
+                      minute: 0,
+                      cadence,
+                    });
+                  });
+                }}
+              >
+                <option value="daily">Every day</option>
+                <option value="weekdays">Weekdays</option>
+              </select>
+            </label>
+            <button
+              className="sj-settings__button"
+              type="button"
+              onClick={() => {
+                void import("@/features/growth/careReminder").then((module) => {
+                  module.writeCareCalendarPreference({
+                    hour: calendarHour,
+                    minute: 0,
+                    cadence: calendarCadence,
+                  });
+                  module.downloadCareRitualIcs({
+                    hour: calendarHour,
+                    minute: 0,
+                    cadence: calendarCadence,
+                    origin: window.location.origin,
+                  });
+                });
+              }}
+            >
+              Add a calendar ritual
+            </button>
+            <p>
+              Downloads a repeating calendar event at your quiet hour, with a
+              link back to Seed Journal. It works in Apple, Google, and Outlook
+              calendars. Nothing is sent from a server.
+            </p>
+          </div>
+          <label className="sj-settings__toggle">
+            <input
+              type="checkbox"
+              checked={notifyEnabled}
+              onChange={(event) => {
+                const enabled = event.target.checked;
+                void import("@/features/growth/careReminder").then(async (module) => {
+                  if (!enabled) {
+                    module.writeCareNotifyPreference({
+                      enabled: false,
+                      paused: false,
+                      hour: notifyHour,
+                      minute: 0,
+                    });
+                    module.clearScheduledCareNotification();
+                    setNotifyEnabled(false);
+                    setNotifyPaused(false);
+                    setNotifyStatus("Browser notices are off.");
+                    return;
+                  }
+                  const permission = await module.requestCareNotificationPermission();
+                  if (permission !== "granted") {
+                    setNotifyEnabled(false);
+                    setNotifyStatus(
+                      permission === "unsupported"
+                        ? "This browser cannot show notices. The calendar ritual still works."
+                        : "Notices stay off until the browser allows them.",
+                    );
+                    return;
+                  }
+                  module.writeCareNotifyPreference({
+                    enabled: true,
+                    paused: false,
+                    hour: notifyHour,
+                    minute: 0,
+                  });
+                  await module.registerCarePushHook();
+                  module.scheduleCareNotification();
+                  setNotifyEnabled(true);
+                  setNotifyPaused(false);
+                  setNotifyStatus(
+                    "A quiet notice can arrive at your chosen hour. You can pause it anytime.",
+                  );
+                });
+              }}
+            />
+            <span>Allow a gentle browser notice</span>
+          </label>
+          {notifyEnabled ? (
+            <div className="sj-settings__fields">
+              <label>
+                Notice hour
+                <input
+                  type="time"
+                  value={`${String(notifyHour).padStart(2, "0")}:00`}
+                  onChange={(event) => {
+                    const hour = Number(event.target.value.slice(0, 2));
+                    setNotifyHour(hour);
+                    void import("@/features/growth/careReminder").then((module) => {
+                      module.writeCareNotifyPreference({
+                        enabled: true,
+                        paused: notifyPaused,
+                        hour,
+                        minute: 0,
+                      });
+                      module.scheduleCareNotification();
+                    });
+                  }}
+                />
+              </label>
+              <button
+                className="sj-settings__button"
+                type="button"
+                onClick={() => {
+                  const paused = !notifyPaused;
+                  setNotifyPaused(paused);
+                  void import("@/features/growth/careReminder").then((module) => {
+                    module.writeCareNotifyPreference({
+                      enabled: true,
+                      paused,
+                      hour: notifyHour,
+                      minute: 0,
+                    });
+                    if (paused) module.clearScheduledCareNotification();
+                    else module.scheduleCareNotification();
+                    setNotifyStatus(
+                      paused
+                        ? "Notices are paused. The garden will not tap you."
+                        : "Notices are on again, still without guilt.",
+                    );
+                  });
+                }}
+              >
+                {notifyPaused ? "Resume notices" : "Pause notices"}
+              </button>
+            </div>
+          ) : null}
+          {notifyStatus ? (
+            <p className="sj-settings__status" role="status">
+              {notifyStatus}
+            </p>
+          ) : null}
         </section>
         <section>
           <h2>Keep a copy</h2>
