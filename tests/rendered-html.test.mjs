@@ -64,6 +64,7 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
       "drizzle/0004_rate_limits.sql",
       "lib/storage/restore.ts",
       "app/manifest.ts",
+      "lib/http/asset-content-type.ts",
       "public/sw.js",
       "public/offline.html",
       "app/fonts/inter-latin.woff2",
@@ -73,16 +74,27 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
     ].map((path) => access(new URL(`../${path}`, import.meta.url))),
   );
 
-  const [livingLab, imgLab, robots] = await Promise.all([
-    readFile(new URL("../app/living-sakura/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/img2threejs/page.tsx", import.meta.url), "utf8"),
-    readFile(new URL("../app/robots.ts", import.meta.url), "utf8"),
-  ]);
+  const [livingLab, imgLab, robots, assetContentType, webManifest] =
+    await Promise.all([
+      readFile(new URL("../app/living-sakura/page.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/img2threejs/page.tsx", import.meta.url), "utf8"),
+      readFile(new URL("../app/robots.ts", import.meta.url), "utf8"),
+      readFile(
+        new URL("../lib/http/asset-content-type.ts", import.meta.url),
+        "utf8",
+      ),
+      readFile(new URL("../app/manifest.ts", import.meta.url), "utf8"),
+    ]);
   assert.match(livingLab, /labSurfacesEnabled/);
   assert.match(livingLab, /notFound/);
   assert.match(imgLab, /labSurfacesEnabled/);
   assert.match(robots, /\/living-sakura/);
   assert.match(robots, /\/img2threejs/);
+  assert.match(webManifest, /Seed Journal/);
+  assert.doesNotMatch(
+    assetContentType,
+    /pathname === "\/manifest\.webmanifest"/,
+  );
 
   await assert.rejects(
     access(new URL("../app/_sites-preview/SkeletonPreview.tsx", import.meta.url)),
