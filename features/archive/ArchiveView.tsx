@@ -180,7 +180,7 @@ export function ArchiveView({
               type="button"
               aria-pressed={view === "list"}
               onClick={() => setView("list")}
-              className="sj-archive__chip"
+              className="sj-archive__segment"
             >
               List
             </button>
@@ -188,7 +188,7 @@ export function ArchiveView({
               type="button"
               aria-pressed={view === "calendar"}
               onClick={() => setView("calendar")}
-              className="sj-archive__chip"
+              className="sj-archive__segment"
             >
               Calendar
             </button>

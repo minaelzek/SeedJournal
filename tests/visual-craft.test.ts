@@ -89,4 +89,14 @@ describe("visual craft — welcome hero, brand, type scale", () => {
     expect(css).not.toContain("color: #24302a !important");
     expect(css).toContain("color: var(--color-text-primary)");
   });
+
+  it("establishes a warm washi paper surface system", () => {
+    const globals = read("app/globals.css");
+    expect(globals).toContain("--sj-paper-canvas: #faf6f0");
+    expect(globals).toContain("--sj-paper-elevated: #fffdf9");
+    expect(globals).toContain("--sj-pill-active-text: #5a2d3c");
+    expect(globals).toContain("--sj-primary-ink: #2d3a32");
+    expect(read("features/archive/archive.css")).toContain("sj-archive__segment");
+    expect(read("features/app/app.css")).toContain("sj-settings__links");
+  });
 });
