@@ -7,6 +7,14 @@ export type PromptCategory =
   | "gratitude"
   | "open";
 
+export type JournalMood =
+  | "still"
+  | "heavy"
+  | "hopeful"
+  | "tender"
+  | "restless"
+  | "grateful";
+
 export type ReflectionSignal =
   | "context"
   | "emotion"
@@ -88,6 +96,8 @@ export interface JournalEntryPayloadV1 {
     skipped: boolean;
   };
   seedInsight: string;
+  /** Optional poetic check-in. Encrypted with the entry; never stored in the clear. */
+  mood?: JournalMood;
   returnBud?: {
     dueLocalDay: string;
     state: "waiting" | "opened" | "released";

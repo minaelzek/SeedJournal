@@ -5,7 +5,8 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   min-height: 100svh;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   /* Local press, quieter than the product 0.97 spring. */
   --sj-press-scale: 0.98;
   padding:
@@ -170,8 +171,8 @@
   z-index: 1;
   align-self: end;
   justify-self: center;
-  width: min(100%, 28rem);
-  max-width: 28rem;
+  width: min(100%, 34rem);
+  max-width: 34rem;
   margin: 0;
   padding: 1.15rem 1rem max(1.75rem, env(safe-area-inset-bottom));
   border-radius: 1.5rem;
@@ -182,7 +183,7 @@
 
 @media (max-width: 48rem) {
   .sj-welcome__hero {
-    width: min(100%, 28rem);
+    width: min(100%, 34rem);
     max-width: none;
   }
 
@@ -275,11 +276,11 @@
 
 .sj-welcome__hero h1 {
   margin: 0 auto;
-  max-width: 12ch;
+  max-width: 14ch;
   font-family: var(--sj-font-poetic, var(--font-poetic));
-  font-size: clamp(2.6rem, 7vw, 4.25rem);
+  font-size: clamp(2.15rem, 6.4vw, 3.45rem);
   font-weight: 400;
-  line-height: 0.98;
+  line-height: 1.02;
   letter-spacing: -0.03em;
   text-align: center;
   text-wrap: balance;
@@ -441,6 +442,126 @@
   color: var(--sj-color-text-muted, var(--color-text-secondary));
 }
 
+.sj-welcome__privacy-note {
+  width: min(100%, 24rem);
+  margin-top: 0.35rem;
+  text-align: left;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+.sj-welcome__privacy-note summary {
+  cursor: pointer;
+  min-height: 2.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.03em;
+}
+
+.sj-welcome__privacy-note p {
+  margin: 0.35rem 0 0.5rem;
+}
+
+.sj-welcome__sandbox {
+  width: 100%;
+  margin-top: 1.35rem;
+  padding: 1rem 0.9rem 1.05rem;
+  border: 1px solid rgb(38 51 45 / 10%);
+  border-radius: 1.15rem;
+  background: rgb(255 252 248 / 72%);
+  text-align: left;
+}
+
+.sj-welcome__sandbox h2 {
+  margin: 0;
+  font-family: var(--sj-font-poetic, var(--font-poetic));
+  font-size: 1.35rem;
+  font-weight: 400;
+}
+
+.sj-welcome__sandbox-lede,
+.sj-welcome__sandbox-bloom,
+.sj-welcome__sandbox-follow {
+  margin: 0.45rem 0 0;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.sj-welcome__sandbox-follow {
+  color: var(--sj-color-text, var(--color-text-primary));
+  font-family: var(--sj-font-poetic, var(--font-poetic));
+  font-size: 1.05rem;
+}
+
+.sj-welcome__sandbox-label {
+  display: block;
+  margin: 0.85rem 0 0.35rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+}
+
+.sj-welcome__sandbox-field {
+  width: 100%;
+  min-height: 5.5rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgb(38 51 45 / 16%);
+  border-radius: 0.9rem;
+  color: inherit;
+  background: rgb(255 253 249 / 92%);
+  font: inherit;
+  resize: vertical;
+}
+
+.sj-welcome__sandbox-field:focus-visible {
+  outline: 2px solid
+    color-mix(in srgb, var(--sj-color-blossom-shadow, var(--color-focus)) 72%, transparent);
+  outline-offset: 3px;
+}
+
+.sj-welcome__cta--sandbox {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+.sj-welcome__sandbox-result {
+  margin-top: 0.9rem;
+}
+
+.sj-welcome__petal {
+  width: 1.35rem;
+  height: 1.7rem;
+  margin: 0.75rem auto 0;
+  border-radius: 70% 40% 68% 42%;
+  background:
+    radial-gradient(circle at 35% 30%, #fffdfa, #e8a4b4 46%, #c78179 100%);
+  transform: rotate(-18deg) scale(0.4);
+  opacity: 0.2;
+}
+
+.sj-welcome__petal[data-bloomed] {
+  animation: sj-welcome-petal-bloom 720ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes sj-welcome-petal-bloom {
+  from {
+    opacity: 0.15;
+    transform: rotate(-18deg) scale(0.35);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
+  }
+}
+
+.sj-welcome__sandbox .sj-welcome__ghost {
+  margin-top: 0.75rem;
+}
+
 .sj-welcome__google {
   width: min(100%, 20rem);
 }
@@ -492,5 +613,11 @@
 
   .sj-welcome__status {
     opacity: 1;
+  }
+
+  .sj-welcome__petal[data-bloomed] {
+    animation: none;
+    opacity: 1;
+    transform: rotate(-12deg) scale(1);
   }
 }

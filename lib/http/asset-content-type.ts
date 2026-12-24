@@ -20,7 +20,8 @@ export function isStaticAssetPath(pathname: string): boolean {
     pathname === "/og.png" ||
     pathname === "/og.svg" ||
     pathname === "/favicon.ico" ||
-    pathname === "/icon.svg"
+    pathname === "/icon.svg" ||
+    pathname === "/care-reminder-sw.js"
   );
 }
 

@@ -62,6 +62,7 @@ export type RitualAction =
   | { type: "skip-second-follow-up" }
   | { type: "keep-small-seed" }
   | { type: "set-seed-insight"; seedInsight: string }
+  | { type: "set-mood"; mood: JournalEntryPayloadV1["mood"] }
   | { type: "set-return-bud"; scheduled: boolean }
   | { type: "continue-with-seed-insight" }
   | { type: "skip-seed-insight" }
@@ -86,6 +87,7 @@ function initialPayload(
           localDay: options.localDay,
           identitySeed: options.identitySeed,
           alternateOffset: openingOffset,
+          hour: new Date().getHours(),
         });
   return {
     version: 1,
@@ -139,6 +141,7 @@ function replacePrompt(
     localDay: state.localDay,
     identitySeed: state.identitySeed,
     alternateOffset: openingOffset,
+    hour: new Date().getHours(),
   });
   return {
     ...state,
@@ -405,6 +408,13 @@ export function ritualReducer(
           ...state.entry,
           seedInsight: action.seedInsight,
         }),
+      };
+    case "set-mood":
+      return {
+        ...state,
+        entry: action.mood
+          ? { ...state.entry, mood: action.mood }
+          : { ...state.entry, mood: undefined },
       };
     case "set-return-bud":
       return {

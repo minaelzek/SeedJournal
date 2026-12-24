@@ -31,6 +31,7 @@ function searchableText(entry: DecryptedJournalEntry): string {
       payload.title,
       payload.body,
       payload.seedInsight,
+      payload.mood,
       payload.prompt.renderedText,
       payload.followUp?.renderedText,
       payload.followUp?.response,

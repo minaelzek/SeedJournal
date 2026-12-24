@@ -1587,6 +1587,50 @@
   box-shadow: none;
 }
 
+.sj-mood {
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.sj-mood legend {
+  margin: 0 0 0.45rem;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+  font-size: 0.78rem;
+}
+
+.sj-mood__choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sj-mood__choice {
+  min-height: 2.35rem;
+  padding: 0 0.75rem;
+  border: 1px solid color-mix(in srgb, var(--sj-color-border, var(--color-border)) 88%, transparent);
+  border-radius: 999px;
+  color: var(--sj-color-text-muted, var(--color-text-secondary));
+  background: transparent;
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.sj-mood__choice[aria-pressed="true"] {
+  color: var(--sj-color-text, var(--color-text-primary));
+  border-color: color-mix(in srgb, var(--sj-color-blossom, #e8a4b4) 55%, transparent);
+  background: color-mix(in srgb, var(--sj-color-blossom-light, #f7d4de) 42%, transparent);
+}
+
+.sj-mood--compact {
+  margin-top: 0.35rem;
+}
+
+.sj-mood--compact legend {
+  font-size: 0.72rem;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sj-converse,
   .sj-app-frame__content > .sj-converse,

@@ -62,7 +62,11 @@ export function buildReadableMarkdown(
     const date = completedAt
       ? new Date(completedAt).toISOString().slice(0, 10)
       : "Draft";
-    const lines = [`# ${title}`, "", `*${date}*`, "", payload.body];
+    const lines = [`# ${title}`, "", `*${date}*`, ""];
+    if (payload.mood) {
+      lines.push(`Mood: ${payload.mood}`, "");
+    }
+    lines.push(payload.body);
     if (payload.followUp && !payload.followUp.skipped) {
       lines.push(
         "",
