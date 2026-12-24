@@ -294,12 +294,27 @@
   .sj-welcome__garden-fallback {
     place-items: center start;
     padding-top: 0;
-    padding-left: clamp(2.5rem, 11vw, 9rem);
+    /* Keep the SVG seed on the same left-garden center as the WebGL lookX shift. */
+    padding-left: max(1.5rem, calc((100vw - min(36rem, 40vw) - 8rem) * 0.28));
     padding-right: min(42vw, 38rem);
   }
 
   .sj-welcome__seed-scene {
     width: min(26vw, 20rem);
+  }
+}
+
+@media (max-width: 24rem) and (max-height: 42rem) {
+  .sj-welcome > main {
+    padding-top: min(18vh, 7.5rem);
+  }
+
+  .sj-welcome__garden-fallback {
+    padding-top: min(5vh, 2.25rem);
+  }
+
+  .sj-welcome__seed-scene {
+    width: min(62vw, 13.5rem);
   }
 }
 
@@ -546,7 +561,7 @@
   margin-top: 0.35rem;
   text-align: left;
   color: var(--sj-color-text-muted, var(--color-text-secondary));
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
@@ -576,7 +591,7 @@
 .sj-welcome__sandbox h2 {
   margin: 0;
   font-family: var(--sj-font-poetic, var(--font-poetic));
-  font-size: 1.35rem;
+  font-size: var(--text-xl);
   font-weight: 400;
 }
 
@@ -585,20 +600,20 @@
 .sj-welcome__sandbox-follow {
   margin: 0.45rem 0 0;
   color: var(--sj-color-text-muted, var(--color-text-secondary));
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
   line-height: 1.45;
 }
 
 .sj-welcome__sandbox-follow {
   color: var(--sj-color-text, var(--color-text-primary));
   font-family: var(--sj-font-poetic, var(--font-poetic));
-  font-size: 1.05rem;
+  font-size: var(--text-md);
 }
 
 .sj-welcome__sandbox-label {
   display: block;
   margin: 0.85rem 0 0.35rem;
-  font-size: 0.75rem;
+  font-size: var(--text-xs);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--sj-color-text-muted, var(--color-text-secondary));
@@ -608,7 +623,7 @@
   width: 100%;
   min-height: 4.5rem;
   padding: 0.75rem 0.85rem;
-  border: 1px solid rgb(38 51 45 / 16%);
+  border: 1px solid var(--color-border);
   border-radius: 0.9rem;
   color: inherit;
   background: rgb(255 253 249 / 92%);

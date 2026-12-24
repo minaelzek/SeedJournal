@@ -179,7 +179,7 @@ function ResponsiveCamera({
   const { size } = useThree();
   const narrow = size.width / Math.max(size.height, 1) < 0.82;
   const short = size.height < 760;
-  const beside = welcomeStage && !narrow && size.width >= 900;
+  const beside = welcomeStage && !narrow && size.width >= 896;
   const framing = revealMode
     ? revealShootFraming(journalCount, narrow)
     : welcomeStage

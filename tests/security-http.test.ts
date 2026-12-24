@@ -350,7 +350,7 @@ describe("worker security headers", () => {
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 
-  it("edge-caches anonymous public welcome HTML", async () => {
+  it("does not publicly cache nonce-bearing welcome HTML", async () => {
     vinextMocks.fetch.mockResolvedValueOnce(
       new Response("<html>welcome</html>", {
         headers: {
@@ -364,9 +364,8 @@ describe("worker security headers", () => {
       {} as never,
       {} as never,
     );
-    expect(response.headers.get("cache-control")).toBe(
-      "public, s-maxage=300, stale-while-revalidate=86400",
-    );
+    expect(response.headers.get("cache-control")).toBe("private, no-cache");
+    expect(response.headers.get("vary")).toBe("Cookie");
   });
 
   it("strips font preload Link headers from HTML 404 responses", async () => {

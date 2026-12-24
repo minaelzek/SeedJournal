@@ -9,7 +9,7 @@ import {
 } from "../lib/http/font-preload-headers";
 
 describe("public document cache", () => {
-  it("marks anonymous welcome HTML as edge-cacheable", () => {
+  it("keeps nonce-bearing welcome HTML out of shared caches", () => {
     const cached = withPublicDocumentCache(
       new Request("https://seed.example/welcome"),
       new Response("<html></html>", {
@@ -22,9 +22,10 @@ describe("public document cache", () => {
     expect(cached.headers.get("cache-control")).toBe(
       PUBLIC_DOCUMENT_CACHE_CONTROL,
     );
+    expect(cached.headers.get("vary")).toBe("Cookie");
   });
 
-  it("does not cache welcome HTML when a session cookie is present", () => {
+  it("still marks signed-in welcome HTML private", () => {
     const cached = withPublicDocumentCache(
       new Request("https://seed.example/welcome", {
         headers: { cookie: "__Host-seedjournal-session=abc" },
@@ -33,7 +34,10 @@ describe("public document cache", () => {
         headers: { "content-type": "text/html; charset=utf-8" },
       }),
     );
-    expect(cached.headers.get("cache-control")).toBeNull();
+    expect(cached.headers.get("cache-control")).toBe(
+      PUBLIC_DOCUMENT_CACHE_CONTROL,
+    );
+    expect(cached.headers.get("vary")).toBe("Cookie");
   });
 
   it("leaves private journal routes uncached", () => {

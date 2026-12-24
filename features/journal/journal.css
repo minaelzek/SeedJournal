@@ -1461,7 +1461,7 @@
   margin: 0;
   color: var(--sj-color-text);
   font-family: var(--sj-font-ui);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
   line-height: 1.5;
 }
 
@@ -1584,8 +1584,8 @@
 }
 
 .sj-converse__mic[aria-pressed="true"] {
-  border-color: color-mix(in srgb, var(--sj-color-leaf) 70%, var(--sj-color-border));
-  color: var(--sj-color-leaf);
+  border-color: #3f5a45;
+  color: #3f5a45;
 }
 
 .sj-converse[data-phase="listening"] .sj-converse__mic {
@@ -1722,7 +1722,7 @@
 .sj-mood legend {
   margin: 0 0 0.45rem;
   color: var(--sj-color-text-muted, var(--color-text-secondary));
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 .sj-mood__choices {
@@ -1739,7 +1739,7 @@
   color: var(--sj-color-text-muted, var(--color-text-secondary));
   background: transparent;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 

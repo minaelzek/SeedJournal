@@ -6,7 +6,7 @@
 export const CARE_REMINDER_STORAGE_KEY = "seed-journal:care-note-gentle";
 export const CARE_CALENDAR_STORAGE_KEY = "seed-journal:care-calendar-ritual";
 export const CARE_NOTIFY_STORAGE_KEY = "seed-journal:care-browser-notify";
-export const CARE_REMINDER_SW_PATH = "/care-reminder-sw.js";
+export const CARE_REMINDER_SW_PATH = "/sw.js";
 
 export type CareCadence = "daily" | "weekdays";
 

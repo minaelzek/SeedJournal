@@ -318,7 +318,7 @@ export function SettingsScreen({
                   setNotifyEnabled(true);
                   setNotifyPaused(false);
                   setNotifyStatus(
-                    "A quiet notice can arrive at your chosen hour. You can pause it anytime.",
+                    "Browser notices arrive only while Seed Journal is open in this browser. For a reliable reminder on every device, add the one-tap Calendar Ritual.",
                   );
                 });
               }}

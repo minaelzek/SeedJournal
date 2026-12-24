@@ -180,7 +180,7 @@ export function welcomeSeedFraming(
   const narrow = options.narrow === true;
   const short = options.short === true;
   const beside = options.beside === true && !narrow;
-  const distance = narrow ? 4.95 : short ? 4.45 : 3.85;
+  const distance = narrow ? (short ? 5.15 : 4.95) : short ? 4.45 : 3.85;
   const fov = narrow ? 32 : 30;
   // Higher camera looks down onto the nest so the mound never becomes a dune horizon.
   const cameraY = narrow ? 2.22 : short ? 2.12 : 2.18;
@@ -190,11 +190,13 @@ export function welcomeSeedFraming(
     ? short
       ? 0.4
       : 0.44
-    : short
-      ? 0.12
-      : narrow
-        ? 0.16
-        : 0.18;
+    : short && narrow
+      ? 0.1
+      : short
+        ? 0.12
+        : narrow
+          ? 0.16
+          : 0.18;
   const ndc = (0.5 - targetFromTop) * 2;
   const halfH = distance * Math.tan(((fov * Math.PI) / 180) / 2);
   const seedY = 0.17;
@@ -204,7 +206,7 @@ export function welcomeSeedFraming(
     cameraY,
     fov,
     rootLiftY: 0,
-    lookX: beside ? (short ? 0.82 : 0.74) : narrow ? 0.16 : 0,
+    lookX: beside ? (short ? 0.82 : 0.74) : 0,
   };
 }
 

@@ -18,13 +18,6 @@ export function WelcomeSandbox() {
     const next = offerTryReflection(body);
     setResult(next);
     setKept(false);
-    if (next) {
-      writeWelcomeTryDraft({
-        body: next.body,
-        followUp: next.followUp,
-        kept: false,
-      });
-    }
   };
 
   const keep = () => {
@@ -45,7 +38,7 @@ export function WelcomeSandbox() {
         follow-up, and watch a memory petal bloom.
       </p>
       <label className="sj-welcome__sandbox-label" htmlFor="sj-welcome-try-body">
-        A test reflection
+        Try a quiet line
       </label>
       <textarea
         id="sj-welcome-try-body"
@@ -89,7 +82,12 @@ export function WelcomeSandbox() {
               Sign in below and the garden will open this draft. It stays on
               this device until then.
             </p>
-          ) : null}
+          ) : (
+            <p className="sj-welcome__footnote">
+              Keep this reflection if you want it to come with you after you
+              sign in.
+            </p>
+          )}
         </div>
       ) : null}
     </section>

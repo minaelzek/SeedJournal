@@ -50,7 +50,7 @@ export const CRISIS_SUPPORT = {
 export const DISTRESS_REPLY = `${RELEASE.distress} ${CRISIS_SUPPORT.line}`;
 
 const DISTRESS =
-  /\b(?:i\s+want\s+to\s+die|i\s+(?:want\s+to\s+|should\s+|am\s+going\s+to\s+|(?:['’]m)\s+going\s+to\s+)?kill\s+myself|end\s+my\s+life|ending\s+it|end\s+it\s+all|suicidal|suicide|i\s+wish\s+i\s+(?:were|was)\s+dead|i\s+do(?:n['’]t|\s+not)\s+want\s+to\s+be\s+alive|i\s+want\s+to\s+hurt\s+myself|i\s+do(?:n['’]t|\s+not)\s+want\s+to\s+live)\b/iu;
+  /\b(?:i\s+want\s+to\s+die|i\s+(?:want\s+to\s+|should\s+|am\s+going\s+to\s+|(?:['’]m)\s+going\s+to\s+)?kill\s+myself|end\s+my\s+life|ending\s+it|end\s+it\s+all|suicidal|suicide|i\s+wish\s+i\s+(?:were|was)\s+dead|i\s+do(?:n['’]t|\s+not)\s+want\s+to\s+be\s+alive|i\s+want\s+to\s+hurt\s+myself|i\s+do(?:n['’]t|\s+not)\s+want\s+to\s+live|better\s+off\s+dead|no\s+reason\s+to\s+live|want\s+to\s+disappear\s+forever)\b/iu;
 
 const THIN_ANSWER =
   /^(?:i\s+don(?:['’]t|\s+not)\s+know|nothing|yes|no|ok|okay|idk)\.?$/iu;

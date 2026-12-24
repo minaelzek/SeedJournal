@@ -276,6 +276,10 @@ select {
   border-color: var(--color-border);
 }
 
+body:has(.sj-welcome) .sj-site-footer {
+  display: none;
+}
+
 .sj-site-footer {
   display: flex;
   justify-content: center;

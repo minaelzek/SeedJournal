@@ -24,6 +24,18 @@ vi.mock("@/db", () => ({
                 }
                 return { meta: { changes: 1 } };
               }
+              if (sql.includes("INSERT") && sql.includes("SELECT")) {
+                const bucket = String(args[0]);
+                const hitAt = Number(args[1]);
+                const windowStart = Number(args[3]);
+                const limit = Number(args[4]);
+                const used = hits.filter(
+                  (hit) => hit.bucket === bucket && hit.hitAt >= windowStart,
+                ).length;
+                if (used >= limit) return { meta: { changes: 0 } };
+                hits.push({ bucket, hitAt });
+                return { meta: { changes: 1 } };
+              }
               hits.push({ bucket: String(args[0]), hitAt: Number(args[1]) });
               return { meta: { changes: 1 } };
             },

@@ -7,7 +7,7 @@ import {
   SpinnerGap,
   Trash,
 } from "@phosphor-icons/react";
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EntryEditor, type DecryptedJournalEntry } from "@/features/journal";
 import type { JournalEntryPayloadV1, PromptCategory } from "@/lib/contracts";
 import { journalMoodLabel } from "@/features/journal/mood";
@@ -85,11 +85,26 @@ export function EntryReader({
     deleteTriggerRef.current?.focus();
   }, [confirmingDelete, confirmingDiscard]);
 
+  const flushTagDraft = (payload: JournalEntryPayloadV1 = draft) => {
+    const next = tagDraft.trim();
+    if (!next) return payload;
+    const existing = payload.tags.map((tag) => tag.toLocaleLowerCase());
+    if (existing.includes(next.toLocaleLowerCase())) {
+      setTagDraft("");
+      return payload;
+    }
+    const flushed = { ...payload, tags: [...payload.tags, next].slice(0, 12) };
+    setDraft(flushed);
+    setTagDraft("");
+    return flushed;
+  };
+
   const save = async () => {
+    const payload = flushTagDraft();
     setPending("save");
     setError(undefined);
     try {
-      await onSave(entry.id, draft);
+      await onSave(entry.id, payload);
       setEditing(false);
     } catch {
       setError("Your changes could not be saved. They remain on this page.");
@@ -110,13 +125,54 @@ export function EntryReader({
   };
 
   const requestCancel = () => {
-    if (dirty) {
+    if (dirty || tagDraft.trim()) {
       setConfirmingDiscard(true);
       return;
     }
     setDraft(entry.payload);
     setEditing(false);
   };
+  const requestCancelRef = useRef(requestCancel);
+  useLayoutEffect(() => {
+    requestCancelRef.current = requestCancel;
+  });
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      if (confirmingDelete) {
+        event.preventDefault();
+        restoreDeleteFocus.current = true;
+        setConfirmingDelete(false);
+        return;
+      }
+      if (confirmingDiscard) {
+        event.preventDefault();
+        setConfirmingDiscard(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [confirmingDelete, confirmingDiscard]);
+
+  useEffect(() => {
+    if (!editing || (!dirty && !tagDraft.trim())) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    const onPopState = () => {
+      requestCancelRef.current();
+      window.history.pushState(null, "", window.location.href);
+    };
+    window.history.pushState(null, "", window.location.href);
+    window.addEventListener("beforeunload", onBeforeUnload);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("popstate", onPopState);
+    };
+  }, [dirty, editing, entry.payload, tagDraft]);
 
   const discardEdits = () => {
     setDraft(entry.payload);
@@ -141,7 +197,13 @@ export function EntryReader({
         <header className="sj-entry-reader__header">
           <button
             type="button"
-            onClick={onBack}
+            onClick={() => {
+              if (editing && (dirty || tagDraft.trim())) {
+                requestCancel();
+                return;
+              }
+              onBack();
+            }}
             aria-label="Return to your sakura"
             className="sj-entry-reader__icon-btn"
           >
@@ -305,6 +367,9 @@ export function EntryReader({
                 maxLength={32}
                 placeholder="Add a tag"
                 onChange={(event) => setTagDraft(event.target.value)}
+                onBlur={() => {
+                  if (tagDraft.trim()) addTag();
+                }}
                 onKeyDown={(event) => {
                   if (event.key !== "Enter") return;
                   event.preventDefault();

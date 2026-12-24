@@ -7,7 +7,7 @@ import {
   Trash,
   X,
 } from "@phosphor-icons/react";
-import { useDeferredValue, useMemo, useState } from "react";
+import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { PromptCategory } from "@/lib/contracts";
 import type { DecryptedJournalEntry } from "@/features/journal";
 import { journalMoodLabel } from "@/features/journal/mood";
@@ -143,7 +143,7 @@ export function ArchiveView({
           <p className="sj-archive__eyebrow">Held with the sakura</p>
           <h1>Journal</h1>
           <p className="sj-archive__lede">
-            Every page remains private to your unlocked session. Each one is an
+            Every page remains private to your signed-in session. Each one is an
             equal memory petal on your sakura — return when one wants another
             breath.
           </p>
@@ -323,7 +323,20 @@ function EntryRow({
   onDeleteDraft?: () => Promise<void> | void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const confirmRef = useRef<HTMLButtonElement>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const restoreDeleteFocus = useRef(false);
   const timestamp = entry.completedAt ?? entry.updatedAt;
+
+  useLayoutEffect(() => {
+    if (confirming) {
+      confirmRef.current?.focus();
+      return;
+    }
+    if (!restoreDeleteFocus.current) return;
+    restoreDeleteFocus.current = false;
+    deleteTriggerRef.current?.focus();
+  }, [confirming]);
   const isDraft = !entry.completedAt;
   const title =
     entry.payload.title.trim() ||
@@ -374,6 +387,7 @@ function EntryRow({
         confirming ? (
           <div className="sj-archive__draft-confirm" role="group" aria-label="Delete this draft">
             <button
+              ref={confirmRef}
               type="button"
               className="sj-archive__ghost-btn"
               onClick={() => void onDeleteDraft()}
@@ -383,13 +397,17 @@ function EntryRow({
             <button
               type="button"
               className="sj-archive__ghost-btn"
-              onClick={() => setConfirming(false)}
+              onClick={() => {
+                restoreDeleteFocus.current = true;
+                setConfirming(false);
+              }}
             >
               Keep it
             </button>
           </div>
         ) : (
           <button
+            ref={deleteTriggerRef}
             type="button"
             className="sj-archive__draft-delete"
             aria-label="Delete draft"

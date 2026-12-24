@@ -3,6 +3,24 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { destinationAfterSignIn } from "@/lib/auth/safe-next";
+import {
+  offerTryReflection,
+  writeWelcomeTryDraft,
+} from "./tryReflection";
+
+function persistTryDraftBeforeSignIn() {
+  if (typeof document === "undefined") return;
+  const field = document.getElementById(
+    "sj-welcome-try-body",
+  ) as HTMLTextAreaElement | null;
+  const result = offerTryReflection(field?.value ?? "");
+  if (!result) return;
+  writeWelcomeTryDraft({
+    body: result.body,
+    followUp: result.followUp,
+    kept: true,
+  });
+}
 
 function afterSignInPath(): string {
   return destinationAfterSignIn(
@@ -69,6 +87,7 @@ export function WelcomeSignIn({
 
   const completeSocial = useCallback(
     async (provider: "google" | "apple", idToken: string) => {
+      persistTryDraftBeforeSignIn();
       setPending(true);
       setError(undefined);
       try {
@@ -133,6 +152,7 @@ export function WelcomeSignIn({
   }, [completeSocial, providers]);
 
   const continuePreview = async () => {
+    persistTryDraftBeforeSignIn();
     setPending(true);
     setError(undefined);
     try {
@@ -155,6 +175,7 @@ export function WelcomeSignIn({
   };
 
   const continueLocal = async () => {
+    persistTryDraftBeforeSignIn();
     setPending(true);
     setError(undefined);
     try {
@@ -178,6 +199,7 @@ export function WelcomeSignIn({
 
   const signInWithApple = async () => {
     if (!providers?.apple.enabled || !providers.apple.clientId) return;
+    persistTryDraftBeforeSignIn();
     setPending(true);
     setError(undefined);
     try {

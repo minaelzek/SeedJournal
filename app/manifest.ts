@@ -6,7 +6,7 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Seed Journal",
     description:
       "A private reflection ritual that nurtures a living sakura tree.",
-    start_url: "/welcome",
+    start_url: "/",
     scope: "/",
     display: "standalone",
     background_color: "#f5f3ed",

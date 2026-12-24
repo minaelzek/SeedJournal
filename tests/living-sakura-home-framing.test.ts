@@ -66,7 +66,7 @@ describe("home tree framing + attached memory petals", () => {
     const beside = welcomeSeedFraming({ beside: true });
     expect(beside.lookX).toBeGreaterThan(0.5);
     expect(welcome.lookX ?? 0).toBe(0);
-    expect(narrow.lookX ?? 0).toBeGreaterThan(0);
+    expect(narrow.lookX ?? 0).toBe(0);
     expect(home.distance).toBeGreaterThan(0);
   });
 

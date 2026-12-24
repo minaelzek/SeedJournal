@@ -279,7 +279,7 @@
 }
 
 .sj-archive__calendar-day[data-outside] {
-  opacity: 0.42;
+  color: var(--color-text-secondary);
 }
 
 .sj-archive__calendar-day[data-today] {
@@ -318,7 +318,7 @@
 .sj-entry-reader__mood {
   margin: 0.35rem 0 0;
   color: var(--sj-color-text-muted);
-  font-size: 0.88rem;
+  font-size: var(--text-sm);
 }
 
 .sj-archive__on-this-day-note {
@@ -502,7 +502,7 @@
   color: var(--sj-color-text-muted);
   background: transparent;
   font: inherit;
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
   cursor: pointer;
 }
 
@@ -559,7 +559,7 @@
   font-weight: 620;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: color-mix(in srgb, var(--sj-color-blossom) 55%, var(--sj-color-text-muted));
+  color: var(--color-text-secondary);
 }
 
 @media (min-width: 40rem) {
@@ -821,7 +821,7 @@
   display: grid;
   gap: 0.45rem;
   color: var(--sj-color-text-muted);
-  font-size: 0.78rem;
+  font-size: var(--text-sm);
 }
 
 .sj-entry-reader__edit-layer textarea,
@@ -846,7 +846,7 @@
 .sj-entry-reader__meta {
   margin: 1rem 0 0;
   color: var(--sj-color-text-muted);
-  font-size: 0.82rem;
+  font-size: var(--text-sm);
 }
 
 @media (prefers-reduced-motion: reduce) {

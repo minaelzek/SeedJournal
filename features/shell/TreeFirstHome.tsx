@@ -117,9 +117,14 @@ export function TreeFirstHome({
   const [arrivalPlaying, setArrivalPlaying] = useState(false);
   const [stageOpen, setStageOpen] = useState(false);
   const treeStage = stageForGrowthUnits(growthUnits);
-  const stageCopy = stageGrowthMessage(treeStage);
+  const stageCopy = stageGrowthMessage(treeStage, {
+    growthUnits,
+    localDay: todayLocalDay,
+  });
   const stageDetail = describeTreeStage(treeStage, {
     memoryCount: reflectionCount,
+    growthUnits,
+    localDay: todayLocalDay,
   });
   useLayoutEffect(() => {
     if (!isSeed || hasBegun) {
@@ -286,6 +291,9 @@ export function TreeFirstHome({
             <h1 id="sj-home-title" className="sj-home__arrival">
               {dockTitle}
             </h1>
+          ) : null}
+          {nextGrowth && hasBegun ? (
+            <p className="sj-home__milestone">{nextGrowth.label}</p>
           ) : null}
           {onThisDay.length > 0 && !hasReturnBud ? (
             <section

@@ -169,6 +169,8 @@ export function SeedJournalApp({
   const [visualPreviewEpoch] = useState(() => Date.now());
   const [bootNonce, setBootNonce] = useState(0);
   const [sessionWarning, setSessionWarning] = useState(false);
+  const [signOutWarning, setSignOutWarning] = useState<string>();
+  const welcomeDraftPendingRef = useRef(false);
   const staySignedInRef = useRef<() => void>(() => undefined);
   const reducedMotion = useReducedMotionPreference();
   const [editingConflict, setEditingConflict] = useState<string>();
@@ -617,6 +619,7 @@ export function SeedJournalApp({
         (module) => module.consumeKeptWelcomeTryDraft(),
       );
       if (keptWelcomeDraft?.body.trim()) {
+        welcomeDraftPendingRef.current = true;
         const welcomeEntryId = crypto.randomUUID();
         const ritual = createRitualState({
           entryId: welcomeEntryId,
@@ -754,6 +757,10 @@ export function SeedJournalApp({
       }
 
       if (!isCurrentSession()) return;
+      if (welcomeDraftPendingRef.current) {
+        welcomeDraftPendingRef.current = false;
+        clearWelcomeTryDraftSafe();
+      }
       envelopeRef.current.set(entryId, storedEnvelope);
       setEnvelopes(Array.from(envelopeRef.current.values()));
       setEntries((current) => {
@@ -1143,23 +1150,17 @@ export function SeedJournalApp({
     );
 
     function lockJournal() {
-      const token = bootstrapRef.current?.csrfToken;
       void (async () => {
-        if (token) {
-          try {
-            await fetch("/api/auth/logout", {
-              method: "POST",
-              credentials: "same-origin",
-              headers: {
-                "Content-Type": "application/json",
-                "x-seedjournal-csrf": token,
-              },
-              body: JSON.stringify({}),
-            });
-          } catch {
-            // The garden still signs out if the network is gone.
-          }
+        const signedOut = await requestServerSignOut(
+          bootstrapRef.current?.csrfToken,
+        );
+        if (!signedOut) {
+          setSignOutWarning(
+            "Sign-out did not finish. You may still be signed in on this device.",
+          );
+          return;
         }
+        clearWelcomeTryDraftSafe();
         clearPlaintextSession("timeout");
       })();
     }
@@ -1391,6 +1392,7 @@ export function SeedJournalApp({
     if (!session) return;
     const accountId = session.account.id;
     await mutate("/api/account", "DELETE", { confirmation: "DELETE" });
+    clearWelcomeTryDraftSafe();
     clearPlaintextSession("account-delete");
     try {
       await clearEncryptedLocalData(accountId);
@@ -1430,21 +1432,17 @@ export function SeedJournalApp({
   }, [localCleanupFailure]);
 
   const signOut = useCallback(async () => {
-    try {
-      if (bootstrapRef.current?.csrfToken) {
-        await fetch("/api/auth/logout", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-            "x-seedjournal-csrf": bootstrapRef.current.csrfToken,
-          },
-          body: JSON.stringify({}),
-        });
-      }
-    } catch {
-      // Cookie clear on the server is best-effort; always leave the garden.
+    const signedOut = await requestServerSignOut(
+      bootstrapRef.current?.csrfToken,
+    );
+    if (!signedOut) {
+      setSignOutWarning(
+        "Sign-out did not finish. You may still be signed in on this device.",
+      );
+      return;
     }
+    setSignOutWarning(undefined);
+    clearWelcomeTryDraftSafe();
     clearPlaintextSession("logout");
   }, [clearPlaintextSession]);
 
@@ -1924,6 +1922,11 @@ export function SeedJournalApp({
           </button>
         </div>
       ) : null}
+      {signOutWarning ? (
+        <div className="sj-session-warning" role="alert">
+          <p>{signOutWarning}</p>
+        </div>
+      ) : null}
       {editingConflict ? (
         <p className="sj-editing-conflict" role="status">
           {editingConflict}
@@ -2265,6 +2268,30 @@ function inferRitualStage(
 function localDay() {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+}
+
+async function requestServerSignOut(token: string | undefined): Promise<boolean> {
+  if (!token) return false;
+  try {
+    const response = await fetch("/api/auth/logout", {
+      method: "POST",
+      credentials: "same-origin",
+      headers: {
+        "Content-Type": "application/json",
+        "x-seedjournal-csrf": token,
+      },
+      body: JSON.stringify({}),
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
+function clearWelcomeTryDraftSafe() {
+  void import("@/app/welcome/tryReflection").then((module) =>
+    module.clearWelcomeTryDraft(),
+  );
 }
 
 function useReducedMotionPreference() {

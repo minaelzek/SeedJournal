@@ -41,7 +41,7 @@
   border-radius: 0.9rem;
   color: var(--sj-color-text);
   background: color-mix(in srgb, var(--sj-color-surface) 94%, transparent);
-  font-size: 0.85rem;
+  font-size: var(--text-sm);
   line-height: 1.4;
 }
 
@@ -226,7 +226,7 @@
   display: grid;
   gap: 0.4rem;
   color: var(--color-text-secondary);
-  font-size: 0.8125rem;
+  font-size: var(--text-sm);
 }
 
 .sj-settings__status {
@@ -341,11 +341,11 @@
   gap: 0.65rem;
 }
 
-.sj-status-screen__quiet {
-  border-color: color-mix(in srgb, var(--sj-color-text) 28%, var(--sj-color-border)) !important;
-  color: var(--sj-color-text) !important;
-  background: transparent !important;
-  box-shadow: none !important;
+.sj-status-screen .sj-status-screen__actions .sj-status-screen__quiet {
+  border-color: color-mix(in srgb, var(--sj-color-text) 28%, var(--sj-color-border));
+  color: var(--sj-color-text);
+  background: transparent;
+  box-shadow: none;
 }
 
 .sj-session-warning {
@@ -367,7 +367,7 @@
 .sj-session-warning p {
   margin: 0;
   color: var(--sj-color-text);
-  font-size: 0.84rem;
+  font-size: var(--text-sm);
 }
 
 .sj-session-warning button {

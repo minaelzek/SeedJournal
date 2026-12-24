@@ -22,12 +22,17 @@ export interface WelcomeTryResult {
 }
 
 export function normalizeTryBody(raw: string): string {
-  return raw.replace(/\s+/gu, " ").trim().slice(0, WELCOME_TRY_MAX_CHARS);
+  return raw
+    .replace(/\r\n?/gu, "\n")
+    .replace(/[^\S\n]+/gu, " ")
+    .replace(/\n{3,}/gu, "\n\n")
+    .trim()
+    .slice(0, WELCOME_TRY_MAX_CHARS);
 }
 
 export function canOfferTryFollowUp(raw: string): boolean {
   const body = normalizeTryBody(raw);
-  const words = body.split(" ").filter(Boolean);
+  const words = body.split(/\s+/u).filter(Boolean);
   return words.length >= 3 && body.length >= 12;
 }
 
@@ -112,7 +117,6 @@ export function consumeKeptWelcomeTryDraft(
 ): WelcomeTryDraft | null {
   const draft = readWelcomeTryDraft(storage);
   if (!draft?.kept) return null;
-  clearWelcomeTryDraft(storage);
   return draft;
 }
 

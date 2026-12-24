@@ -52,7 +52,7 @@ describe("try-before-signup sandbox", () => {
 
     writeWelcomeTryDraft(
       {
-        body: "A small true sentence about the evening.",
+        body: "A small true sentence about the evening.\nA second quiet line.",
         followUp: "What about this is still sitting with you?",
         kept: true,
       },
@@ -60,7 +60,9 @@ describe("try-before-signup sandbox", () => {
     );
     const kept = consumeKeptWelcomeTryDraft(storage);
     expect(kept?.body).toMatch(/evening/);
-    expect(storage.getItem(WELCOME_TRY_DRAFT_KEY)).toBeNull();
+    expect(kept?.body).toMatch(/\n/);
+    expect(storage.getItem(WELCOME_TRY_DRAFT_KEY)).toBeTruthy();
     clearWelcomeTryDraft(storage);
+    expect(storage.getItem(WELCOME_TRY_DRAFT_KEY)).toBeNull();
   });
 });

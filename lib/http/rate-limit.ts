@@ -19,8 +19,6 @@ const AUTH_WINDOW_MS = 60_000;
 export function clientAddress(request: Request): string {
   const cf = request.headers.get("cf-connecting-ip")?.trim();
   if (cf) return cf.slice(0, 128);
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  if (forwarded) return forwarded.slice(0, 128);
   return "unknown";
 }
 
@@ -74,14 +72,20 @@ export async function consumeRateLimit(
     .prepare(`DELETE FROM rate_limits WHERE hit_at < ?`)
     .bind(windowStart)
     .run();
-  const counted = await d1
+  const inserted = await d1
     .prepare(
-      `SELECT COUNT(*) AS value FROM rate_limits WHERE bucket = ? AND hit_at >= ?`,
+      `INSERT INTO rate_limits (bucket, hit_at)
+       SELECT ?, ?
+       WHERE (
+         SELECT COUNT(*) FROM rate_limits WHERE bucket = ? AND hit_at >= ?
+       ) < ?`,
     )
-    .bind(rule.bucket, windowStart)
-    .first<{ value: number }>();
-  const used = Number(counted?.value ?? 0);
-  if (used >= rule.limit) {
+    .bind(rule.bucket, now, rule.bucket, windowStart, rule.limit)
+    .run();
+  const changes = Number(
+    (inserted as { meta?: { changes?: number } }).meta?.changes ?? 0,
+  );
+  if (changes < 1) {
     const oldest = await d1
       .prepare(
         `SELECT MIN(hit_at) AS hit_at FROM rate_limits WHERE bucket = ? AND hit_at >= ?`,
@@ -98,14 +102,17 @@ export async function consumeRateLimit(
       remaining: 0,
     };
   }
-  await d1
-    .prepare(`INSERT INTO rate_limits (bucket, hit_at) VALUES (?, ?)`)
-    .bind(rule.bucket, now)
-    .run();
+  const counted = await d1
+    .prepare(
+      `SELECT COUNT(*) AS value FROM rate_limits WHERE bucket = ? AND hit_at >= ?`,
+    )
+    .bind(rule.bucket, windowStart)
+    .first<{ value: number }>();
+  const used = Number(counted?.value ?? 0);
   return {
     allowed: true,
     retryAfterSeconds: 0,
-    remaining: Math.max(0, rule.limit - used - 1),
+    remaining: Math.max(0, rule.limit - used),
   };
 }
 

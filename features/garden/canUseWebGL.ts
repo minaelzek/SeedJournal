@@ -15,20 +15,28 @@ export type WebGLDocument = {
  * Returns true when the environment can create a WebGL (or WebGL2) context.
  * Safe on the server: returns false when `document` is unavailable.
  */
+let cachedWebGL: boolean | null = null;
+
 export function canUseWebGL(
   doc: WebGLDocument | null | undefined = typeof document !== "undefined"
     ? document
     : undefined,
 ): boolean {
   if (!doc) return false;
+  const isDefaultDocument =
+    typeof document !== "undefined" && doc === document;
+  if (isDefaultDocument && cachedWebGL !== null) return cachedWebGL;
   try {
     const canvas = doc.createElement("canvas");
-    return Boolean(
+    const available = Boolean(
       canvas.getContext("webgl2") ||
         canvas.getContext("webgl") ||
         canvas.getContext("experimental-webgl"),
     );
+    if (isDefaultDocument) cachedWebGL = available;
+    return available;
   } catch {
+    if (isDefaultDocument) cachedWebGL = false;
     return false;
   }
 }

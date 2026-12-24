@@ -232,7 +232,17 @@ export function growthCelebration(
   const earned = selectEarnedGrowthEvent(delta);
   const form = growthFormFromKind(earned?.kind ?? "leaf");
   const formLabel = growthFormLabel(form);
-  const stageCopy = stageGrowthMessage(stage);
+  const stageCopy = stageGrowthMessage(stage, {
+    growthUnits: delta.events.reduce(
+      (total, event) => total + (event.growthUnits || 0),
+      0,
+    ),
+    localDay: new Intl.DateTimeFormat("en-CA", {
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(new Date()),
+  });
   const memoryEvents = delta.events.filter((event) =>
     event.kind.startsWith("memory_"),
   );

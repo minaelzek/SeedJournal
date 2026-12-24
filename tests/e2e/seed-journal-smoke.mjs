@@ -103,9 +103,27 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
   const page = await context.newPage();
 
   try {
-    await page.goto("/welcome", { waitUntil: "domcontentloaded" });
+    await page.goto("/welcome", { waitUntil: "networkidle" });
     await page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }).waitFor();
+    const tryField = page.getByLabel("Try a quiet line");
+    await tryField.click();
+    await tryField.fill("");
+    await tryField.pressSequentially(
+      "Today I noticed a quieter hour after the rain.",
+    );
     await assertNoBlockingA11y(page, "welcome");
+    const followUp = page.getByRole("button", { name: "See the follow-up" });
+    await followUp.waitFor({ state: "visible" });
+    await page.waitForFunction(() => {
+      const button = [...document.querySelectorAll("button")].find((node) =>
+        node.textContent?.includes("See the follow-up"),
+      );
+      return Boolean(button && !button.disabled);
+    });
+    await followUp.click();
+    await page.getByText("A memory petal opened.").waitFor();
+    await assertNoBlockingA11y(page, "welcome sandbox");
+    await page.getByLabel("Try a quiet line").fill("");
 
     await page.goto("/privacy", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "How a journal is kept." }).waitFor();
@@ -143,6 +161,9 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     await page.getByRole("button", { name: "Open journal archive" }).click();
     await page.getByRole("heading", { name: "Journal" }).waitFor();
     await assertNoBlockingA11y(page, "archive");
+    await page.getByRole("button", { name: "Calendar" }).click();
+    await page.getByRole("button", { name: "Previous month" }).waitFor();
+    await assertNoBlockingA11y(page, "archive calendar");
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForPrivateSession(page);
     await page.getByRole("button", { name: "Open journal archive" }).click();

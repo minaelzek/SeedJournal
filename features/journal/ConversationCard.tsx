@@ -714,6 +714,7 @@ export function ConversationCard({
             onClick={() => {
               if (!hasBody || receiving) return;
               stopVoice();
+              if (tagDraft.trim()) addTag();
               if (awaitingSeed) onSend();
               else onLeave();
             }}

@@ -10,32 +10,32 @@ const FORBIDDEN = /\b(streak|missed|fail|guilt|xp|score)\b/i;
 const DEAD_ZONE = /crown is still answering/i;
 
 describe("nextNamedGrowth", () => {
-  it("names week-one previews without streak language", () => {
+  it("names the next upcoming week-one preview without streak language", () => {
     expect(nextNamedGrowth(0)?.label).toBe("A cherry stone is waiting to open.");
-    expect(nextNamedGrowth(1)?.label).toBe("A second shoot is gathering.");
-    expect(nextNamedGrowth(2)?.label).toBe("Another lateral is gathering.");
-    expect(nextNamedGrowth(3)?.label).toBe("A third shoot is gathering.");
-    expect(nextNamedGrowth(4)?.label).toBe("The stem is gathering more pink life.");
-    expect(nextNamedGrowth(6)?.label).toBe("The stem is gathering more pink life.");
-    expect(nextNamedGrowth(7)?.label).toBe("The sprout is still lengthening.");
-    expect(nextNamedGrowth(10)?.label).toBe("The sprout is still lengthening.");
-    expect(nextNamedGrowth(11)?.label).toBe("A sapling whip is gathering.");
+    expect(nextNamedGrowth(1)?.label).toBe("Another lateral is reaching out.");
+    expect(nextNamedGrowth(2)?.label).toBe("A third shoot is lengthening.");
+    expect(nextNamedGrowth(3)?.label).toBe("The stem is taking on more pink life.");
+    expect(nextNamedGrowth(4)?.label).toBe("The sprout is still lengthening.");
+    expect(nextNamedGrowth(6)?.label).toBe("The sprout is still lengthening.");
+    expect(nextNamedGrowth(7)?.label).toBe("A sapling whip is rising.");
+    expect(nextNamedGrowth(10)?.label).toBe("A sapling whip is rising.");
+    expect(nextNamedGrowth(11)?.label).toBe("A first lantern bud is forming.");
   });
 
   it("teases the next chapter at sapling, open-V, and vase gates", () => {
-    expect(nextNamedGrowth(47)?.label).toBe("An open V is gathering.");
-    expect(nextNamedGrowth(95)?.label).toBe("A low sweeping bough is gathering.");
-    expect(nextNamedGrowth(191)?.label).toBe("The mature vase is gathering.");
+    expect(nextNamedGrowth(47)?.label).toBe("Low lanterns are lighting the V.");
+    expect(nextNamedGrowth(95)?.label).toBe("Lanterns are lighting the low bough.");
+    expect(nextNamedGrowth(191)?.label).toBe("The mature vase is opening its crown.");
   });
 
-  it("names botanical micro-milestones through the former dead zones", () => {
-    expect(nextNamedGrowth(12)?.label).toBe("A first lantern bud is gathering.");
-    expect(nextNamedGrowth(18)?.label).toBe("Rain-washed bark is gathering.");
-    expect(nextNamedGrowth(24)?.label).toBe("A spring breeze is gathering.");
-    expect(nextNamedGrowth(30)?.label).toBe("Twilight petals are gathering.");
-    expect(nextNamedGrowth(48)?.label).toBe("Low lanterns are gathering.");
+  it("names the next botanical micro-milestone through the former dead zones", () => {
+    expect(nextNamedGrowth(12)?.label).toBe("Rain-washed bark is settling in.");
+    expect(nextNamedGrowth(18)?.label).toBe("A spring breeze is moving through.");
+    expect(nextNamedGrowth(24)?.label).toBe("Twilight petals are opening.");
+    expect(nextNamedGrowth(30)?.label).toBe("Quiet moss is settling at the root.");
+    expect(nextNamedGrowth(48)?.label).toBe("Rain-dark leaders are steadying.");
     expect(nextNamedGrowth(96)?.label).toBe(
-      "Lanterns along the bough are gathering.",
+      "Washed bark is keeping the rain color.",
     );
   });
 
