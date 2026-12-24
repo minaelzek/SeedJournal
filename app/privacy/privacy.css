@@ -35,7 +35,7 @@
   font-weight: 650;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--color-text-secondary, #5c675f);
+  color: var(--color-text-secondary, #4e5953);
 }
 
 .sj-privacy h1 {
@@ -77,8 +77,8 @@
 }
 
 .sj-privacy a:focus-visible {
-  outline: 2px solid var(--color-focus, #a75d58);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus, #7a3b37);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

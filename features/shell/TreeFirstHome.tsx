@@ -173,19 +173,23 @@ export function TreeFirstHome({
   const dockTitle = arrivalPlaying
     ? FIRST_OPEN_BEATS[0].title
     : invitation.title;
+  const HomeRoot = companionOpen ? "div" : "main";
 
   return (
     <>
       <SeedJournalHeader
+        inert={companionOpen}
         onOpenArchive={quietChrome ? undefined : onOpenArchive}
         onOpenSettings={quietChrome ? undefined : onOpenSettings}
         onLock={quietChrome ? undefined : onLock}
         weather={arrivalPlaying || !hasBegun ? undefined : weather}
       />
-      <main
+      <HomeRoot
         className="sj-home"
         id={companionOpen ? undefined : "main-content"}
+        tabIndex={companionOpen ? undefined : -1}
         aria-hidden={companionOpen || undefined}
+        inert={companionOpen || undefined}
         data-conversing={companionOpen || undefined}
         data-has-draft={hasUnfinishedReflection || undefined}
         data-tended-today={tendedToday || undefined}
@@ -389,7 +393,7 @@ export function TreeFirstHome({
             </button>
           ) : null}
         </div>
-      </main>
+      </HomeRoot>
     </>
   );
 }

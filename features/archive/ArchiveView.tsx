@@ -77,7 +77,12 @@ export function ArchiveView({
   );
 
   return (
-    <section className="sj-archive" id="main-content" aria-label="Journal archive">
+    <main
+      className="sj-archive"
+      id="main-content"
+      tabIndex={-1}
+      aria-label="Journal archive"
+    >
       <div className="sj-archive__shell">
         <header className="sj-archive__header">
           <button
@@ -182,7 +187,12 @@ export function ArchiveView({
 
         {results.length > 0 ? (
           <>
-            <p className="sj-archive__count">
+            <p
+              className="sj-archive__count"
+              role="status"
+              aria-live="polite"
+              aria-atomic="true"
+            >
               {searching
                 ? `${results.length} ${results.length === 1 ? "entry" : "entries"} found`
                 : `${results.length} ${results.length === 1 ? "memory" : "memories"}`}
@@ -211,7 +221,7 @@ export function ArchiveView({
           />
         )}
       </div>
-    </section>
+    </main>
   );
 }
 
@@ -270,7 +280,12 @@ function EmptyArchive({
   onNewEntry: () => void;
 }) {
   return (
-    <div className="sj-archive__empty">
+    <div
+      className="sj-archive__empty"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
       <h2>{searching ? "No entries found" : "Your first page is waiting"}</h2>
       <p>
         {searching

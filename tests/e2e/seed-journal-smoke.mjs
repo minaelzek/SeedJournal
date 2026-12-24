@@ -15,24 +15,32 @@ const authHeaders = {
     process.env.SEED_JOURNAL_E2E_USER_EMAIL ?? "seed-journal-e2e@example.test",
 };
 
-async function isVisible(locator) {
-  return locator.count().then((count) => (count > 0 ? locator.first().isVisible() : false));
-}
+test.describe.configure({ timeout: 300_000 });
 
 async function waitForPrivateSession(page) {
   await page.goto("/welcome", { waitUntil: "domcontentloaded" });
   const localEnter = page.getByRole("button", { name: "Continue in this garden" });
-  if (await isVisible(localEnter)) {
+  try {
+    await localEnter.waitFor({ state: "visible", timeout: 8_000 });
     await localEnter.click();
-  } else {
+  } catch {
     await page.goto("/", { waitUntil: "domcontentloaded" });
   }
 
-  await page.locator("main.sj-home").waitFor({ state: "visible", timeout: 30_000 });
+  await page.locator("main.sj-home").waitFor({ state: "visible", timeout: 60_000 });
   assert.equal(await page.getByLabel("Journal passphrase").count(), 0);
 }
 
-async function assertNoSeriousA11y(page, screenName) {
+async function assertNoBlockingA11y(page, screenName) {
+  await page.evaluate(async () => {
+    const animations = document.getAnimations().filter((animation) => {
+      const timing = animation.effect?.getTiming();
+      return timing?.iterations !== Infinity;
+    });
+    await Promise.all(
+      animations.map((animation) => animation.finished.catch(() => undefined)),
+    );
+  });
   if (!(await page.evaluate(() => Boolean(window.axe)))) {
     await page.addScriptTag({ path: axePath });
   }
@@ -41,24 +49,32 @@ async function assertNoSeriousA11y(page, screenName) {
       resultTypes: ["violations"],
     }),
   );
-  const serious = result.violations.filter((violation) =>
-    ["critical", "serious"].includes(violation.impact),
+  const blocking = result.violations.filter((violation) =>
+    ["critical", "serious", "moderate"].includes(violation.impact),
   );
   assert.deepEqual(
-    serious,
+    blocking,
     [],
-    `${screenName} has serious accessibility violations: ${serious
-      .map((violation) => violation.id)
-      .join(", ")}`,
+    `${screenName} has accessibility violations: ${blocking
+      .map(
+        (violation) =>
+          `${violation.id} (${violation.impact}): ${violation.nodes
+            .map((node) => node.target.join(" "))
+            .join("; ")}`,
+      )
+      .join(" | ")}`,
   );
 }
 
 async function completeReflection(page) {
-  const begin = page.getByRole("button", { name: "Begin a reflection" });
+  const begin = page.getByRole("button", {
+    name: /Begin a reflection|Care for the sakura|Care for the tree|Continue reflection|Write another page/,
+  }).first();
   await begin.focus();
   await page.keyboard.press("Enter");
   const body = page.getByLabel("Journal entry");
   await body.waitFor({ state: "visible", timeout: 15_000 });
+  await assertNoBlockingA11y(page, "journal writing view");
   await body.fill(
     "Today I noticed a small change in how I met the next step. It felt gentler, clearer, and worth remembering.",
   );
@@ -66,10 +82,10 @@ async function completeReflection(page) {
     .locator('[role="status"]')
     .filter({ hasText: /^Saved$/ })
     .waitFor({ state: "visible", timeout: 15_000 });
-  await page.getByRole("button", { name: "Send" }).click();
+  await page.getByRole("button", { name: "Send" }).click({ noWaitAfter: true });
   await page.locator("#sj-converse-ask").waitFor({ state: "visible", timeout: 15_000 });
-  await page.getByRole("button", { name: "Leave with the tree" }).click();
-  await page.getByRole("button", { name: "Return to your sakura" }).click();
+  await page.getByRole("button", { name: "Leave with the tree" }).click({ noWaitAfter: true });
+  await page.getByRole("button", { name: "Return to your sakura" }).click({ noWaitAfter: true });
   await page.locator("main.sj-home").waitFor({ state: "visible" });
 }
 
@@ -81,19 +97,37 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     baseURL,
     extraHTTPHeaders: authHeaders,
     viewport: { width: 1280, height: 900 },
+    reducedMotion: "reduce",
+    bypassCSP: true,
   });
   const page = await context.newPage();
 
   try {
     await page.goto("/welcome", { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { name: "A seed is waiting." }).waitFor();
-    await assertNoSeriousA11y(page, "welcome");
+    await assertNoBlockingA11y(page, "welcome");
+
+    await page.goto("/privacy", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "How a journal is kept." }).waitFor();
+    await assertNoBlockingA11y(page, "privacy");
+
+    await page.goto("/terms", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "Terms of the garden." }).waitFor();
+    await assertNoBlockingA11y(page, "terms");
+
+    await page.goto("/this-path-does-not-grow", { waitUntil: "domcontentloaded" });
+    await page.getByRole("heading", { name: "This path does not grow here." }).waitFor();
+    await page.waitForFunction(
+      () => document.title === "Page not found · Seed Journal",
+    );
+    assert.equal(await page.title(), "Page not found · Seed Journal");
+    await assertNoBlockingA11y(page, "404");
 
     await waitForPrivateSession(page);
-    await assertNoSeriousA11y(page, "private landing");
+    await assertNoBlockingA11y(page, "private landing");
 
     await completeReflection(page);
-    await assertNoSeriousA11y(page, "growth landing");
+    await assertNoBlockingA11y(page, "growth landing");
 
     await page.getByRole("button", { name: "Explore memory petals" }).click();
     const memory = page.getByRole("button", { name: "Open tree memory 1" });
@@ -108,22 +142,27 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
 
     await page.getByRole("button", { name: "Open journal archive" }).click();
     await page.getByRole("heading", { name: "Journal" }).waitFor();
-    await assertNoSeriousA11y(page, "archive");
+    await assertNoBlockingA11y(page, "archive");
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForPrivateSession(page);
     await page.getByRole("button", { name: "Open journal archive" }).click();
     await page.locator(".sj-archive__row").first().waitFor({ state: "visible" });
     await page.locator(".sj-archive__row").first().click();
     await page.locator(".sj-entry-reader").waitFor({ state: "visible" });
+    await assertNoBlockingA11y(page, "entry reader");
     await page.getByRole("button", { name: "Revisit this memory" }).click();
     await page.getByRole("button", { name: "Leave journal unfinished" }).click();
+    await page.locator("main.sj-home").waitFor({ state: "visible" });
 
     await page.getByRole("button", { name: "Open settings" }).click();
     await page.getByRole("heading", { name: "Journal settings" }).waitFor();
-    await assertNoSeriousA11y(page, "settings");
+    await assertNoBlockingA11y(page, "settings");
 
+    await page.getByRole("button", { name: /Encrypted backup Locked/ }).click();
+    await page.getByLabel("Passphrase", { exact: true }).fill("correct-horse-battery");
+    await page.getByLabel("Repeat passphrase").fill("correct-horse-battery");
     const encryptedDownload = page.waitForEvent("download");
-    await page.getByRole("button", { name: /Encrypted backup/ }).click();
+    await page.getByRole("button", { name: "Download the encrypted copy" }).click();
     assert.match((await encryptedDownload).suggestedFilename(), /\.seedjournal$/);
 
     await page.getByRole("button", { name: /Readable pages/ }).click();
@@ -139,9 +178,8 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     await page.locator(".sj-archive__row").first().click();
     await page.getByRole("button", { name: "Delete entry" }).click();
     await page.getByRole("button", { name: "Delete entry" }).last().click();
-    await page.getByRole("button", { name: "Return to garden" }).waitFor({ state: "visible" });
+    await page.locator("main.sj-home").waitFor({ state: "visible" });
 
-    await page.getByRole("button", { name: "Return to garden" }).click();
     await page.getByRole("button", { name: "Lock journal" }).click();
     await page.getByRole("heading", { name: "A seed is waiting." }).waitFor();
     await waitForPrivateSession(page);
@@ -170,11 +208,12 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
       extraHTTPHeaders: authHeaders,
       viewport: { width: 375, height: 812 },
       reducedMotion: "reduce",
+      bypassCSP: true,
     });
     const mobilePage = await mobileContext.newPage();
     try {
       await waitForPrivateSession(mobilePage);
-      await assertNoSeriousA11y(mobilePage, "narrow mobile landing");
+      await assertNoBlockingA11y(mobilePage, "narrow mobile landing");
       const layout = await mobilePage.evaluate(() => ({
         viewport: window.innerWidth,
         documentWidth: document.documentElement.scrollWidth,
