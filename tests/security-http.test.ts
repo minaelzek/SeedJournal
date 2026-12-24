@@ -5,6 +5,10 @@ const vinextMocks = vi.hoisted(() => ({
   optimize: vi.fn(),
 }));
 
+vi.mock("cloudflare:workers", () => ({
+  env: {},
+}));
+
 vi.mock("vinext/server/app-router-entry", () => ({
   default: { fetch: vinextMocks.fetch },
 }));
@@ -30,7 +34,7 @@ import { isTrustedMutationOrigin } from "../lib/http/request-origin";
 import worker from "../worker/index";
 
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self' 'unsafe-inline' https://accounts.google.com https://appleid.cdn-apple.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
 describe("API request protections", () => {
   it("accepts a same-origin JSON mutation with a matching CSRF token", async () => {
@@ -335,10 +339,52 @@ describe("worker security headers", () => {
     expect(response.headers.get("content-security-policy")).toContain(
       "default-src 'self'",
     );
+    expect(response.headers.get("content-security-policy")).toContain("'nonce-");
+    expect(response.headers.get("content-security-policy")).not.toContain(
+      "script-src 'self' 'unsafe-inline'",
+    );
     expect(response.headers.get("strict-transport-security")).toBe(
       "max-age=15552000; includeSubDomains",
     );
     expect(response.headers.get("x-frame-options")).toBe("DENY");
+    expect(response.headers.get("cache-control")).toBe("private, no-store");
+  });
+
+  it("marks workers.dev responses noindex", async () => {
+    vinextMocks.fetch.mockResolvedValueOnce(new Response("ok"));
+    const response = await worker.fetch(
+      new Request("https://seed-journal.account.workers.dev/welcome"),
+      {} as never,
+      {} as never,
+    );
+    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("does not fetch static assets when the ASSETS binding is missing", async () => {
+    vinextMocks.fetch.mockResolvedValueOnce(new Response("dev-asset"));
+    const response = await worker.fetch(
+      new Request("https://seed.example/assets/framework.js"),
+      {} as never,
+      {} as never,
+    );
+    expect(await response.text()).toBe("dev-asset");
+    expect(vinextMocks.fetch).toHaveBeenCalled();
+  });
+
+  it("returns JSON for an unknown API path", async () => {
+    vinextMocks.fetch.mockResolvedValueOnce(
+      new Response("<html>missing</html>", {
+        status: 404,
+        headers: { "content-type": "text/html; charset=utf-8" },
+      }),
+    );
+    const response = await worker.fetch(
+      new Request("https://seed.example/api/does-not-exist"),
+      { DB: {} } as never,
+      {} as never,
+    );
+    expect(response.status).toBe(404);
+    expect(response.headers.get("content-type")).toContain("application/json");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
   });
 

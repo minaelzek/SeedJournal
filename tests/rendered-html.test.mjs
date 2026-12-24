@@ -48,6 +48,12 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
       "app/icon.svg",
       "app/robots.ts",
       "lib/lab-surfaces.ts",
+      "app/terms/page.tsx",
+      "app/api/account/restore/route.ts",
+      "app/api/health/route.ts",
+      "drizzle/0003_harden_accounts.sql",
+      "drizzle/0004_rate_limits.sql",
+      "lib/storage/restore.ts",
     ].map((path) => access(new URL(`../${path}`, import.meta.url))),
   );
 

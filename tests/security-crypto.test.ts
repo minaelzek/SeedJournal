@@ -128,6 +128,7 @@ describe("Seed Journal vault encryption", () => {
     await expect(
       unlockVault(metadata, "this-is-not-the-passphrase"),
     ).rejects.toThrow("incorrect");
+    expect(metadata.wrappedKey).not.toMatch(/^A+$/u);
   });
 
   it("rewraps the same vault under a new passphrase", async () => {

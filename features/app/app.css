@@ -332,6 +332,17 @@
   line-height: 1.6;
 }
 
+.sj-preview-banner {
+  margin: 0.75rem 1rem 0;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid rgb(167 93 88 / 28%);
+  border-radius: 0.9rem;
+  color: #6a3d3a;
+  background: rgb(255 244 240 / 92%);
+  font-size: 0.82rem;
+  line-height: 1.4;
+}
+
 .sj-settings__actions {
   display: flex;
   flex-wrap: wrap;

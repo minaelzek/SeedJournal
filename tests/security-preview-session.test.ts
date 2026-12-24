@@ -93,11 +93,15 @@ describe("preview session", () => {
   });
 
   it("advertises the test garden only when the preview key is configured", async () => {
-    const closed = await getProviders();
+    const closed = await getProviders(
+      new Request("http://127.0.0.1/api/auth/providers"),
+    );
     expect(await closed.json()).toMatchObject({ previewGarden: false });
 
     workerEnv.SEED_JOURNAL_PREVIEW_KEY = PREVIEW_KEY;
-    const open = await getProviders();
+    const open = await getProviders(
+      new Request("http://127.0.0.1/api/auth/providers"),
+    );
     expect(await open.json()).toMatchObject({ previewGarden: true });
   });
 });

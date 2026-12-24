@@ -32,9 +32,10 @@ Before a staging release, confirm:
 - request IDs and error responses are visible in the staging logs;
 - no production data is used by the test identity.
 
-Apply Cloudflare platform rate limiting to the public API routes in the
-deployment environment. Seed Journal intentionally does not add a custom D1
-rate limiter to the application.
+The Worker applies a D1-backed sliding window to `/api/auth/*` and to
+mutations on `/api/entries` and `/api/account`. A limited request returns
+JSON 429 with `Retry-After`. Platform WAF rules can sit in front of that
+limit; they do not replace it.
 
 ## Rollback
 

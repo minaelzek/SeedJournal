@@ -227,6 +227,15 @@ export const growthEvents = sqliteTable(
   ],
 );
 
+export const rateLimits = sqliteTable(
+  "rate_limits",
+  {
+    bucket: text("bucket").notNull(),
+    hitAt: integer("hit_at").notNull(),
+  },
+  (table) => [index("rate_limits_bucket_hit_idx").on(table.bucket, table.hitAt)],
+);
+
 export type Account = typeof accounts.$inferSelect;
 export type SocialAccount = typeof socialAccounts.$inferSelect;
 export type Session = typeof sessions.$inferSelect;

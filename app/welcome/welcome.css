@@ -379,6 +379,18 @@
   width: min(100%, 20rem);
 }
 
+.sj-welcome__preview-banner {
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid rgb(167 93 88 / 28%);
+  border-radius: 0.9rem;
+  color: #6a3d3a;
+  background: rgb(255 244 240 / 92%);
+  font-size: 0.78rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
 .sj-welcome__preview-label {
   font-size: 0.75rem;
   letter-spacing: 0.04em;

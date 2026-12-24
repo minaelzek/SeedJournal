@@ -129,6 +129,7 @@ export interface TreeGrowthEvent {
   kind: GrowthKind;
   growthUnits: 0 | 1 | 2 | 4 | 6;
   seed: number;
+  sourceCompletionId?: string;
 }
 
 export interface TreeSnapshot {

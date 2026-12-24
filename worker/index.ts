@@ -1,11 +1,24 @@
 /** Cloudflare Worker entry point for the vinext-starter template. */
 import { handleImageOptimization, DEFAULT_DEVICE_SIZES, DEFAULT_IMAGE_SIZES } from "vinext/server/image-optimization";
 import handler from "vinext/server/app-router-entry";
-import { applySecurityHeaders } from "../lib/http/security-headers";
+import {
+  apiNotFoundResponse,
+  shouldReplaceApiHtmlNotFound,
+} from "../lib/http/api-not-found";
 import {
   isStaticAssetPath,
   withAssetContentType,
 } from "../lib/http/asset-content-type";
+import {
+  consumeRateLimit,
+  rateLimitResponse,
+  rateLimitRuleForRequest,
+} from "../lib/http/rate-limit";
+import {
+  applySecurityHeaders,
+  createCspNonce,
+  requestWithCspNonce,
+} from "../lib/http/security-headers";
 
 interface Env {
   ASSETS: Fetcher;
@@ -24,27 +37,79 @@ interface ExecutionContext {
   passThroughOnException(): void;
 }
 
-// Image security config. SVG sources with .svg extension auto-skip the
-// optimization endpoint on the client side (served directly, no proxy).
-// To route SVGs through the optimizer (with security headers), set
-// dangerouslyAllowSVG: true in next.config.js and uncomment below:
-// const imageConfig: ImageConfig = { dangerouslyAllowSVG: true };
-
-// No in-module auth limiter: isolate-local windows are leaky and fail open, not closed.
 const worker = {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
-    if (isStaticAssetPath(url.pathname)) {
+    const nonce = createCspNonce();
+    if (isStaticAssetPath(url.pathname) && env.ASSETS) {
       const asset = await env.ASSETS.fetch(request);
-      return withAssetContentType(asset, url.pathname);
+      return applySecurityHeaders(
+        withAssetContentType(asset, url.pathname),
+        request,
+        nonce,
+      );
     }
+
+    const limited = await enforceRateLimit(request, env);
+    if (limited) return applySecurityHeaders(limited, request, nonce);
+
+    const nonceRequest = requestWithCspNonce(request, nonce);
     const response =
       url.pathname === "/_vinext/image"
-        ? await optimizeImage(request, env)
-        : await handler.fetch(request, env, ctx);
-    return applySecurityHeaders(response, request);
+        ? await optimizeImage(nonceRequest, env)
+        : await handler.fetch(nonceRequest, env, ctx);
+    const normalized = shouldReplaceApiHtmlNotFound(request, response)
+      ? apiNotFoundResponse()
+      : response;
+    return applySecurityHeaders(normalized, request, nonce);
   },
 };
+
+async function enforceRateLimit(
+  request: Request,
+  env: Env,
+): Promise<Response | null> {
+  const rule = rateLimitRuleForRequest(request);
+  if (!rule) return null;
+  if (!env.DB) {
+    return new Response(
+      JSON.stringify({
+        error: {
+          code: "rate_limit_unavailable",
+          message: "The request could not be completed.",
+        },
+      }),
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "private, no-store",
+        },
+      },
+    );
+  }
+  try {
+    const result = await consumeRateLimit(rule, Date.now(), env.DB);
+    if (!result.allowed) return rateLimitResponse(result.retryAfterSeconds);
+    return null;
+  } catch {
+    return new Response(
+      JSON.stringify({
+        error: {
+          code: "rate_limit_unavailable",
+          message: "The request could not be completed.",
+        },
+      }),
+      {
+        status: 503,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "private, no-store",
+        },
+      },
+    );
+  }
+}
 
 function optimizeImage(request: Request, env: Env): Promise<Response> {
   const allowedWidths = [...DEFAULT_DEVICE_SIZES, ...DEFAULT_IMAGE_SIZES];

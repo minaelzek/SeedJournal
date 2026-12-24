@@ -29,6 +29,13 @@
       "when": 1794428788567,
       "tag": "0003_harden_accounts",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1798070400000,
+      "tag": "0004_rate_limits",
+      "breakpoints": true
     }
   ]
 }

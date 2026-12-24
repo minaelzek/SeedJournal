@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SkipLink } from "@/features/shell/SkipLink";
 import "../privacy/privacy.css";
 
 export const metadata: Metadata = {
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 export default function TermsPage() {
   return (
     <main className="sj-privacy" id="main-content">
+      <SkipLink />
       <nav className="sj-privacy__nav" aria-label="Terms">
         <Link href="/welcome">Seed Journal</Link>
         {" · "}
@@ -51,12 +53,13 @@ export default function TermsPage() {
           <h2>Copies and deletion</h2>
           <p>
             You can download an encrypted copy by choosing a passphrase for
-            that file, or a readable copy that is plain text. The garden does
-            not import either file back. Deleting the journal removes the
-            account and its entries from the live database and closes its
-            sessions. That cannot be undone from inside the garden. Platform
-            backups outside the app may keep a copy until the host’s own
-            retention expires.
+            that file, or a readable copy that is plain text. Settings can
+            restore an encrypted copy into a signed-in garden that has no
+            entries yet, if you still have the passphrase. Deleting the journal
+            removes the account and its entries from the live database and
+            closes its sessions. Cloudflare D1 keeps automatic Time Travel
+            snapshots for 30 days after deletion. That window is a platform
+            recovery copy, not a restore the garden can perform for you.
           </p>
         </section>
 

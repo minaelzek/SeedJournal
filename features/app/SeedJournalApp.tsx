@@ -51,6 +51,7 @@ import {
 import {
   buildEncryptedArchive,
   buildReadableMarkdown,
+  restoreEncryptedArchive,
   clearEncryptedLocalData,
   enqueueEncryptedOperation,
   listEncryptedDrafts,
@@ -82,6 +83,7 @@ interface BootstrapResponse {
   dataKey?: string;
   journal: { entryCount: number };
   csrfToken: string;
+  preview?: boolean;
 }
 
 type StoredVault = ClientVaultMetadata & {
@@ -249,7 +251,7 @@ export function SeedJournalApp({
         setBootstrap(response);
         if (response.dataKey) {
           const key = await importVaultKeyFromBase64(response.dataKey);
-          setVault(sessionVaultStub(response));
+          setVault(null);
           setVaultKey(key);
           return;
         }
@@ -1569,8 +1571,8 @@ export function SeedJournalApp({
           bootstrap.account.email ||
           displayName
         }
-        vault={vault ?? sessionVaultStub(bootstrap)}
         dataKey={bootstrap.dataKey}
+        accountId={bootstrap.account.id}
         envelopes={envelopes}
         entries={entries}
         growthEvents={growthEvents}
@@ -1579,6 +1581,10 @@ export function SeedJournalApp({
         onBack={() => navigate({ name: "home" })}
         onDeleteAccount={deleteAccount}
         onSignOut={() => void signOut()}
+        onRestore={async (payload) => {
+          await mutate("/api/account/restore", "POST", payload);
+          window.location.assign("/");
+        }}
        />
     );
   } else if (showGrowthReveal && pendingGrowthReveal) {
@@ -1699,6 +1705,12 @@ export function SeedJournalApp({
       onCeremonyComplete={() => setCeremonyComplete(true)}
       aboveCard={route.name === "new" && !showGrowthReveal}
     >
+      {bootstrap.preview ? (
+        <p className="sj-preview-banner" role="status">
+          Preview mode is on. This is a shared test garden, not a private
+          Google or Apple journal.
+        </p>
+      ) : null}
       <SyncStatus
         state={syncState}
         message={syncMessage}
@@ -1709,24 +1721,10 @@ export function SeedJournalApp({
   );
 }
 
-function sessionVaultStub(_bootstrap: BootstrapResponse): StoredVault {
-  return {
-    formatVersion: 1,
-    kdf: "PBKDF2-SHA-256",
-    iterations: 600_000,
-    salt: "AAAAAAAAAAAAAAAAAAAAAA==",
-    wrapAlgorithm: "AES-256-GCM",
-    wrapIv: "AAAAAAAAAAAAAAAA",
-    wrappedKey: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-    revision: 1,
-    updatedAt: Date.now(),
-  };
-}
-
 function SettingsScreen({
   displayName,
-  vault,
   dataKey,
+  accountId,
   envelopes,
   entries,
   growthEvents,
@@ -1735,10 +1733,11 @@ function SettingsScreen({
   onBack,
   onDeleteAccount,
   onSignOut,
+  onRestore,
 }: {
   displayName: string;
-  vault: StoredVault;
   dataKey?: string;
+  accountId: string;
   envelopes: EncryptedEntryEnvelope[];
   entries: DecryptedJournalEntry[];
   growthEvents: TreeGrowthEvent[];
@@ -1747,6 +1746,12 @@ function SettingsScreen({
   onBack: () => void;
   onDeleteAccount: () => Promise<void>;
   onSignOut: () => void;
+  onRestore: (payload: {
+    treeSeed: string;
+    treeAlgorithmVersion: 1 | 2;
+    entries: Array<EncryptedEntryEnvelope & { completionId?: string }>;
+    growthEvents: TreeGrowthEvent[];
+  }) => Promise<void>;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmReadable, setConfirmReadable] = useState(false);
@@ -1754,7 +1759,13 @@ function SettingsScreen({
   const [exportPassphrase, setExportPassphrase] = useState("");
   const [exportConfirm, setExportConfirm] = useState("");
   const [exportError, setExportError] = useState<string>();
+  const [exportNotice, setExportNotice] = useState<string>();
   const [preparingExport, setPreparingExport] = useState(false);
+  const [restoreFile, setRestoreFile] = useState<File | null>(null);
+  const [restorePassphrase, setRestorePassphrase] = useState("");
+  const [restoreError, setRestoreError] = useState<string>();
+  const [restoreMessage, setRestoreMessage] = useState<string>();
+  const [restoring, setRestoring] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
   const [gentleCareNote, setGentleCareNote] = useState(false);
@@ -1800,6 +1811,9 @@ function SettingsScreen({
           <Link className="sj-settings__button" href="/privacy">
             Read how the garden keeps a journal
           </Link>
+          <Link className="sj-settings__button" href="/terms">
+            Read the terms of the garden
+          </Link>
         </section>
         <section>
           <h2>Care note</h2>
@@ -1831,6 +1845,7 @@ function SettingsScreen({
               aria-expanded={confirmEncrypted}
               onClick={() => {
                 setExportError(undefined);
+                setExportNotice(undefined);
                 setConfirmEncrypted(true);
               }}
             >
@@ -1862,7 +1877,11 @@ function SettingsScreen({
               onSubmit={(event) => {
                 event.preventDefault();
                 if (preparingExport) return;
-                if (dataKey && exportPassphrase !== exportConfirm) {
+                if (!dataKey) {
+                  setExportError("This garden cannot prepare an encrypted copy yet.");
+                  return;
+                }
+                if (exportPassphrase !== exportConfirm) {
                   setExportError("Those passphrases do not match.");
                   return;
                 }
@@ -1870,28 +1889,46 @@ function SettingsScreen({
                 setExportError(undefined);
                 void (async () => {
                   try {
-                    const exportVault = dataKey
-                      ? {
-                          ...(await wrapRawKey(dataKey, exportPassphrase)),
-                          revision: vault.revision,
-                          updatedAt: Date.now(),
-                        }
-                      : vault;
+                    const completionByEntry = new Map(
+                      entries.map((entry) => [
+                        entry.id,
+                        entry.payload.growth?.completionId,
+                      ]),
+                    );
+                    const exportVault = {
+                      ...(await wrapRawKey(dataKey, exportPassphrase)),
+                      revision: 1,
+                      updatedAt: Date.now(),
+                    };
                     download(
                       buildEncryptedArchive({
+                        accountId,
                         tree: {
                           rootSeed,
                           algorithmVersion: treeAlgorithmVersion,
                         },
                         vault: exportVault,
-                        entries: envelopes,
-                        growthEvents,
+                        entries: envelopes.map((envelope) => ({
+                          ...envelope,
+                          ...(completionByEntry.get(envelope.id)
+                            ? { completionId: completionByEntry.get(envelope.id) }
+                            : {}),
+                        })),
+                        growthEvents: growthEvents.map((event) => ({
+                          ...event,
+                          sourceCompletionId:
+                            event.sourceCompletionId ??
+                            completionByEntry.get(event.entryId ?? "") ??
+                            event.id,
+                        })),
                       }),
                       "seed-journal-backup.seedjournal",
                     );
                     setExportPassphrase("");
                     setExportConfirm("");
                     setConfirmEncrypted(false);
+                    setExportError(undefined);
+                    setExportNotice("Encrypted backup downloaded.");
                   } catch (caught) {
                     setExportError(
                       caught instanceof Error
@@ -1905,9 +1942,10 @@ function SettingsScreen({
               }}
             >
               <p>
-                {dataKey
-                  ? "Choose a passphrase for this file. The writing stays encrypted with the same key as the garden. The passphrase wraps that key so the file can be opened later. Seed Journal does not store the passphrase and cannot import the file back."
-                  : "This copy uses the vault already stored for the account. Seed Journal cannot import the file back."}
+                Choose a passphrase for this file. The writing stays encrypted
+                with the same key as the garden. The passphrase wraps that key
+                so the file can be opened later. Seed Journal does not store
+                the passphrase. You can restore this file from Settings.
               </p>
               {dataKey ? (
                 <div className="sj-settings__fields">
@@ -1999,6 +2037,95 @@ function SettingsScreen({
               </div>
             </div>
           ) : null}
+          {exportNotice ? <p role="status">{exportNotice}</p> : null}
+        </section>
+        <section>
+          <h2>Restore a copy</h2>
+          <p>
+            Open an encrypted `.seedjournal` backup with the passphrase chosen
+            at download time. Restore works when this garden has no entries
+            yet. The writing is opened on this device, then stored again for
+            the signed-in account.
+          </p>
+          <form
+            className="sj-settings__confirm"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (restoring || !restoreFile || !dataKey) return;
+              setRestoring(true);
+              setRestoreError(undefined);
+              setRestoreMessage(undefined);
+              void (async () => {
+                try {
+                  const raw = await restoreFile.text();
+                  const restored = await restoreEncryptedArchive({
+                    raw,
+                    passphrase: restorePassphrase,
+                    currentAccountId: accountId,
+                    currentDataKey: dataKey,
+                  });
+                  await onRestore({
+                    treeSeed: restored.tree.rootSeed,
+                    treeAlgorithmVersion: restored.tree.algorithmVersion,
+                    entries: restored.entries,
+                    growthEvents: restored.growthEvents,
+                  });
+                  setRestoreMessage(
+                    `Restored ${restored.entries.length} ${
+                      restored.entries.length === 1 ? "entry" : "entries"
+                    }.`,
+                  );
+                } catch (caught) {
+                  setRestoreMessage(undefined);
+                  setRestoreError(
+                    caught instanceof Error
+                      ? caught.message
+                      : "The backup could not be restored.",
+                  );
+                } finally {
+                  setRestoring(false);
+                }
+              })();
+            }}
+          >
+            <div className="sj-settings__fields">
+              <label>
+                Encrypted backup
+                <input
+                  type="file"
+                  name="restore-archive"
+                  accept=".seedjournal,application/json"
+                  onChange={(event) =>
+                    setRestoreFile(event.target.files?.[0] ?? null)
+                  }
+                  required
+                />
+              </label>
+              <label>
+                Backup passphrase
+                <input
+                  type="password"
+                  name="restore-passphrase"
+                  autoComplete="off"
+                  value={restorePassphrase}
+                  onChange={(event) => setRestorePassphrase(event.target.value)}
+                  required
+                  minLength={12}
+                />
+              </label>
+            </div>
+            {restoreError ? <p role="alert">{restoreError}</p> : null}
+            {restoreMessage ? <p role="status">{restoreMessage}</p> : null}
+            <div className="sj-settings__confirm-actions">
+              <button
+                className="sj-settings__button"
+                type="submit"
+                disabled={restoring || !dataKey}
+              >
+                {restoring ? "Restoring…" : "Restore this backup"}
+              </button>
+            </div>
+          </form>
         </section>
         <section className="sj-settings__danger">
           <h2>Delete journal</h2>

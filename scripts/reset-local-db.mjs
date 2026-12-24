@@ -60,6 +60,7 @@ function quoteWindowsArgument(value) {
 }
 
 const resetSql = [
+  "DROP TABLE IF EXISTS rate_limits",
   "DROP TABLE IF EXISTS growth_events",
   "DROP TABLE IF EXISTS entries",
   "DROP TABLE IF EXISTS vaults",
