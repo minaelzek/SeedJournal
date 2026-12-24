@@ -1132,6 +1132,14 @@
   --sj-converse-limit: min(56dvh, 30rem);
 }
 
+.sj-converse[data-mood] {
+  --sj-converse-limit: min(54dvh, 30rem);
+}
+
+.sj-converse[data-mood][data-return-bud] {
+  --sj-converse-limit: min(62dvh, 34rem);
+}
+
 /* Keyboard only. A closed keyboard must stay at the phase cap so the crown remains visible. */
 .sj-converse[data-keyboard="open"] {
   --sj-converse-limit: var(--sj-converse-above, min(40dvh, 22rem));

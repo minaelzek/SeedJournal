@@ -336,6 +336,14 @@ function EntryRow({
   );
 }
 
+function formatArchiveDay(localDay: string): string {
+  const [year, month, day] = localDay.split("-").map(Number);
+  if (!year || !month || !day) return localDay;
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(
+    new Date(year, month - 1, day, 12),
+  );
+}
+
 function ArchiveCalendar({
   calendar,
   selectedDay,
@@ -407,8 +415,8 @@ function ArchiveCalendar({
         <div className="sj-archive__calendar-daylist">
           <h3>
             {selectedDayEntries.length > 0
-              ? `Pages from ${selectedDay}`
-              : `No pages on ${selectedDay}`}
+              ? `Pages from ${formatArchiveDay(selectedDay)}`
+              : `No pages on ${formatArchiveDay(selectedDay)}`}
           </h3>
           {selectedDayEntries.length > 0 ? (
             <ol className="sj-archive__list">

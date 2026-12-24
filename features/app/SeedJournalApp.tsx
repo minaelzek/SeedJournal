@@ -1828,6 +1828,13 @@ function SettingsScreen({
       setNotifyEnabled(notify.enabled);
       setNotifyPaused(notify.paused);
       setNotifyHour(notify.hour);
+      if (notify.enabled && notify.paused) {
+        setNotifyStatus("Notices are paused. The garden will not tap you.");
+      } else if (notify.enabled) {
+        setNotifyStatus(
+          "A quiet notice can arrive at your chosen hour. You can pause it anytime.",
+        );
+      }
     });
   }, []);
 

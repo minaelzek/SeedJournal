@@ -233,6 +233,20 @@
 .sj-archive__calendar-nav h2 {
   margin: 0;
   font: 400 1.35rem/1.2 var(--sj-font-poetic);
+  text-align: center;
+}
+
+@media (max-width: 40rem) {
+  .sj-archive__calendar-nav {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.55rem;
+  }
+
+  .sj-archive__calendar-nav h2 {
+    grid-column: 1 / -1;
+    order: -1;
+  }
 }
 
 .sj-archive__calendar-weekdays,

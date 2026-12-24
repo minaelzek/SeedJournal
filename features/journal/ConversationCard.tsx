@@ -371,6 +371,7 @@ export function ConversationCard({
         data-phase={phase}
         data-stage={state.stage}
         data-return-bud={showReturnBud || undefined}
+        data-mood={onMood && !receiving ? true : undefined}
         data-alert={completionError ? "true" : undefined}
         aria-labelledby={showOpening ? "sj-converse-prompt" : undefined}
         aria-label={showOpening ? undefined : "Journal"}
