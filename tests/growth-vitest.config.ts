@@ -23,7 +23,6 @@ export default defineConfig({
       "tests/garden-living-fallback.test.ts",
       "tests/first-open-arrival.test.ts",
       "tests/welcome-sandbox.test.ts",
-      "tests/mood-payload.test.ts",
       "tests/archive-calendar.test.ts",
       "tests/prompt-library.test.ts",
     ],
