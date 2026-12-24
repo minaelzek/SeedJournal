@@ -1129,10 +1129,7 @@
     0 0 2.4rem color-mix(in srgb, var(--sj-color-blossom) 26%, transparent);
 }
 
-/* Arrival: wordmark and one line. The journal button waits until the beat ends. */
-.sj-app-frame__content:has(.sj-home[data-first-open]) .sj-header__actions,
-.sj-app-frame__content:has(.sj-home[data-first-open]) .sj-header__weather,
-.sj-app-frame__content:has(.sj-home[data-first-open]) .sj-header__end > .sr-only,
+/* Arrival is decorative. Header actions stay available. */
 .sj-app-frame__content:has(.sj-home[data-conversing]) .sj-header__actions {
   display: none;
 }
@@ -1154,9 +1151,33 @@
   animation: sj-first-open-line 1.15s var(--sj-ease-enter, cubic-bezier(0.22, 1, 0.36, 1)) both;
 }
 
-.sj-home[data-first-open] .sj-home__dock > :not(.sj-home__arrival),
-.sj-home[data-first-open] .sj-journal-cta {
-  display: none;
+.sj-home__stage-inspect {
+  width: min(86vw, 22rem);
+  margin: 0 auto;
+  text-align: center;
+  pointer-events: auto;
+}
+
+.sj-home__stage-label {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  color: var(--sj-color-text-muted);
+  background: color-mix(in srgb, var(--sj-color-surface) 72%, transparent);
+  font: 500 0.78rem/1.3 var(--sj-font-ui);
+  letter-spacing: 0.01em;
+  cursor: pointer;
+}
+
+.sj-home__stage-detail {
+  margin: 0.45rem 0 0;
+  padding: 0.45rem 0.75rem;
+  border-radius: 0.85rem;
+  color: var(--sj-color-text);
+  background: color-mix(in srgb, var(--sj-color-surface) 86%, transparent);
+  font-size: 0.82rem;
+  line-height: 1.45;
 }
 
 @keyframes sj-first-open-line {

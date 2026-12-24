@@ -12,6 +12,6 @@ export default defineConfig({
   },
   test: {
     environment: "node",
-    include: ["tests/security-*.test.ts"],
+    include: ["tests/security-*.test.ts", "tests/next-redirect.test.ts"],
   },
 });

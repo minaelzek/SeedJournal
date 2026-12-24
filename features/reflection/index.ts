@@ -11,6 +11,9 @@ export {
 } from "./engine";
 export {
   composeGardenReply,
+  CRISIS_SUPPORT,
+  detectsDistress,
+  DISTRESS_REPLY,
   pageIsHeavy,
   quotedSpan,
 } from "./compose";

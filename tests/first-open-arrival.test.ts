@@ -46,6 +46,10 @@ describe("first-open home arrival", () => {
     ).toBe(false);
   });
 
+  it("does not treat arrival as a reason to hide the writing path", () => {
+    expect(FIRST_OPEN_BEATS[0].title).toBe("A seed is waiting.");
+  });
+
   it("keeps arrival copy free of grades and streaks", () => {
     const blob = FIRST_OPEN_BEATS.map(
       (beat) => `${beat.eyebrow} ${beat.title} ${beat.description}`,

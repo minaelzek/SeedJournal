@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   MagnifyingGlass,
   NotePencil,
+  Trash,
   X,
 } from "@phosphor-icons/react";
 import { useDeferredValue, useMemo, useState } from "react";
@@ -35,6 +36,7 @@ export interface ArchiveViewProps {
   onOpenEntry: (entryId: string) => void;
   onNewEntry: () => void;
   onBack?: () => void;
+  onDeleteDraft?: (entryId: string) => Promise<void> | void;
 }
 
 function todayLocalDayEnCa(): string {
@@ -50,31 +52,30 @@ export function ArchiveView({
   onOpenEntry,
   onNewEntry,
   onBack,
+  onDeleteDraft,
 }: ArchiveViewProps) {
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [category, setCategory] = useState<PromptCategory | "all">("all");
   const [tag, setTag] = useState("");
   const [onThisDay, setOnThisDay] = useState(false);
-  const memories = useMemo(
-    () => entries.filter((entry) => Boolean(entry.completedAt)),
-    [entries],
-  );
-  const tags = useMemo(() => collectArchiveTags(memories), [memories]);
+  const [draftsOnly, setDraftsOnly] = useState(false);
+  const pages = useMemo(() => [...entries], [entries]);
+  const tags = useMemo(() => collectArchiveTags(pages), [pages]);
   const todayLocalDay = useMemo(() => todayLocalDayEnCa(), []);
-  const results = useMemo(
-    () =>
-      searchEntries(memories, {
-        query: deferredQuery,
-        category,
-        tag,
-        onThisDayLocalDay: onThisDay ? todayLocalDay : undefined,
-      }),
-    [category, deferredQuery, memories, onThisDay, tag, todayLocalDay],
-  );
+  const results = useMemo(() => {
+    const found = searchEntries(pages, {
+      query: deferredQuery,
+      category,
+      tag,
+      onThisDayLocalDay: onThisDay ? todayLocalDay : undefined,
+    });
+    return draftsOnly ? found.filter((entry) => !entry.completedAt) : found;
+  }, [category, deferredQuery, draftsOnly, onThisDay, pages, tag, todayLocalDay]);
   const searching = Boolean(
-    query || category !== "all" || tag || onThisDay,
+    query || category !== "all" || tag || onThisDay || draftsOnly,
   );
+  const draftCount = pages.filter((entry) => !entry.completedAt).length;
 
   return (
     <section className="sj-archive" id="main-content" aria-label="Journal archive">
@@ -154,6 +155,16 @@ export function ArchiveView({
             >
               On this day
             </button>
+            {draftCount > 0 ? (
+              <button
+                type="button"
+                aria-pressed={draftsOnly}
+                onClick={() => setDraftsOnly((current) => !current)}
+                className="sj-archive__chip"
+              >
+                Drafts
+              </button>
+            ) : null}
           </div>
           {onThisDay ? (
             <p className="sj-archive__on-this-day-note">
@@ -185,7 +196,7 @@ export function ArchiveView({
             <p className="sj-archive__count">
               {searching
                 ? `${results.length} ${results.length === 1 ? "entry" : "entries"} found`
-                : `${results.length} ${results.length === 1 ? "memory" : "memories"}`}
+                : `${results.length} ${results.length === 1 ? "page" : "pages"}`}
             </p>
             <ol className="sj-archive__list">
               {results.map((entry) => (
@@ -193,6 +204,11 @@ export function ArchiveView({
                   <EntryRow
                     entry={entry}
                     onOpen={() => onOpenEntry(entry.id)}
+                    onDeleteDraft={
+                      !entry.completedAt && onDeleteDraft
+                        ? () => onDeleteDraft(entry.id)
+                        : undefined
+                    }
                   />
                 </li>
               ))}
@@ -206,6 +222,7 @@ export function ArchiveView({
               setCategory("all");
               setTag("");
               setOnThisDay(false);
+              setDraftsOnly(false);
             }}
             onNewEntry={onNewEntry}
           />
@@ -218,45 +235,85 @@ export function ArchiveView({
 function EntryRow({
   entry,
   onOpen,
+  onDeleteDraft,
 }: {
   entry: DecryptedJournalEntry;
   onOpen: () => void;
+  onDeleteDraft?: () => Promise<void> | void;
 }) {
+  const [confirming, setConfirming] = useState(false);
   const timestamp = entry.completedAt ?? entry.updatedAt;
+  const isDraft = !entry.completedAt;
   const title =
     entry.payload.title.trim() ||
     entry.payload.seedInsight.trim() ||
     entry.payload.prompt.renderedText;
   return (
-    <button type="button" onClick={onOpen} className="sj-archive__row sj-control">
-      <span
-        className="sj-archive__petal-mark"
-        aria-hidden="true"
-      />
-      <time dateTime={new Date(timestamp).toISOString()}>
-        {new Intl.DateTimeFormat(undefined, {
-          month: "short",
-          day: "numeric",
-          year: "numeric",
-        }).format(timestamp)}
-      </time>
-      <span>
-        <span className="sj-archive__row-title">{title}</span>
-        <span className="sj-archive__row-excerpt">
-          {entryExcerpt(entry.payload.body)}
-        </span>
-        <span className="sj-archive__row-form">Memory petal</span>
-        {entry.payload.tags.length > 0 ? (
-          <span className="sj-archive__tags">
-            {entry.payload.tags.slice(0, 3).map((tag) => (
-              <span className="sj-archive__tag" key={tag}>
-                {tag}
-              </span>
-            ))}
+    <div className="sj-archive__row-wrap">
+      <button type="button" onClick={onOpen} className="sj-archive__row sj-control">
+        <span
+          className="sj-archive__petal-mark"
+          aria-hidden="true"
+        />
+        <time dateTime={new Date(timestamp).toISOString()}>
+          {new Intl.DateTimeFormat(undefined, {
+            month: "short",
+            day: "numeric",
+            year: "numeric",
+          }).format(timestamp)}
+        </time>
+        <span>
+          <span className="sj-archive__row-title">{title}</span>
+          <span className="sj-archive__row-excerpt">
+            {entryExcerpt(entry.payload.body)}
           </span>
-        ) : null}
-      </span>
-    </button>
+          {isDraft ? (
+            <span className="sj-archive__draft-badge">Draft</span>
+          ) : (
+            <span className="sj-archive__row-form">Memory petal</span>
+          )}
+          {entry.payload.tags.length > 0 ? (
+            <span className="sj-archive__tags">
+              {entry.payload.tags.slice(0, 3).map((tag) => (
+                <span className="sj-archive__tag" key={tag}>
+                  {tag}
+                </span>
+              ))}
+            </span>
+          ) : null}
+        </span>
+      </button>
+      {onDeleteDraft ? (
+        confirming ? (
+          <div className="sj-archive__draft-confirm" role="group" aria-label="Delete this draft">
+            <button
+              type="button"
+              className="sj-archive__ghost-btn"
+              onClick={() => void onDeleteDraft()}
+            >
+              Delete draft
+            </button>
+            <button
+              type="button"
+              className="sj-archive__ghost-btn"
+              onClick={() => setConfirming(false)}
+            >
+              Keep it
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="sj-archive__draft-delete"
+            aria-label="Delete draft"
+            onClick={() => setConfirming(true)}
+          >
+            <Trash aria-hidden size={16} />
+            Delete
+          </button>
+        )
+      ) : null}
+    </div>
   );
 }
 

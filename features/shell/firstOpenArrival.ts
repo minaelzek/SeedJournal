@@ -1,7 +1,7 @@
 /**
  * First-open arrival on the home garden.
- * One line, alone. The journal button waits until the beat ends.
- * Reduced motion never plays, so the button is there immediately.
+ * A gentle decorative beat. The writing CTA stays visible and clickable.
+ * Reduced motion never plays the film.
  * Plays once for a seed so welcome → home is a single beat.
  */
 

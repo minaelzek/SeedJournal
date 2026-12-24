@@ -1125,11 +1125,20 @@
 
 .sj-converse[data-phase="writing"],
 .sj-converse[data-phase="listening"] {
-  --sj-converse-limit: min(40dvh, 22rem);
+  --sj-converse-limit: min(58dvh, 32rem);
+}
+
+.sj-converse[data-stage="reflection-offered"],
+.sj-converse[data-stage="second-reflection-offered"] {
+  --sj-converse-limit: min(70dvh, 38rem);
 }
 
 .sj-converse[data-return-bud] {
   --sj-converse-limit: min(56dvh, 30rem);
+}
+
+.sj-converse[data-crisis] {
+  --sj-converse-limit: min(74dvh, 40rem);
 }
 
 /* Keyboard only. A closed keyboard must stay at the phase cap so the crown remains visible. */
@@ -1381,6 +1390,74 @@
   line-height: 1.4;
 }
 
+.sj-converse__meta {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 0.35rem;
+}
+
+.sj-converse__chips,
+.sj-converse__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+}
+
+.sj-converse__chip,
+.sj-converse__tag {
+  min-height: 1.85rem;
+  padding: 0 0.65rem;
+  border: 1px solid var(--sj-color-border);
+  border-radius: 999px;
+  color: var(--sj-color-text-muted);
+  background: transparent;
+  font: 500 0.72rem/1 var(--sj-font-ui);
+  cursor: pointer;
+}
+
+.sj-converse__chip[aria-pressed="true"] {
+  color: var(--sj-color-text);
+  border-color: color-mix(in srgb, var(--sj-color-blossom) 55%, var(--sj-color-border));
+  background: color-mix(in srgb, var(--sj-color-blossom) 8%, var(--sj-color-surface));
+}
+
+.sj-converse__tag-input {
+  min-height: 1.85rem;
+  min-width: 6.5rem;
+  padding: 0 0.55rem;
+  border: 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--sj-color-border) 80%, transparent);
+  color: var(--sj-color-text);
+  background: transparent;
+  font: 500 0.78rem/1.2 var(--sj-font-ui);
+}
+
+.sj-crisis {
+  margin-top: 0.65rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--sj-color-border) 88%, transparent);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--sj-color-surface) 88%, white);
+}
+
+.sj-crisis p {
+  margin: 0;
+  color: var(--sj-color-text);
+  font-family: var(--sj-font-ui);
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+
+.sj-crisis p + p {
+  margin-top: 0.4rem;
+}
+
+.sj-crisis a {
+  color: var(--sj-color-text);
+  font-weight: 650;
+}
+
 .sj-converse__said {
   margin: 0;
   padding: 0.65rem 0.8rem;
@@ -1414,6 +1491,30 @@
 
 .sj-converse__composer:has(.sj-converse__mic) {
   grid-template-columns: minmax(0, 1fr) 2.75rem;
+}
+
+.sj-converse__composer[data-split] {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.sj-converse__composer[data-split]:has(.sj-converse__mic) {
+  grid-template-columns: minmax(0, 1fr) 2.75rem;
+}
+
+.sj-converse__composer[data-split] .sj-converse__field {
+  grid-column: 1;
+}
+
+.sj-converse__composer[data-split] .sj-converse__field:not(.sj-converse__field--answer) {
+  grid-row: 1;
+}
+
+.sj-converse__composer[data-split] .sj-converse__field--answer {
+  grid-row: 2;
+}
+
+.sj-converse__composer[data-split] .sj-converse__mic {
+  grid-row: 2;
 }
 
 .sj-converse__field {

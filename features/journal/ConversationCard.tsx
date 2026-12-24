@@ -6,9 +6,14 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type FocusEvent,
+  type KeyboardEvent,
   type MouseEvent,
 } from "react";
+import {
+  CRISIS_SUPPORT,
+  detectsDistress,
+} from "@/features/reflection";
+import type { PromptCategory } from "@/lib/contracts";
 import type { RitualState } from "./ritual-machine";
 import type { SaveState } from "./types";
 import {
@@ -23,6 +28,19 @@ import {
 
 type VoiceField = "body" | "follow-up" | "second";
 
+const CATEGORY_CHIPS: ReadonlyArray<{
+  value: PromptCategory;
+  label: string;
+}> = [
+  { value: "moment", label: "Moment" },
+  { value: "feeling", label: "Feeling" },
+  { value: "relationship", label: "Relationship" },
+  { value: "decision", label: "Decision" },
+  { value: "change", label: "Change" },
+  { value: "gratitude", label: "Gratitude" },
+  { value: "open", label: "Open" },
+];
+
 function subscribeSpeechSupport() {
   return () => undefined;
 }
@@ -30,9 +48,6 @@ function subscribeSpeechSupport() {
 function speechSupportOnServer() {
   return false;
 }
-
-/** WebKit blurs with a null relatedTarget when the keyboard closes. */
-const KEYBOARD_BLUR_MS = 80;
 
 const FIELD_LIMIT: Record<VoiceField, number> = {
   body: 200_000,
@@ -48,6 +63,47 @@ function SaveStatus({ label }: { label: string }) {
   );
 }
 
+function continueHint(): string {
+  if (typeof navigator !== "undefined" && /Mac|iPhone|iPad/u.test(navigator.platform)) {
+    return "⌘↵ to continue";
+  }
+  return "Ctrl+Enter to continue";
+}
+
+function isContinueChord(event: KeyboardEvent<HTMLElement>): boolean {
+  return event.key === "Enter" && (event.metaKey || event.ctrlKey);
+}
+
+export function CrisisSupportCard() {
+  return (
+    <aside className="sj-crisis" aria-label="Crisis support">
+      <p>
+        If you need someone now, you can reach a person who will listen.
+        There is no judgment here.
+      </p>
+      <p>
+        In the US and Canada,{" "}
+        <a href={CRISIS_SUPPORT.lifelineTel}>call 988</a>
+        {" or "}
+        <a href={CRISIS_SUPPORT.lifelineSms}>text 988</a>
+        {" "}
+        ({CRISIS_SUPPORT.lifelineLabel}).
+      </p>
+      <p>
+        Elsewhere,{" "}
+        <a
+          href={CRISIS_SUPPORT.internationalUrl}
+          rel="noreferrer"
+          target="_blank"
+        >
+          {CRISIS_SUPPORT.internationalLabel}
+        </a>{" "}
+        lists local helplines.
+      </p>
+    </aside>
+  );
+}
+
 export interface ConversationCardProps {
   state: RitualState;
   saveState: SaveState;
@@ -58,9 +114,9 @@ export interface ConversationCardProps {
   onFollowUp: (response: string) => void;
   onSecondFollowUp: (response: string) => void;
   onBlur: () => void;
-  /** Focus has left the card, so a garden line can arrive without a button. */
-  onSettle: (field: "body" | "follow-up", value: string) => void;
   onInsight: (seedInsight: string) => void;
+  onCategory?: (category: PromptCategory) => void;
+  onTags?: (tags: string[]) => void;
   onReturnBud?: (scheduled: boolean) => void;
   resumed?: boolean;
   onFresh?: () => void;
@@ -80,8 +136,9 @@ export function ConversationCard({
   onFollowUp,
   onSecondFollowUp,
   onBlur,
-  onSettle,
   onInsight,
+  onCategory,
+  onTags,
   onReturnBud,
   resumed = false,
   onFresh,
@@ -96,6 +153,7 @@ export function ConversationCard({
   );
   const [listening, setListening] = useState(false);
   const [voiceNote, setVoiceNote] = useState("");
+  const [tagDraft, setTagDraft] = useState("");
   const activeField: VoiceField =
     state.stage === "second-reflection-offered"
       ? "second"
@@ -115,9 +173,6 @@ export function ConversationCard({
   const answerRef = useRef<HTMLTextAreaElement>(null);
   const leaveRef = useRef<HTMLButtonElement>(null);
   const cardRef = useRef<HTMLElement>(null);
-  const settleTimer = useRef<number | null>(null);
-  const controlHoldTimer = useRef<number | null>(null);
-  const controlHeld = useRef(false);
 
   const question =
     state.stage === "second-reflection-offered"
@@ -131,14 +186,19 @@ export function ConversationCard({
   const showSkip = asks && answer.trim().length === 0;
   const showOpening = state.entry.kind === "revisit";
   const receiving = state.stage === "nurtured" || isCompleting;
-  const saidBody = question ? state.entry.body.trim() : "";
   const awaitingSeed = !question && !receiving;
   const quietReply = Boolean(question && !asks && !receiving && hasBody);
   const returnBudWaiting = state.entry.returnBud?.state === "waiting";
   const showReturnBud = Boolean(onReturnBud) && hasBody && !awaitingSeed;
+  const showCrisis =
+    detectsDistress(state.entry.body) ||
+    detectsDistress(state.entry.followUp?.response ?? "") ||
+    detectsDistress(state.entry.secondFollowUp?.response ?? "") ||
+    Boolean(question?.id.includes("distress")) ||
+    Boolean(question?.renderedText.includes("988"));
 
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => {
+    const onKey = (event: globalThis.KeyboardEvent) => {
       if (event.key !== "Escape") return;
       const dialog = document.querySelector('[role="dialog"]');
       if (dialog instanceof HTMLElement) {
@@ -155,13 +215,6 @@ export function ConversationCard({
 
   useEffect(() => {
     return () => captureRef.current?.stop();
-  }, []);
-
-  useEffect(() => {
-    return () => {
-      if (settleTimer.current !== null) window.clearTimeout(settleTimer.current);
-      if (controlHoldTimer.current !== null) window.clearTimeout(controlHoldTimer.current);
-    };
   }, []);
 
   useEffect(() => {
@@ -244,6 +297,15 @@ export function ConversationCard({
     publish(field, value);
   };
 
+  const continueFromKeyboard = (event: KeyboardEvent<HTMLElement>) => {
+    if (!isContinueChord(event)) return;
+    event.preventDefault();
+    if (!hasBody || receiving) return;
+    stopVoice();
+    if (awaitingSeed) onSend();
+    else onLeave();
+  };
+
   const phase = listening
     ? "listening"
     : hasBody || question
@@ -283,50 +345,6 @@ export function ConversationCard({
     next?.focus({ preventScroll: true });
   };
 
-  const insideCard = (node: EventTarget | null) =>
-    node instanceof Node && Boolean(cardRef.current?.contains(node));
-
-  const clearSettle = () => {
-    if (settleTimer.current === null) return;
-    window.clearTimeout(settleTimer.current);
-    settleTimer.current = null;
-  };
-
-  const holdForControl = () => {
-    controlHeld.current = true;
-    clearSettle();
-    if (controlHoldTimer.current !== null) window.clearTimeout(controlHoldTimer.current);
-    controlHoldTimer.current = window.setTimeout(() => {
-      controlHeld.current = false;
-      controlHoldTimer.current = null;
-    }, 500);
-  };
-
-  const releaseField = (
-    field: "body" | "follow-up",
-    value: string,
-    event: FocusEvent<HTMLElement>,
-  ) => {
-    onBlur();
-    if (controlHeld.current) {
-      controlHeld.current = false;
-      return;
-    }
-    const next = event.relatedTarget;
-    if (insideCard(next)) return;
-    if (next != null) {
-      onSettle(field, value);
-      return;
-    }
-    clearSettle();
-    settleTimer.current = window.setTimeout(() => {
-      settleTimer.current = null;
-      if (controlHeld.current) return;
-      if (insideCard(document.activeElement)) return;
-      onSettle(field, value);
-    }, KEYBOARD_BLUR_MS);
-  };
-
   useEffect(() => {
     if (!asks || receiving) return;
     const frame = window.requestAnimationFrame(() => {
@@ -334,6 +352,16 @@ export function ConversationCard({
     });
     return () => window.cancelAnimationFrame(frame);
   }, [asks, question?.id, receiving]);
+
+  useEffect(() => {
+    if (!showCrisis) return;
+    const frame = window.requestAnimationFrame(() => {
+      cardRef.current
+        ?.querySelector(".sj-crisis")
+        ?.scrollIntoView({ block: "nearest" });
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [showCrisis]);
 
   useEffect(() => {
     if (!quietReply) return;
@@ -357,6 +385,18 @@ export function ConversationCard({
       </p>
     ) : null;
 
+  const addTag = () => {
+    const next = tagDraft.trim();
+    if (!next || !onTags) return;
+    const existing = state.entry.tags.map((tag) => tag.toLocaleLowerCase());
+    if (existing.includes(next.toLocaleLowerCase())) {
+      setTagDraft("");
+      return;
+    }
+    onTags([...state.entry.tags, next].slice(0, 12));
+    setTagDraft("");
+  };
+
   return (
     <>
       <div className="sj-converse__veil" aria-hidden="true" />
@@ -367,15 +407,11 @@ export function ConversationCard({
         data-phase={phase}
         data-stage={state.stage}
         data-return-bud={showReturnBud || undefined}
+        data-crisis={showCrisis || undefined}
         data-alert={completionError ? "true" : undefined}
         aria-labelledby={showOpening ? "sj-converse-prompt" : undefined}
         aria-label={showOpening ? undefined : "Journal"}
         onMouseDown={focusSheet}
-        onPointerDown={(event) => {
-          const target = event.target;
-          if (!(target instanceof Element)) return;
-          if (target.closest("button")) holdForControl();
-        }}
       >
         <div className="sj-converse__bar">
           <button
@@ -415,12 +451,6 @@ export function ConversationCard({
               {state.entry.prompt.renderedText}
             </p>
           ) : null}
-          {saidBody ? (
-            <div className="sj-turn sj-turn--you">
-              <span className="sj-turn__who">You</span>
-              <p className="sj-converse__said">{saidBody}</p>
-            </div>
-          ) : null}
           {earlierQuestion ? (
             <div className="sj-converse__earlier">
               <p className="sj-converse__ask">{earlierQuestion.renderedText}</p>
@@ -448,40 +478,28 @@ export function ConversationCard({
             Your sakura is receiving your care…
           </p>
         ) : (
-          <div className="sj-converse__composer">
-            {asks ? null : (
-              <label className="sj-converse__sr" htmlFor="journal-body">
-                Journal entry
-              </label>
-            )}
-            {asks ? null : (
-              <textarea
-                id="journal-body"
-                ref={bodyRef}
-                className="sj-converse__field"
-                data-converse-control="body"
-                value={state.entry.body}
-                placeholder="Write to the seed…"
-                onKeyDown={(event) => {
-                  if (event.key !== "Enter" || event.shiftKey) return;
-                  event.preventDefault();
-                  if (!hasBody || receiving) return;
-                  stopVoice();
-                  onSend();
-                }}
-                maxLength={FIELD_LIMIT.body}
-                rows={3}
-                autoFocus
-                spellCheck
-                onFocus={() =>
-                  setFocusChoice({ stage: state.stage, field: "body" })
-                }
-                onChange={(event) => onFieldInput("body", event.target.value)}
-                onBlur={(event) =>
-                  releaseField("body", event.currentTarget.value, event)
-                }
-              />
-            )}
+          <div className="sj-converse__composer" data-split={asks || undefined}>
+            <label className="sj-converse__sr" htmlFor="journal-body">
+              Journal entry
+            </label>
+            <textarea
+              id="journal-body"
+              ref={bodyRef}
+              className="sj-converse__field"
+              data-converse-control="body"
+              value={state.entry.body}
+              placeholder="Write to the seed…"
+              onKeyDown={continueFromKeyboard}
+              maxLength={FIELD_LIMIT.body}
+              rows={asks ? 2 : 3}
+              autoFocus={!asks}
+              spellCheck
+              onFocus={() =>
+                setFocusChoice({ stage: state.stage, field: "body" })
+              }
+              onChange={(event) => onFieldInput("body", event.target.value)}
+              onBlur={() => onBlur()}
+            />
             {asks ? (
               <textarea
                 id={answerId}
@@ -494,6 +512,7 @@ export function ConversationCard({
                 maxLength={FIELD_LIMIT["follow-up"]}
                 rows={2}
                 spellCheck
+                onKeyDown={continueFromKeyboard}
                 onFocus={() =>
                   setFocusChoice({
                     stage: state.stage,
@@ -511,13 +530,7 @@ export function ConversationCard({
                     event.target.value,
                   )
                 }
-                onBlur={(event) => {
-                  if (state.stage === "second-reflection-offered") {
-                    onBlur();
-                    return;
-                  }
-                  releaseField("follow-up", event.currentTarget.value, event);
-                }}
+                onBlur={() => onBlur()}
               />
             ) : null}
             {canSpeak ? (
@@ -537,11 +550,76 @@ export function ConversationCard({
             ) : null}
           </div>
         )}
+        {showCrisis && !receiving ? <CrisisSupportCard /> : null}
+        {!receiving && (onCategory || onTags) ? (
+          <div className="sj-converse__meta">
+            {onCategory ? (
+              <div
+                className="sj-converse__chips"
+                role="group"
+                aria-label="Optional category"
+              >
+                {CATEGORY_CHIPS.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    className="sj-converse__chip"
+                    aria-pressed={state.entry.prompt.category === item.value}
+                    onClick={() => onCategory(item.value)}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            {onTags ? (
+              <div className="sj-converse__tags">
+                {state.entry.tags.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className="sj-converse__tag"
+                    aria-label={`Remove tag ${tag}`}
+                    onClick={() =>
+                      onTags(state.entry.tags.filter((item) => item !== tag))
+                    }
+                  >
+                    {tag}
+                  </button>
+                ))}
+                <label className="sj-converse__sr" htmlFor="journal-tag">
+                  Add a tag
+                </label>
+                <input
+                  id="journal-tag"
+                  className="sj-converse__tag-input"
+                  value={tagDraft}
+                  maxLength={32}
+                  placeholder="Add a tag"
+                  onChange={(event) => setTagDraft(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter") return;
+                    event.preventDefault();
+                    addTag();
+                  }}
+                  onBlur={() => {
+                    if (tagDraft.trim()) addTag();
+                    onBlur();
+                  }}
+                />
+              </div>
+            ) : null}
+          </div>
+        ) : null}
         {awaitingSeed ? (
           <p className="sj-converse__hint" id="sj-send-hint">
-            Send this to the seed. It answers before the tree grows.
+            Send this to the seed when you are ready. {continueHint()}.
           </p>
-        ) : null}
+        ) : (
+          <p className="sj-converse__hint" id="sj-send-hint">
+            {continueHint()}.
+          </p>
+        )}
 
         {listening ? (
           <p className="sj-converse__listening" role="status">
@@ -568,13 +646,8 @@ export function ConversationCard({
             maxLength={1_000}
             placeholder="A sentence worth keeping, if you want one."
             onChange={(event) => onInsight(event.target.value)}
-            onBlur={(event) => {
-              if (state.stage !== "reflection-offered") {
-                onBlur();
-                return;
-              }
-              releaseField("follow-up", answer, event);
-            }}
+            onBlur={() => onBlur()}
+            onKeyDown={continueFromKeyboard}
           />
         ) : null}
         {showReturnBud ? (
