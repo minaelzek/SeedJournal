@@ -168,6 +168,23 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
+.sj-skip-link {
+  position: fixed;
+  z-index: 100;
+  top: 0.75rem;
+  left: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 0.875rem;
+  color: #f5f3ed;
+  background: #a75d58;
+  transform: translateY(-180%);
+  transition: transform 160ms ease;
+}
+
+.sj-skip-link:focus {
+  transform: translateY(0);
+}
+
 /**
  * Shared 100k control craft — press / hover / focus physics for product CTAs.
  * Feature sheets opt in via .sj-control or semantic button classes.
@@ -222,6 +239,25 @@ a {
 :focus-visible {
   outline: 2px solid var(--color-focus);
   outline-offset: 3px;
+}
+
+.sj-site-footer {
+  display: flex;
+  justify-content: center;
+  gap: 1.25rem;
+  padding: 1.25rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  color: var(--color-text-secondary);
+  font-size: 0.82rem;
+}
+
+.sj-site-footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.sj-site-footer a:hover,
+.sj-site-footer a:focus-visible {
+  color: var(--color-text-primary);
 }
 
 @media (prefers-reduced-motion: reduce) {

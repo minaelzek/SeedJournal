@@ -3,6 +3,7 @@ import { getDb } from "@/db";
 import { entries } from "@/db/schema";
 import { resolveApiAccount } from "@/lib/auth/account";
 import { ensureAccountDataKey } from "@/lib/auth/account-key";
+import { PREVIEW_SUBJECT_ID } from "@/lib/auth/preview";
 import { apiJson, issueCsrf, withApi } from "../_shared/http";
 
 export const GET = withApi(async (request: Request) => {
@@ -32,6 +33,7 @@ export const GET = withApi(async (request: Request) => {
       dataKey,
       journal: { entryCount },
       csrfToken: csrf.token,
+      preview: account.authSubjectId === PREVIEW_SUBJECT_ID,
     },
     { headers },
   );

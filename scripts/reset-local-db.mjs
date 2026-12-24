@@ -60,6 +60,7 @@ function quoteWindowsArgument(value) {
 }
 
 const resetSql = [
+  "DROP TABLE IF EXISTS rate_limits",
   "DROP TABLE IF EXISTS growth_events",
   "DROP TABLE IF EXISTS entries",
   "DROP TABLE IF EXISTS vaults",
@@ -77,7 +78,7 @@ try {
   await runWrangler([
     "d1",
     "execute",
-    "seed-journal-d1",
+    "seedjournal",
     "--local",
     "--config",
     configPath,
@@ -91,7 +92,7 @@ try {
     "d1",
     "migrations",
     "apply",
-    "seed-journal-d1",
+    "seedjournal",
     "--local",
     "--config",
     configPath,

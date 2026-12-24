@@ -155,29 +155,37 @@ export function LivingSakuraLab() {
 
   useEffect(() => {
     const capture = readCaptureParamsFromWindow();
-    setJournalCount(capture.journalCount);
-    setNewestGrowthUnits(capture.newestGrowthUnits);
-    setViewYaw(capture.viewYaw);
-    setClean(capture.clean);
-    setStaticCapture(capture.staticCapture);
-    setStructureOnly(capture.structureOnly);
-    setRevealMode(capture.revealMode);
-    setRootSeed(capture.rootSeed);
-    setWeatherKind(capture.weatherKind);
-    setAnnouncement(
-      `${phaseFor(capture.journalCount)} — shaped by ${capture.journalCount.toLocaleString()} completed journals.`,
-    );
-    setParamsReady(true);
-    if (!capture.clean) setCaptureReady(true);
+    const apply = window.setTimeout(() => {
+      setJournalCount(capture.journalCount);
+      setNewestGrowthUnits(capture.newestGrowthUnits);
+      setViewYaw(capture.viewYaw);
+      setClean(capture.clean);
+      setStaticCapture(capture.staticCapture);
+      setStructureOnly(capture.structureOnly);
+      setRevealMode(capture.revealMode);
+      setRootSeed(capture.rootSeed);
+      setWeatherKind(capture.weatherKind);
+      setAnnouncement(
+        `${phaseFor(capture.journalCount)} — shaped by ${capture.journalCount.toLocaleString()} completed journals.`,
+      );
+      setParamsReady(true);
+      if (!capture.clean) setCaptureReady(true);
+    }, 0);
+    return () => window.clearTimeout(apply);
   }, []);
 
   // Founder still-pack: settle after params + model stats land.
   useEffect(() => {
     if (!paramsReady || !clean) return;
-    setCaptureReady(false);
-    if (stats.branches <= 0 && journalCount > 0) return;
+    const reset = window.setTimeout(() => setCaptureReady(false), 0);
+    if (stats.branches <= 0 && journalCount > 0) {
+      return () => window.clearTimeout(reset);
+    }
     const timer = window.setTimeout(() => setCaptureReady(true), 550);
-    return () => window.clearTimeout(timer);
+    return () => {
+      window.clearTimeout(reset);
+      window.clearTimeout(timer);
+    };
   }, [
     clean,
     journalCount,

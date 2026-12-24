@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 interface AuthProviders {
   google: { enabled: boolean; clientId?: string };
   apple: { enabled: boolean; clientId?: string };
   localGarden: boolean;
+  previewGarden: boolean;
 }
 
 declare global {
@@ -51,7 +52,37 @@ export function WelcomeSignIn() {
   const [providers, setProviders] = useState<AuthProviders>();
   const [error, setError] = useState<string>();
   const [pending, setPending] = useState(false);
+  const [previewKey, setPreviewKey] = useState("");
   const googleButton = useRef<HTMLDivElement>(null);
+
+  const completeSocial = useCallback(
+    async (provider: "google" | "apple", idToken: string) => {
+      setPending(true);
+      setError(undefined);
+      try {
+        const token = await ensureCsrf();
+        const response = await fetch("/api/auth/social", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: {
+            "content-type": "application/json",
+            "x-seedjournal-csrf": token,
+          },
+          body: JSON.stringify({ provider, idToken }),
+        });
+        if (!response.ok) {
+          throw new Error("sign-in");
+        }
+        window.location.assign("/?arrive=1");
+      } catch {
+        setError(
+          "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
+        );
+        setPending(false);
+      }
+    },
+    [],
+  );
 
   useEffect(() => {
     void fetch("/api/auth/providers", { cache: "no-store" })
@@ -64,6 +95,7 @@ export function WelcomeSignIn() {
           google: { enabled: false },
           apple: { enabled: false },
           localGarden: process.env.NODE_ENV !== "production",
+          previewGarden: false,
         });
       });
   }, []);
@@ -86,40 +118,42 @@ export function WelcomeSignIn() {
           void completeSocial("google", response.credential);
         },
       });
+      const width = Math.max(
+        240,
+        Math.min(320, Math.floor(mount.getBoundingClientRect().width) || 320),
+      );
       window.google.accounts.id.renderButton(mount, {
         theme: "outline",
         size: "large",
         shape: "pill",
         text: "continue_with",
-        width: 320,
+        width,
       });
     };
     document.head.appendChild(script);
     return () => {
       script.remove();
     };
-  }, [providers]);
+  }, [completeSocial, providers]);
 
-  const completeSocial = async (provider: "google" | "apple", idToken: string) => {
+  const continuePreview = async () => {
     setPending(true);
     setError(undefined);
     try {
       const token = await ensureCsrf();
-      const response = await fetch("/api/auth/social", {
+      const response = await fetch("/api/auth/preview-session", {
         method: "POST",
         credentials: "same-origin",
         headers: {
           "content-type": "application/json",
           "x-seedjournal-csrf": token,
         },
-        body: JSON.stringify({ provider, idToken }),
+        body: JSON.stringify({ previewKey }),
       });
-      if (!response.ok) {
-        throw new Error("sign-in");
-      }
+      if (!response.ok) throw new Error("preview");
       window.location.assign("/?arrive=1");
     } catch {
-      setError("The garden could not open that sign-in. Please try again.");
+      setError("That test garden key was not accepted.");
       setPending(false);
     }
   };
@@ -155,6 +189,8 @@ export function WelcomeSignIn() {
       window.AppleID?.auth.init({
         clientId: providers.apple.clientId,
         scope: "name email",
+        // Apple and Google must allow this exact origin. On workers.dev that is
+        // the URL Wrangler prints; a later custom domain is this origin too.
         redirectURI: window.location.origin,
         usePopup: true,
       });
@@ -163,7 +199,9 @@ export function WelcomeSignIn() {
       if (!idToken) throw new Error("apple");
       await completeSocial("apple", idToken);
     } catch {
-      setError("Apple sign-in did not finish.");
+      setError(
+        "Apple sign-in did not finish. You can try again, or continue with Google.",
+      );
       setPending(false);
     }
   };
@@ -197,13 +235,49 @@ export function WelcomeSignIn() {
           Continue in this garden
         </button>
       ) : null}
+      {providers?.previewGarden ? (
+        <form
+          className="sj-welcome__preview"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void continuePreview();
+          }}
+        >
+          <p className="sj-welcome__preview-banner" role="status">
+            Preview mode is on. This opens a shared test garden, not a private
+            Google or Apple journal. Remove the preview key before a public
+            launch.
+          </p>
+          <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
+            Test garden key
+          </label>
+          <input
+            id="sj-preview-key"
+            className="sj-welcome__preview-input"
+            type="password"
+            name="previewKey"
+            autoComplete="off"
+            value={previewKey}
+            onChange={(event) => setPreviewKey(event.target.value)}
+            disabled={pending}
+          />
+          <button
+            type="submit"
+            className="sj-welcome__cta"
+            disabled={pending || previewKey.trim().length === 0}
+          >
+            Open a test garden
+          </button>
+        </form>
+      ) : null}
       {!providers ? (
         <p className="sj-welcome__footnote">Opening the gate…</p>
       ) : null}
       {providers &&
       !providers.google.enabled &&
       !providers.apple.enabled &&
-      !providers.localGarden ? (
+      !providers.localGarden &&
+      !providers.previewGarden ? (
         <p className="sj-welcome__footnote">
           This garden opens with Google or Apple. Sign-in is not ready on
           this host yet.

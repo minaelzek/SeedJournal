@@ -162,31 +162,7 @@ export function JournalRitual({
     dispatch({ type: "begin-writing" });
   }, [layout, state.stage]);
 
-  useEffect(() => {
-    if (layout !== "card" || state.stage !== "writing") return;
-    if (!state.entry.body.trim()) return;
-    const preview = composeGardenReply({
-      text: state.entry.body,
-      renderedPrompt: state.entry.prompt.renderedText,
-      turn: 1,
-    });
-    if (!preview.renderedText) return;
-    const timer = window.setTimeout(() => {
-      dispatch({
-        type: "offer-reflection",
-        previousBodies,
-        previousFollowUpIds,
-      });
-    }, CONVERSATION_OFFER_MS);
-    return () => window.clearTimeout(timer);
-  }, [
-    layout,
-    previousBodies,
-    previousFollowUpIds,
-    state.entry.body,
-    state.entry.prompt.renderedText,
-    state.stage,
-  ]);
+  // The card offers a garden line after Send or when focus leaves, never on a typing timer.
 
   useEffect(() => {
     if (layout !== "card" || state.stage !== "nurtured") return;
@@ -457,6 +433,9 @@ export function JournalRitual({
         }}
         onInsight={(seedInsight) =>
           dispatch({ type: "set-seed-insight", seedInsight })
+        }
+        onReturnBud={(scheduled) =>
+          dispatch({ type: "set-return-bud", scheduled })
         }
         resumed={resumed}
         onFresh={onFresh}

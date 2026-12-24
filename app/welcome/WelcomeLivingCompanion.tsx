@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useState, useSyncExternalStore } from "react";
 
 import { canUseWebGL, resolveLivingGardenTier } from "@/features/garden/canUseWebGL";
 import { GardenErrorBoundary } from "@/features/garden/GardenErrorBoundary";
@@ -27,15 +27,26 @@ function WelcomeGardenVoid({ reason }: { reason: "pending" | "seed" }) {
   );
 }
 
-export function WelcomeLivingCompanion() {
-  const [mounted, setMounted] = useState(false);
-  const [rootSeed, setRootSeed] = useState<string>();
-  const [livingFailed, setLivingFailed] = useState(false);
+function subscribeNoop() {
+  return () => undefined;
+}
 
-  useEffect(() => {
-    setRootSeed(ensurePendingTreeSeed());
-    setMounted(true);
-  }, []);
+function clientMounted() {
+  return true;
+}
+
+function serverMounted() {
+  return false;
+}
+
+export function WelcomeLivingCompanion() {
+  const mounted = useSyncExternalStore(
+    subscribeNoop,
+    clientMounted,
+    serverMounted,
+  );
+  const [livingFailed, setLivingFailed] = useState(false);
+  const rootSeed = mounted ? ensurePendingTreeSeed() : undefined;
 
   const onLivingError = useCallback(() => {
     setLivingFailed(true);

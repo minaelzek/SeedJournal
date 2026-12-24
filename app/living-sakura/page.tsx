@@ -1,13 +1,17 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 
 import { LivingSakuraLab } from "@/features/garden/living-sakura/LivingSakuraLab";
+import { labSurfacesEnabled } from "@/lib/lab-surfaces";
 
 export const metadata: Metadata = {
-  title: "Living Sakura · Seed Journal",
+  title: "Living Sakura lab",
   description:
-    "Meet Seed Journal’s living Sakura — each completed journal leaves a permanent memory petal, and the tree flourishes over time.",
+    "Internal Living Sakura study surface for Seed Journal. Not part of the private journal.",
+  robots: { index: false, follow: false },
 };
 
 export default function LivingSakuraStudyPage() {
+  if (!labSurfacesEnabled()) notFound();
   return <LivingSakuraLab />;
 }

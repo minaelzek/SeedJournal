@@ -1,18 +1,23 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { SkipLink } from "@/features/shell/SkipLink";
 import "./privacy.css";
 
 export const metadata: Metadata = {
   title: "Privacy",
   description:
-    "What Seed Journal encrypts, what a signed-in session can open, and what an export cannot do.",
+    "What Seed Journal encrypts, what a signed-in session can open, and how export and restore work.",
+  robots: { index: true, follow: true },
 };
 
 export default function PrivacyPage() {
   return (
     <main className="sj-privacy" id="main-content">
+      <SkipLink />
       <nav className="sj-privacy__nav" aria-label="Privacy">
         <Link href="/welcome">Seed Journal</Link>
+        {" · "}
+        <Link href="/terms">Terms</Link>
       </nav>
       <article>
         <p className="sj-privacy__eyebrow">A private garden</p>
@@ -36,10 +41,10 @@ export default function PrivacyPage() {
         <section>
           <h2>What a signed-in session can open</h2>
           <p>
-            Sign-in is with Google or Apple. There is no separate passphrase.
-            After you sign in, this garden can unwrap the journal for that
-            session and show it to you. That is account-private. It is not a
-            lock that even we cannot open.
+            Sign-in is with Google or Apple. There is no separate passphrase
+            for daily use. After you sign in, this garden can unwrap the
+            journal for that session and show it to you. That is
+            account-private. It is not a lock that even we cannot open.
           </p>
         </section>
 
@@ -59,20 +64,27 @@ export default function PrivacyPage() {
           <h2>What delete removes</h2>
           <p>
             Deleting the journal removes the account, the entries, and the tree
-            from the server, and clears the encrypted copy kept in this
-            browser. Sessions for that account are closed. The garden cannot
-            restore what you delete. If you want the words to survive, take a
-            copy first.
+            from the live database, and clears the encrypted copy kept in this
+            browser. Sessions for that account are closed. Cloudflare D1 keeps
+            automatic Time Travel snapshots for 30 days after a change,
+            including deletion. Those snapshots are a platform recovery window,
+            not a copy the garden can open for you. If you want the words to
+            survive, take a backup first and restore it after you sign in
+            again.
           </p>
         </section>
 
         <section>
-          <h2>What an export cannot do</h2>
+          <h2>Export and restore</h2>
           <p>
-            An encrypted backup is a file for safekeeping. This garden cannot
-            open it or import it back. A readable download is plain text.
-            Anyone who receives that file can read every word. Treat it as a
-            paper journal that has left the desk.
+            An encrypted backup is locked with a passphrase you choose at
+            download time. Seed Journal does not keep that passphrase. With the
+            file and the passphrase, Settings can restore the writing into a
+            signed-in garden that has no entries yet. The restore happens on
+            this device: the backup is opened, then each entry is encrypted
+            again for the current account. A readable download is plain text.
+            Anyone who receives that file can read every word. Treat either
+            file as a paper journal that has left the desk.
           </p>
         </section>
       </article>

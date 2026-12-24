@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { SkipLink } from "@/features/shell/SkipLink";
 import "@/features/shell/shell.css";
 
 export default function GardenError({
@@ -11,6 +12,7 @@ export default function GardenError({
 }) {
   return (
     <main className="sj-lost" id="main-content">
+      <SkipLink />
       <span className="sj-lost__seed" aria-hidden="true" />
       <h1>The garden stumbled.</h1>
       <div className="sj-lost__actions">
