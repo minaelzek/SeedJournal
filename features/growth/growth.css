@@ -192,7 +192,7 @@
   max-width: 28ch;
   font-size: var(--text-md);
   line-height: 1.55;
-  color: var(--sj-color-text-muted, #66716a);
+  color: var(--sj-color-text-muted, #4e5953);
 }
 
 .sj-growth-reveal__insight {
@@ -242,8 +242,8 @@
 }
 
 .sj-growth-reveal__return:focus-visible {
-  outline: 2px solid var(--sj-color-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-growth-reveal[data-morph-intent="hanami"] .sj-growth-reveal__return,

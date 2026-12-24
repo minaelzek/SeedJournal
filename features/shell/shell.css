@@ -346,13 +346,14 @@
   left: var(--sj-space-3, 0.75rem);
   padding: var(--sj-space-3, 0.75rem) var(--sj-space-4, 1rem);
   border-radius: var(--sj-radius-control, 0.875rem);
-  color: var(--sj-color-void);
-  background: var(--sj-color-focus);
+  color: #f5f3ed;
+  background: #8a3f3b;
   transform: translateY(-180%);
   transition: transform var(--sj-motion-hover, 160ms) ease;
 }
 
-.sj-skip-link:focus {
+.sj-skip-link:focus,
+.sj-skip-link:focus-visible {
   transform: translateY(0);
 }
 
@@ -489,9 +490,8 @@
 
 .sj-header .sj-icon-button:focus-visible,
 .sj-wordmark:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sj-color-blossom-shadow, var(--color-focus)) 72%, transparent);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--sj-color-blossom, var(--color-blossom)) 22%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-home {
@@ -958,11 +958,14 @@
   font: inherit;
 }
 
-.sj-on-this-day__item:hover,
-.sj-on-this-day__item:focus-visible {
-  outline: none;
+.sj-on-this-day__item:hover {
   background: color-mix(in srgb, var(--sj-color-blossom-light) 55%, var(--sj-color-surface));
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--sj-color-blossom) 28%, transparent);
+}
+
+.sj-on-this-day__item:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  background: color-mix(in srgb, var(--sj-color-blossom-light) 55%, var(--sj-color-surface));
 }
 
 .sj-on-this-day__title {
@@ -1194,7 +1197,7 @@
 }
 
 .sj-home__fresh-start {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 0.8rem;
   border: 0;
   border-radius: 999px;
@@ -1211,10 +1214,8 @@
 }
 
 .sj-journal-cta:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sj-color-blossom-shadow) 72%, transparent);
-  outline-offset: 4px;
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--sj-color-blossom) 22%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-home[data-conversing] .sj-home__welcome,
@@ -1697,7 +1698,7 @@
 }
 
 .sj-lost__home {
-  color: var(--color-text-secondary, #66716a);
+  color: var(--color-text-secondary, #4e5953);
 }
 
 .sj-lost__home:hover {
@@ -1706,8 +1707,8 @@
 
 .sj-lost__retry:focus-visible,
 .sj-lost__home:focus-visible {
-  outline: 2px solid var(--color-focus, #a75d58);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus, #7a3b37);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

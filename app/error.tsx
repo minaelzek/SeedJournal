@@ -12,18 +12,20 @@ export default function GardenError({
   reset: () => void;
 }) {
   return (
-    <main className="sj-lost" id="main-content">
+    <>
       <SkipLink />
-      <SeedJournalMark size="lg" tile title="Seed Journal" />
-      <h1>The garden stumbled.</h1>
-      <div className="sj-lost__actions">
-        <button type="button" className="sj-lost__retry" onClick={() => reset()}>
-          Try again
-        </button>
-        <Link className="sj-lost__home" href="/">
-          Return home
-        </Link>
-      </div>
-    </main>
+      <main className="sj-lost" id="main-content" tabIndex={-1}>
+        <SeedJournalMark size="lg" tile title="Seed Journal" />
+        <h1>The garden stumbled.</h1>
+        <div className="sj-lost__actions">
+          <button type="button" className="sj-lost__retry" onClick={() => reset()}>
+            Try again
+          </button>
+          <Link className="sj-lost__home" href="/">
+            Return home
+          </Link>
+        </div>
+      </main>
+    </>
   );
 }

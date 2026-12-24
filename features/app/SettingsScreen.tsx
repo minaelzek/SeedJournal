@@ -6,7 +6,7 @@ import {
   Trash,
 } from "@phosphor-icons/react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { SeedJournalHeader } from "@/features/shell";
 import type { DecryptedJournalEntry } from "@/features/journal";
 import type {
@@ -68,6 +68,15 @@ export function SettingsScreen({
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
   const [gentleCareNote, setGentleCareNote] = useState(false);
+  const encryptedTriggerRef = useRef<HTMLButtonElement>(null);
+  const readableTriggerRef = useRef<HTMLButtonElement>(null);
+  const deleteTriggerRef = useRef<HTMLButtonElement>(null);
+  const encryptedWarningRef = useRef<HTMLParagraphElement>(null);
+  const readableWarningRef = useRef<HTMLParagraphElement>(null);
+  const deleteWarningRef = useRef<HTMLParagraphElement>(null);
+  const restoreConfirmFocus = useRef<"encrypted" | "readable" | "delete" | null>(
+    null,
+  );
 
   useEffect(() => {
     void import("@/features/growth/careReminder").then((module) => {
@@ -75,13 +84,57 @@ export function SettingsScreen({
     });
   }, []);
 
+  useLayoutEffect(() => {
+    if (confirmEncrypted) {
+      encryptedWarningRef.current?.focus();
+      return;
+    }
+    if (confirmReadable) {
+      readableWarningRef.current?.focus();
+      return;
+    }
+    if (confirmDelete) {
+      deleteWarningRef.current?.focus();
+      return;
+    }
+    const restore = restoreConfirmFocus.current;
+    if (!restore) return;
+    restoreConfirmFocus.current = null;
+    if (restore === "encrypted") encryptedTriggerRef.current?.focus();
+    if (restore === "readable") readableTriggerRef.current?.focus();
+    if (restore === "delete") deleteTriggerRef.current?.focus();
+  }, [confirmDelete, confirmEncrypted, confirmReadable]);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onBack();
+      if (event.key !== "Escape") return;
+      if (confirmEncrypted) {
+        event.preventDefault();
+        restoreConfirmFocus.current = "encrypted";
+        setConfirmEncrypted(false);
+        setExportPassphrase("");
+        setExportConfirm("");
+        setExportError(undefined);
+        return;
+      }
+      if (confirmReadable) {
+        event.preventDefault();
+        restoreConfirmFocus.current = "readable";
+        setConfirmReadable(false);
+        return;
+      }
+      if (confirmDelete) {
+        event.preventDefault();
+        restoreConfirmFocus.current = "delete";
+        setDeleteError(undefined);
+        setConfirmDelete(false);
+        return;
+      }
+      onBack();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [onBack]);
+  }, [confirmDelete, confirmEncrypted, confirmReadable, onBack]);
 
   const download = (blob: Blob, filename: string) => {
     const url = URL.createObjectURL(blob);
@@ -95,7 +148,7 @@ export function SettingsScreen({
   return (
     <>
       <SeedJournalHeader onBack={onBack} />
-      <main className="sj-settings" id="main-content">
+      <main className="sj-settings" id="main-content" tabIndex={-1}>
         <p className="sj-eyebrow">{displayName}</p>
         <h1>Journal settings</h1>
         <section>
@@ -139,6 +192,7 @@ export function SettingsScreen({
           <h2>Keep a copy</h2>
           <div className="sj-settings__actions">
             <button
+              ref={encryptedTriggerRef}
               className="sj-settings__choice"
               type="button"
               aria-expanded={confirmEncrypted}
@@ -158,6 +212,7 @@ export function SettingsScreen({
               </span>
             </button>
             <button
+              ref={readableTriggerRef}
               className="sj-settings__choice"
               type="button"
               aria-expanded={confirmReadable}
@@ -225,6 +280,7 @@ export function SettingsScreen({
                     );
                     setExportPassphrase("");
                     setExportConfirm("");
+                    restoreConfirmFocus.current = "encrypted";
                     setConfirmEncrypted(false);
                     setExportError(undefined);
                     setExportNotice("Encrypted backup downloaded.");
@@ -240,7 +296,7 @@ export function SettingsScreen({
                 })();
               }}
             >
-              <p>
+              <p ref={encryptedWarningRef} tabIndex={-1}>
                 Choose a passphrase for this file. The writing stays encrypted
                 with the same key as the garden. The passphrase wraps that key
                 so the file can be opened later. Seed Journal does not store
@@ -290,6 +346,7 @@ export function SettingsScreen({
                   type="button"
                   disabled={preparingExport}
                   onClick={() => {
+                    restoreConfirmFocus.current = "encrypted";
                     setConfirmEncrypted(false);
                     setExportPassphrase("");
                     setExportConfirm("");
@@ -303,7 +360,7 @@ export function SettingsScreen({
           ) : null}
           {confirmReadable ? (
             <div className="sj-settings__confirm" role="group" aria-label="Download readable pages">
-              <p>
+              <p ref={readableWarningRef} tabIndex={-1}>
                 This file is plain text. It is not encrypted. Keep it only
                 where you would keep a paper journal.
               </p>
@@ -321,6 +378,7 @@ export function SettingsScreen({
                       ),
                       "seed-journal.md",
                     );
+                    restoreConfirmFocus.current = "readable";
                     setConfirmReadable(false);
                   }}
                 >
@@ -329,7 +387,10 @@ export function SettingsScreen({
                 <button
                   className="sj-settings__quiet"
                   type="button"
-                  onClick={() => setConfirmReadable(false)}
+                  onClick={() => {
+                    restoreConfirmFocus.current = "readable";
+                    setConfirmReadable(false);
+                  }}
                 >
                   Keep it here
                 </button>
@@ -435,7 +496,9 @@ export function SettingsScreen({
           </p>
           {confirmDelete ? (
             <div className="sj-settings__confirm" role="group" aria-label="Confirm deletion">
-              <p>The garden cannot bring this journal back.</p>
+              <p ref={deleteWarningRef} tabIndex={-1}>
+                The garden cannot bring this journal back.
+              </p>
               <div className="sj-settings__confirm-actions">
                 <button
                   className="sj-settings__button sj-settings__button--danger"
@@ -459,6 +522,7 @@ export function SettingsScreen({
                   type="button"
                   disabled={deleting}
                   onClick={() => {
+                    restoreConfirmFocus.current = "delete";
                     setDeleteError(undefined);
                     setConfirmDelete(false);
                   }}
@@ -472,6 +536,7 @@ export function SettingsScreen({
             </div>
           ) : (
             <button
+              ref={deleteTriggerRef}
               className="sj-settings__button sj-settings__button--danger"
               type="button"
               onClick={() => {

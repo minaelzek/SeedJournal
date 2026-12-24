@@ -5,6 +5,7 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -1706,7 +1707,7 @@ export function SeedJournalApp({
       0,
     );
     routeContent = (
-      <main className="sj-growth-reveal-surface" id="main-content">
+      <main className="sj-growth-reveal-surface" id="main-content" tabIndex={-1}>
         <GrowthReveal
           delta={pendingGrowthReveal.delta}
           seedInsight={pendingGrowthReveal.seedInsight}
@@ -1817,11 +1818,20 @@ export function SeedJournalApp({
       onCeremonyComplete={() => setCeremonyComplete(true)}
       aboveCard={route.name === "new" && !showGrowthReveal}
     >
-      {bootstrap.preview ? (
-        <p className="sj-preview-banner" role="status">
-          Preview mode is on. This is a shared test garden, not a private
-          Google or Apple journal.
-        </p>
+      {bootstrap.preview || syncState !== "idle" ? (
+        <div role="region" aria-label="Garden status">
+          {bootstrap.preview ? (
+            <p className="sj-preview-banner" role="status">
+              Preview mode is on. This is a shared test garden, not a private
+              Google or Apple journal.
+            </p>
+          ) : null}
+          <SyncStatus
+            state={syncState}
+            message={syncMessage}
+            onRetry={() => void flushEncryptedOutbox()}
+          />
+        </div>
       ) : null}
       <SyncStatus
         state={syncState}
@@ -1885,6 +1895,7 @@ function StatusScreen({
     <main
       className="sj-status-screen"
       id="main-content"
+      tabIndex={-1}
       aria-busy={busy || undefined}
     >
       <div>

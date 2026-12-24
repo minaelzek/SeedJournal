@@ -8,7 +8,7 @@
   --primitive-indigo: #e8e9e1;
   --primitive-wash: #dfe6dc;
   --primitive-moon: #26332d;
-  --primitive-moon-muted: #66716a;
+  --primitive-moon-muted: #4e5953;
   --primitive-trunk: #665044;
   --primitive-trunk-highlight: #a17c5e;
   --primitive-bark-lenticel: #b79878;
@@ -18,7 +18,7 @@
   --primitive-blossom-shadow: #a75d58;
   --primitive-leaf: #78917d;
   --primitive-leaf-bronze: #9a8662;
-  --primitive-destructive: #f19aa5;
+  --primitive-destructive: #9e2a35;
 
   /* Semantic tokens */
   --color-background: var(--primitive-void);
@@ -26,11 +26,10 @@
   --color-surface: rgb(255 253 249 / 92%);
   --color-surface-raised: #eeece4;
   --color-text-primary: #26332d;
-  /* Muted ink on paper — clears WCAG AA without per-surface !important overrides. */
-  --color-text-secondary: #4a554f;
-  --color-border: rgb(38 51 45 / 14%);
-  --color-border-strong: rgb(38 51 45 / 24%);
-  --color-focus: #a75d58;
+  --color-text-secondary: #4e5953;
+  --color-border: #6a746e;
+  --color-border-strong: #5f6a64;
+  --color-focus: #7a3b37;
   --color-blossom: var(--primitive-blossom);
   --color-blossom-light: var(--primitive-blossom-light);
   --color-leaf: var(--primitive-leaf);
@@ -190,12 +189,13 @@ a {
   padding: 0.75rem 1rem;
   border-radius: 0.875rem;
   color: #f5f3ed;
-  background: #a75d58;
+  background: #8a3f3b;
   transform: translateY(-180%);
   transition: transform 160ms ease;
 }
 
-.sj-skip-link:focus {
+.sj-skip-link:focus,
+.sj-skip-link:focus-visible {
   transform: translateY(0);
 }
 
@@ -233,10 +233,8 @@ a {
 .sj-welcome__cta:focus-visible,
 .sj-archive__new:focus-visible,
 .sj-header-icon-button:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sj-color-blossom-shadow, var(--color-focus)) 72%, transparent);
-  outline-offset: 3px;
-  box-shadow:
-    0 0 0 4px color-mix(in srgb, var(--sj-color-blossom, var(--color-blossom)) 22%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 ::selection {
@@ -264,7 +262,18 @@ a {
 
 :focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 3px;
+  outline-offset: 2px;
+}
+
+::placeholder {
+  color: var(--color-text-secondary);
+  opacity: 1;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+textarea,
+select {
+  border-color: var(--color-border);
 }
 
 .sj-site-footer {

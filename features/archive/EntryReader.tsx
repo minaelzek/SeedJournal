@@ -78,7 +78,7 @@ export function EntryReader({
   };
 
   return (
-    <article className="sj-entry-reader" id="main-content">
+    <main className="sj-entry-reader" id="main-content" tabIndex={-1}>
       <div className="sj-entry-reader__shell">
         <header className="sj-entry-reader__header">
           <button
@@ -136,19 +136,24 @@ export function EntryReader({
         </p>
 
         {editing ? (
-          <EntryEditor
-            title={draft.title}
-            body={draft.body}
-            showTitle
-            autoFocus
-            onTitleChange={(title) => setDraft({ ...draft, title })}
-            onBodyChange={(body) => setDraft({ ...draft, body })}
-          />
+          <>
+            <h1 className="sj-entry-reader__title">
+              {draft.title.trim() || "Edit journal entry"}
+            </h1>
+            <EntryEditor
+              title={draft.title}
+              body={draft.body}
+              showTitle
+              autoFocus
+              onTitleChange={(title) => setDraft({ ...draft, title })}
+              onBodyChange={(body) => setDraft({ ...draft, body })}
+            />
+          </>
         ) : (
           <>
-            {draft.title ? (
-              <h1 className="sj-entry-reader__title">{draft.title}</h1>
-            ) : null}
+            <h1 className="sj-entry-reader__title">
+              {draft.title.trim() || entry.payload.prompt.renderedText}
+            </h1>
             <div className="sj-entry-reader__body">{draft.body}</div>
           </>
         )}
@@ -251,6 +256,6 @@ export function EntryReader({
           </footer>
         ) : null}
       </div>
-    </article>
+    </main>
   );
 }

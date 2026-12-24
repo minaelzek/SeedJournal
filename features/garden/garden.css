@@ -80,7 +80,7 @@
 }
 
 .sj-memory-explore {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
   gap: 0.35rem;
@@ -112,8 +112,8 @@
 }
 
 .sj-home__memory-control .sj-memory-explore {
-  min-width: 2.5rem;
-  min-height: 2.5rem;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   justify-content: center;
   padding: 0 0.45rem;
   gap: 0.2rem;
@@ -134,8 +134,8 @@
 .sj-primary-button:focus-visible,
 .sj-secondary-button:focus-visible,
 .sj-memory-list button:focus-visible {
-  outline: 2px solid var(--sj-color-focus);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-memory-explore svg,

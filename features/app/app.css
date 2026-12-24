@@ -179,13 +179,15 @@
 
 .sj-settings__toggle {
   width: fit-content;
+  min-height: 2.75rem;
+  align-items: center;
 }
 
 .sj-settings__toggle input {
-  margin-top: 0.2rem;
-  width: 1.05rem;
-  height: 1.05rem;
-  min-height: 1.05rem;
+  margin-top: 0;
+  width: 1.25rem;
+  height: 1.25rem;
+  min-height: 1.25rem;
   padding: 0;
   border: 0;
   border-radius: 0.2rem;
@@ -195,8 +197,8 @@
 }
 
 .sj-settings__toggle input:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sj-color-blossom-shadow) 72%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-settings__fields {
@@ -223,13 +225,14 @@
   border-radius: var(--radius-control);
   color: var(--color-text-primary);
   background: var(--color-surface-raised);
-  outline: none;
   transition: border-color var(--motion-interface), box-shadow var(--motion-interface);
 }
 
 .sj-vault-card input:focus,
 .sj-settings input:not([type="checkbox"]):focus-visible {
   border-color: var(--color-focus);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
   box-shadow: 0 0 0 3px rgb(255 214 230 / 12%);
 }
 
@@ -391,8 +394,8 @@
 
 .sj-settings__button:focus-visible,
 .sj-settings__signout:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sj-color-blossom-shadow) 72%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-settings__button svg,
@@ -442,8 +445,8 @@
 
 .sj-settings__choice:focus-visible,
 .sj-settings__quiet:focus-visible {
-  outline: 2px solid color-mix(in srgb, var(--sj-color-blossom-shadow) 72%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-settings__choice:active {

@@ -145,8 +145,8 @@
 }
 
 .sj-welcome__privacy:focus-visible {
-  outline: 2px solid var(--sj-color-focus, var(--color-focus));
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-welcome__ghost {
@@ -154,7 +154,7 @@
   min-height: 2.75rem;
   align-items: center;
   padding: 0 1rem;
-  border: 1px solid var(--sj-color-border, var(--color-border));
+  border: 1px solid var(--color-border);
   border-radius: var(--sj-radius-control, var(--radius-control));
   color: inherit;
   font-size: var(--text-sm, 0.875rem);
@@ -173,8 +173,16 @@
 }
 
 .sj-welcome__ghost:focus-visible {
-  outline: 2px solid var(--sj-color-focus, var(--color-focus));
+  outline: 2px solid var(--color-focus);
   outline-offset: 2px;
+}
+
+.sj-welcome > main {
+  position: relative;
+  z-index: 1;
+  align-self: end;
+  justify-self: stretch;
+  width: 100%;
 }
 
 .sj-welcome__hero {
@@ -377,11 +385,8 @@
 
 .sj-welcome .sj-welcome__cta:focus-visible,
 .sj-welcome .sj-welcome__ghost:focus-visible {
-  outline: 2px solid
-    color-mix(in srgb, var(--sj-color-blossom-shadow, var(--color-focus)) 72%, transparent);
-  outline-offset: 3px;
-  box-shadow: 0 0 0 4px
-    color-mix(in srgb, var(--sj-color-blossom, var(--color-blossom)) 22%, transparent);
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-welcome__auth {
@@ -442,7 +447,7 @@
 .sj-welcome__preview-input {
   min-height: 2.75rem;
   padding: 0 0.9rem;
-  border: 1px solid rgb(38 51 45 / 18%);
+  border: 1px solid var(--color-border);
   border-radius: 999px;
   color: var(--sj-color-text, var(--color-text-primary));
   background: rgb(255 252 248 / 88%);
@@ -450,9 +455,8 @@
 }
 
 .sj-welcome__preview-input:focus-visible {
-  outline: 2px solid
-    color-mix(in srgb, var(--sj-color-blossom-shadow, var(--color-focus)) 72%, transparent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-welcome__auth[aria-busy="true"] .sj-welcome__google {

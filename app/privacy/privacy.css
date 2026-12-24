@@ -77,8 +77,8 @@
 }
 
 .sj-privacy a:focus-visible {
-  outline: 2px solid var(--color-focus, #a75d58);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-focus, #7a3b37);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -7,6 +7,7 @@ import type { GardenWeather } from "@/features/reflection";
 import type { TreeGrowthDelta, TreeSnapshot, TreeStage } from "@/lib/contracts";
 import type { QualityTier } from "@/features/garden/types";
 import { labSurfacesEnabled } from "@/lib/lab-surfaces";
+import { SkipLink } from "./SkipLink";
 import "./shell.css";
 
 const labRenderersEnabled = labSurfacesEnabled();
@@ -166,14 +167,12 @@ export function AppFrame({
       data-return-bud={returnBudEntryId ? true : undefined}
       data-reveal-mode={revealMode || undefined}
     >
-      <a className="sj-skip-link" href="#main-content">
-        Skip to main content
-      </a>
+      <SkipLink />
       {mountGarden && snapshot ? (
         <div
           className="sj-app-frame__garden"
           data-tree-stage={treeStage}
-          role={hasInteractiveGarden ? "group" : undefined}
+          role={hasInteractiveGarden || revealMode ? "region" : undefined}
           aria-label={
             hasInteractiveGarden
               ? "Living Sakura garden. Tap a glowing memory petal to open its journal entry."
