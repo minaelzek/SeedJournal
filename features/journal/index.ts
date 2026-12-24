@@ -1,3 +1,5 @@
+export { ConversationCard, CrisisSupportCard } from "./ConversationCard";
+export type { ConversationCardProps } from "./ConversationCard";
 export { EntryEditor } from "./EntryEditor";
 export type { EntryEditorHandle, EntryEditorProps } from "./EntryEditor";
 export { CONVERSATION_OFFER_MS, JournalRitual } from "./JournalRitual";

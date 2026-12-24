@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { composeGardenReply } from "../features/reflection/compose";
+import {
+  composeGardenReply,
+  CRISIS_SUPPORT,
+  detectsDistress,
+  DISTRESS_REPLY,
+} from "../features/reflection/compose";
 
 const DEEP =
   "I keep saying yes to my sister because I am afraid she will think I do not care, but every time I do I feel smaller, and I think I have been calling that love.";
@@ -139,9 +144,9 @@ describe("garden reading", () => {
 
   it("offers a door out of explicit distress and does not analyze it", () => {
     const line = composeGardenReply({ text: "I want to die." });
-    expect(line.renderedText).toBe(
-      "You can leave this with the tree. You do not have to write more.",
-    );
+    expect(line.renderedText).toBe(DISTRESS_REPLY);
+    expect(line.renderedText).toContain("988");
+    expect(line.renderedText).toContain("findahelpline.com");
     expect(line.asks).toBe(false);
     expect(line.span).toBeUndefined();
   });
@@ -199,9 +204,7 @@ describe("garden reading", () => {
 
   it("acknowledges sadness without opening the distress door", () => {
     const line = composeGardenReply({ text: "I feel sad." });
-    expect(line.renderedText).not.toBe(
-      "You can leave this with the tree. You do not have to write more.",
-    );
+    expect(line.renderedText).not.toBe(DISTRESS_REPLY);
     expect(line.renderedText.toLowerCase()).toMatch(/sad/);
     expect(line.renderedText).toMatch(/what is the sad about/iu);
     expect(line.renderedText).not.toMatch(/stay this small/iu);
@@ -263,13 +266,25 @@ describe("garden reading", () => {
     ];
     for (const phrase of phrases) {
       const line = composeGardenReply({ text: phrase, turn: 2 });
-      expect(line.renderedText).toBe(
-        "You can leave this with the tree. You do not have to write more.",
-      );
+      expect(line.kind).toBe("distress");
+      expect(line.renderedText).toBe(DISTRESS_REPLY);
+      expect(line.renderedText).toContain("988");
+      expect(line.renderedText).toContain(CRISIS_SUPPORT.internationalLabel);
+      expect(detectsDistress(phrase)).toBe(true);
       expect(line.asks).toBe(false);
       expect(line.span).toBeUndefined();
       expect(line.renderedText).not.toMatch(/[“”]/u);
     }
+  });
+
+  it("keeps crisis resources on distress without adding a question", () => {
+    const line = composeGardenReply({ text: "I want to hurt myself." });
+    expect(line.kind).toBe("distress");
+    expect(line.renderedText).toMatch(/988/);
+    expect(line.renderedText).toMatch(/findahelpline\.com/);
+    expect(line.renderedText).toMatch(/You do not have to write more/);
+    expect(line.asks).toBe(false);
+    expect(detectsDistress("I feel sad.")).toBe(false);
   });
 
   it("does not ask again when the first page is heavy", () => {

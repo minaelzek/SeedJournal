@@ -1,6 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import { destinationAfterSignIn } from "@/lib/auth/safe-next";
+
+function afterSignInPath(): string {
+  return destinationAfterSignIn(
+    new URLSearchParams(window.location.search).get("next"),
+  );
+}
 
 interface AuthProviders {
   google: { enabled: boolean; clientId?: string };
@@ -77,7 +84,7 @@ export function WelcomeSignIn({
         if (!response.ok) {
           throw new Error("sign-in");
         }
-        window.location.assign("/?arrive=1");
+        window.location.assign(afterSignInPath());
       } catch {
         setError(
           "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
@@ -139,7 +146,7 @@ export function WelcomeSignIn({
         body: JSON.stringify({ previewKey }),
       });
       if (!response.ok) throw new Error("preview");
-      window.location.assign("/?arrive=1");
+      window.location.assign(afterSignInPath());
     } catch {
       setError("That test garden key was not accepted.");
       setPending(false);
@@ -161,7 +168,7 @@ export function WelcomeSignIn({
         body: JSON.stringify({}),
       });
       if (!response.ok) throw new Error("local");
-      window.location.assign("/?arrive=1");
+      window.location.assign(afterSignInPath());
     } catch {
       setError("The local garden could not open.");
       setPending(false);

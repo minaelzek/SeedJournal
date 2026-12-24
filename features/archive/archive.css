@@ -358,6 +358,51 @@
   border-top: 1px solid color-mix(in srgb, var(--sj-color-border) 80%, transparent);
 }
 
+.sj-archive__row-wrap {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  align-items: start;
+}
+
+.sj-archive__draft-badge {
+  display: inline-flex;
+  margin-top: 0.4rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  color: var(--sj-color-text);
+  background: color-mix(in srgb, var(--sj-color-blossom) 12%, var(--sj-color-surface));
+  font-size: 0.68rem;
+  font-weight: 650;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.sj-archive__draft-delete,
+.sj-archive__draft-confirm {
+  margin-top: 1.15rem;
+}
+
+.sj-archive__draft-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-height: 2.5rem;
+  padding: 0 0.7rem;
+  border: 0;
+  color: var(--sj-color-text-muted);
+  background: transparent;
+  font: inherit;
+  font-size: 0.78rem;
+  cursor: pointer;
+}
+
+.sj-archive__draft-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
 .sj-archive__row {
   width: 100%;
   display: grid;
@@ -648,6 +693,51 @@
 .sj-entry-reader__btn--quiet:hover {
   color: var(--color-destructive);
   background: color-mix(in srgb, var(--color-destructive) 6%, transparent);
+}
+
+.sj-entry-reader__discard,
+.sj-entry-reader__edit-layer,
+.sj-entry-reader__chips,
+.sj-entry-reader__tags {
+  margin-top: 1.25rem;
+}
+
+.sj-entry-reader__discard {
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--sj-color-border);
+  border-radius: var(--sj-radius-surface);
+}
+
+.sj-entry-reader__edit-layer {
+  display: grid;
+  gap: 0.45rem;
+  color: var(--sj-color-text-muted);
+  font-size: 0.78rem;
+}
+
+.sj-entry-reader__edit-layer textarea,
+.sj-entry-reader__tags input {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--sj-color-border);
+  border-radius: var(--sj-radius-control);
+  color: var(--sj-color-text);
+  background: color-mix(in srgb, var(--sj-color-surface) 88%, transparent);
+  font: inherit;
+}
+
+.sj-entry-reader__chips,
+.sj-entry-reader__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.sj-entry-reader__meta {
+  margin: 1rem 0 0;
+  color: var(--sj-color-text-muted);
+  font-size: 0.82rem;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -9,10 +9,13 @@ import {
 import {
   careInvitation,
   careRhythmDetail,
+  describeTreeStage,
   gentleCareNoteCopy,
   nextNamedGrowth,
   readGentleCareNoteEnabled,
   selectOnThisDayMemories,
+  stageForGrowthUnits,
+  stageGrowthMessage,
   type CareRhythm,
   type DueReturnBud,
 } from "@/features/growth";
@@ -113,6 +116,12 @@ export function TreeFirstHome({
     () => false,
   );
   const [arrivalPlaying, setArrivalPlaying] = useState(false);
+  const [stageOpen, setStageOpen] = useState(false);
+  const treeStage = stageForGrowthUnits(growthUnits);
+  const stageCopy = stageGrowthMessage(treeStage);
+  const stageDetail = describeTreeStage(treeStage, {
+    memoryCount: reflectionCount,
+  });
   useLayoutEffect(() => {
     if (!isSeed || hasBegun) {
       const idle = window.setTimeout(() => setArrivalPlaying(false), 0);
@@ -168,7 +177,7 @@ export function TreeFirstHome({
     hasUnfinishedReflection,
   });
 
-  const quietChrome = arrivalPlaying || companionOpen;
+  const quietChrome = companionOpen;
   const showDockTitle = arrivalPlaying || invitation.state === "first";
   const dockTitle = arrivalPlaying
     ? FIRST_OPEN_BEATS[0].title
@@ -182,7 +191,7 @@ export function TreeFirstHome({
         onOpenArchive={quietChrome ? undefined : onOpenArchive}
         onOpenSettings={quietChrome ? undefined : onOpenSettings}
         onLock={quietChrome ? undefined : onLock}
-        weather={arrivalPlaying || !hasBegun ? undefined : weather}
+        weather={!hasBegun ? undefined : weather}
       />
       <HomeRoot
         className="sj-home"
@@ -200,7 +209,7 @@ export function TreeFirstHome({
       >
         {/* Top strip after the arrival beat — tree owns the rest.
             First visit keeps its one line in the dock, with the button. */}
-        {arrivalPlaying || invitation.state === "first" ? null : (
+        {invitation.state === "first" ? null : (
           <section
             className="sj-home__welcome"
             aria-labelledby="sj-home-title"
@@ -256,12 +265,30 @@ export function TreeFirstHome({
           care rhythm, and primary CTA never absolute-collide on ~375px.
         */}
         <div className="sj-home__dock">
+          <div className="sj-home__stage-inspect">
+            <button
+              type="button"
+              className="sj-home__stage-label"
+              aria-expanded={stageOpen}
+              onClick={() => setStageOpen((open) => !open)}
+            >
+              {stageCopy.title.replace(/\.$/u, "")}
+            </button>
+            {stageOpen ? (
+              <p className="sj-home__stage-detail" role="status">
+                {stageDetail}{" "}
+                {nextGrowth
+                  ? nextGrowth.description
+                  : "The tree keeps growing with each page you leave."}
+              </p>
+            ) : null}
+          </div>
           {showDockTitle ? (
             <h1 id="sj-home-title" className="sj-home__arrival">
               {dockTitle}
             </h1>
           ) : null}
-          {arrivalPlaying ? null : onThisDay.length > 0 && !hasReturnBud ? (
+          {onThisDay.length > 0 && !hasReturnBud ? (
             <section
               className="sj-on-this-day"
               aria-label="On this day in your journal"
@@ -296,8 +323,7 @@ export function TreeFirstHome({
             </section>
           ) : null}
 
-          {!arrivalPlaying &&
-          hasReturnBud &&
+          {hasReturnBud &&
           returnBud &&
           onOpenReturnBud &&
           onReleaseReturnBud ? (
@@ -308,7 +334,7 @@ export function TreeFirstHome({
             />
           ) : null}
 
-          {!arrivalPlaying && hasBegun && careRhythm && !hasReturnBud ? (
+          {hasBegun && careRhythm && !hasReturnBud ? (
             <section
               className="sj-care-rhythm"
               data-tended-today={careRhythm.tendedToday || undefined}
@@ -334,8 +360,7 @@ export function TreeFirstHome({
             </section>
           ) : null}
 
-          {!arrivalPlaying &&
-          !(
+          {!(
             hasReturnBud &&
             returnBud &&
             onOpenReturnBud &&
@@ -355,8 +380,7 @@ export function TreeFirstHome({
             </div>
           ) : null}
 
-          {!arrivalPlaying &&
-          !hasReturnBud &&
+          {!hasReturnBud &&
           (gentleCareNote ||
             invitation.footnote ||
             invitation.state === "first" ||
@@ -383,7 +407,7 @@ export function TreeFirstHome({
             </p>
           ) : null}
 
-          {!arrivalPlaying && hasUnfinishedReflection && onStartFreshJournal ? (
+          {hasUnfinishedReflection && onStartFreshJournal ? (
             <button
               type="button"
               className="sj-home__fresh-start"

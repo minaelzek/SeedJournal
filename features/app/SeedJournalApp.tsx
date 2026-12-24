@@ -11,7 +11,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { ArrowLeft } from "@phosphor-icons/react";
 import type { GardenMemoryRecord } from "@/features/garden";
 import {
   clearPendingTreeSeed,
@@ -28,6 +27,8 @@ import {
 import { weatherForEntry, type GardenWeather } from "@/features/reflection";
 import { AppFrame, TreeFirstHome } from "@/features/shell";
 import { ViewErrorBoundary } from "@/features/shell/ViewErrorBoundary";
+import { welcomePathFor } from "@/lib/auth/safe-next";
+import { StatusScreen } from "./StatusScreen";
 import type {
   EncryptedEntryEnvelope,
   JournalEntryPayloadV1,
@@ -165,6 +166,9 @@ export function SeedJournalApp({
   >([]);
   const [visualTestUnits] = useState<number | null>(readVisualTestUnits);
   const [visualPreviewEpoch] = useState(() => Date.now());
+  const [bootNonce, setBootNonce] = useState(0);
+  const [sessionWarning, setSessionWarning] = useState(false);
+  const staySignedInRef = useRef<() => void>(() => undefined);
   const reducedMotion = useReducedMotionPreference();
   const [editingConflict, setEditingConflict] = useState<string>();
   const editingChannelRef = useRef<ReturnType<typeof createEditingChannel> | null>(
@@ -308,14 +312,17 @@ export function SeedJournalApp({
       setBootstrap(undefined);
       setVault(undefined);
 
+      const welcome = welcomePathFor(
+        `${window.location.pathname}${window.location.search}`,
+      );
       if (reason === "lock") {
-        setError("The garden is locked. Sign in to open it again.");
-        window.location.replace("/welcome");
+        setError("You have been signed out. Sign in to open the garden again.");
+        window.location.replace(welcome);
         return;
       }
       if (reason === "timeout") {
-        setError("The garden locked after a quiet stretch. Sign in to open it again.");
-        window.location.replace("/welcome");
+        setError("You were signed out after a quiet stretch. Sign in to open the garden again.");
+        window.location.replace(welcome);
         return;
       }
       if (reason === "auth-failure" || reason === "logout") {
@@ -324,7 +331,7 @@ export function SeedJournalApp({
             ? undefined
             : "Your sign-in session has expired. Please sign in again.",
         );
-        window.location.replace("/welcome");
+        window.location.replace(welcome);
         return;
       }
       navigate({ name: "home" });
@@ -379,7 +386,6 @@ export function SeedJournalApp({
       } catch (caught) {
         if (isAuthenticationFailure(caught)) {
           clearPlaintextSession("auth-failure");
-          window.location.replace("/welcome");
         } else {
           const status = getSyncStatusForFailure(caught);
           setSyncState(status.state);
@@ -388,7 +394,7 @@ export function SeedJournalApp({
         }
       }
     })();
-  }, [clearPlaintextSession]);
+  }, [bootNonce, clearPlaintextSession]);
 
   const mutate = useCallback(
     async <T,>(url: string, method: string, body: unknown): Promise<T> => {
@@ -1088,8 +1094,13 @@ export function SeedJournalApp({
   useEffect(() => {
     if (!vaultKey) return;
     const inactivityLimit = 15 * 60 * 1000;
+    const warningLead = 60 * 1000;
     let lastActivity = Date.now();
     let timer = window.setTimeout(lockIfInactive, inactivityLimit);
+    let warningTimer = window.setTimeout(
+      () => setSessionWarning(true),
+      inactivityLimit - warningLead,
+    );
 
     function lockJournal() {
       const token = bootstrapRef.current?.csrfToken;
@@ -1106,11 +1117,31 @@ export function SeedJournalApp({
               body: JSON.stringify({}),
             });
           } catch {
-            // The garden still locks if the network is gone.
+            // The garden still signs out if the network is gone.
           }
         }
         clearPlaintextSession("timeout");
       })();
+    }
+
+    function scheduleTimers() {
+      window.clearTimeout(timer);
+      window.clearTimeout(warningTimer);
+      const remaining = inactivityLimit - (Date.now() - lastActivity);
+      if (remaining <= 0) {
+        lockJournal();
+        return;
+      }
+      if (remaining <= warningLead) {
+        setSessionWarning(true);
+      } else {
+        setSessionWarning(false);
+        warningTimer = window.setTimeout(
+          () => setSessionWarning(true),
+          remaining - warningLead,
+        );
+      }
+      timer = window.setTimeout(lockIfInactive, remaining);
     }
 
     function lockIfInactive() {
@@ -1119,14 +1150,16 @@ export function SeedJournalApp({
         lockJournal();
         return;
       }
-      timer = window.setTimeout(lockIfInactive, remaining);
+      scheduleTimers();
     }
 
     function noteActivity() {
       lastActivity = Date.now();
-      window.clearTimeout(timer);
-      timer = window.setTimeout(lockIfInactive, inactivityLimit);
+      setSessionWarning(false);
+      scheduleTimers();
     }
+
+    staySignedInRef.current = noteActivity;
 
     function checkVisibility() {
       if (document.visibilityState === "visible") lockIfInactive();
@@ -1139,6 +1172,7 @@ export function SeedJournalApp({
     document.addEventListener("visibilitychange", checkVisibility);
     return () => {
       window.clearTimeout(timer);
+      window.clearTimeout(warningTimer);
       activityEvents.forEach((eventName) =>
         window.removeEventListener(eventName, noteActivity),
       );
@@ -1374,25 +1408,6 @@ export function SeedJournalApp({
     clearPlaintextSession("logout");
   }, [clearPlaintextSession]);
 
-  const lockGarden = useCallback(async () => {
-    try {
-      if (bootstrapRef.current?.csrfToken) {
-        await fetch("/api/auth/logout", {
-          method: "POST",
-          credentials: "same-origin",
-          headers: {
-            "Content-Type": "application/json",
-            "x-seedjournal-csrf": bootstrapRef.current.csrfToken,
-          },
-          body: JSON.stringify({}),
-        });
-      }
-    } catch {
-      // The garden still locks if the network is gone.
-    }
-    clearPlaintextSession("lock");
-  }, [clearPlaintextSession]);
-
   const displayedGrowthEvents = useMemo(
     () =>
       visualTestUnits === null
@@ -1486,10 +1501,25 @@ export function SeedJournalApp({
         detail={error}
         action={
           authFailure
-            ? () => window.location.replace("/welcome")
-            : undefined
+            ? () =>
+                window.location.replace(
+                  welcomePathFor(
+                    `${window.location.pathname}${window.location.search}`,
+                  ),
+                )
+            : () => {
+                setError(undefined);
+                setAuthFailure(false);
+                setBootstrap(undefined);
+                setVault(undefined);
+                setVaultKey(null);
+                setLoadingMessage("Opening your garden…");
+                setBootNonce((value) => value + 1);
+              }
         }
-        actionLabel={authFailure ? "Sign in again" : undefined}
+        actionLabel={authFailure ? "Sign in again" : "Try again"}
+        secondaryAction={authFailure ? undefined : () => void signOut()}
+        secondaryActionLabel={authFailure ? undefined : "Sign out"}
       />
     );
   }
@@ -1587,7 +1617,7 @@ export function SeedJournalApp({
           onBeginJournal={() => undefined}
           onOpenArchive={() => navigate({ name: "archive" })}
           onOpenSettings={() => navigate({ name: "settings" })}
-          onLock={() => void lockGarden()}
+          onLock={() => void signOut()}
         />
         <JournalRitual
           key={activeEntryId}
@@ -1639,6 +1669,9 @@ export function SeedJournalApp({
           navigate({ name: "new" });
         }}
         onBack={() => navigate({ name: "home" })}
+        onDeleteDraft={async (entryId) => {
+          await deleteEntry(entryId);
+        }}
       />
     );
   } else if (route.name === "entry") {
@@ -1661,7 +1694,14 @@ export function SeedJournalApp({
             setSelectedEntryId(entry.id);
             navigate({ name: "home" });
           }}
-          onSave={updateCompletedEntry}
+          onSave={async (entryId, payload) => {
+            const current = entries.find((item) => item.id === entryId);
+            if (current?.completedAt) {
+              await updateCompletedEntry(entryId, payload);
+              return;
+            }
+            await saveDraft(entryId, payload);
+          }}
           onDelete={async (entryId) => {
             await deleteEntry(entryId);
             setSelectedEntryId(null);
@@ -1758,7 +1798,7 @@ export function SeedJournalApp({
         }
         onOpenArchive={() => navigate({ name: "archive" })}
         onOpenSettings={() => navigate({ name: "settings" })}
-        onLock={() => void lockGarden()}
+        onLock={() => void signOut()}
         onReadEntry={(entryId) => {
           // Leave the petal viewer so home does not re-open it after reading.
           setSelectedEntryId(null);
@@ -1833,6 +1873,17 @@ export function SeedJournalApp({
           />
         </div>
       ) : null}
+      {sessionWarning ? (
+        <div className="sj-session-warning" role="status">
+          <p>You’ll be signed out in a minute if the garden stays quiet.</p>
+          <button
+            type="button"
+            onClick={() => staySignedInRef.current()}
+          >
+            Stay signed in
+          </button>
+        </div>
+      ) : null}
       <SyncStatus
         state={syncState}
         message={syncMessage}
@@ -1875,46 +1926,6 @@ function SyncStatus({
         </button>
       ) : null}
     </div>
-  );
-}
-
-function StatusScreen({
-  title,
-  detail,
-  busy = false,
-  action,
-  actionLabel,
-}: {
-  title: string;
-  detail: string;
-  busy?: boolean;
-  action?: () => void;
-  actionLabel?: string;
-}) {
-  return (
-    <main
-      className="sj-status-screen"
-      id="main-content"
-      tabIndex={-1}
-      aria-busy={busy || undefined}
-    >
-      <div>
-        <span className={busy ? "sj-status-orb sj-status-orb--busy" : "sj-status-orb"} />
-        <h1>{title}</h1>
-        <p
-          role={busy ? "status" : "alert"}
-          aria-live={busy ? "polite" : "assertive"}
-          aria-atomic="true"
-        >
-          {detail}
-        </p>
-        {action ? (
-          <button type="button" onClick={action}>
-            <ArrowLeft aria-hidden /> {actionLabel}
-          </button>
-        ) : null}
-      </div>
-    </main>
   );
 }
 

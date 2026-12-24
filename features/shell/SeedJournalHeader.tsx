@@ -4,7 +4,7 @@ import {
   ArrowLeftIcon,
   BookOpenTextIcon,
   GearSixIcon,
-  LockSimpleIcon,
+  SignOutIcon,
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { GardenWeather } from "@/features/reflection";
@@ -89,10 +89,10 @@ export function SeedJournalHeader({
                 className="sj-icon-button"
                 type="button"
                 onClick={onLock}
-                aria-label="Lock journal"
-                title="Lock journal"
+                aria-label="Sign out"
+                title="Sign out"
               >
-                <LockSimpleIcon aria-hidden />
+                <SignOutIcon aria-hidden />
               </button>
             ) : null}
             {onOpenSettings ? (

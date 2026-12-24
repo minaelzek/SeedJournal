@@ -180,7 +180,7 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     await page.getByRole("button", { name: "Delete entry" }).last().click();
     await page.locator("main.sj-home").waitFor({ state: "visible" });
 
-    await page.getByRole("button", { name: "Lock journal" }).click();
+    await page.getByRole("button", { name: "Sign out" }).click();
     await page.getByRole("heading", { name: "A seed is waiting." }).waitFor();
     await waitForPrivateSession(page);
     await page.getByRole("button", { name: /Begin a reflection|Care for the sakura|Care for the tree|Continue reflection|Write another page/ }).first().click();

@@ -37,6 +37,18 @@ const RELEASE = {
   distress: "You can leave this with the tree. You do not have to write more.",
 } as const;
 
+/** Calm, actionable crisis help. Shown with the distress door — never as a lecture. */
+export const CRISIS_SUPPORT = {
+  line: "If you need someone now, you can call or text 988 in the US and Canada, or find a local helpline at findahelpline.com.",
+  lifelineLabel: "988 Suicide & Crisis Lifeline",
+  lifelineTel: "tel:988",
+  lifelineSms: "sms:988",
+  internationalLabel: "findahelpline.com",
+  internationalUrl: "https://findahelpline.com/",
+} as const;
+
+export const DISTRESS_REPLY = `${RELEASE.distress} ${CRISIS_SUPPORT.line}`;
+
 const DISTRESS =
   /\b(?:i\s+want\s+to\s+die|i\s+(?:want\s+to\s+|should\s+|am\s+going\s+to\s+|(?:['’]m)\s+going\s+to\s+)?kill\s+myself|end\s+my\s+life|ending\s+it|end\s+it\s+all|suicidal|suicide|i\s+wish\s+i\s+(?:were|was)\s+dead|i\s+do(?:n['’]t|\s+not)\s+want\s+to\s+be\s+alive|i\s+want\s+to\s+hurt\s+myself|i\s+do(?:n['’]t|\s+not)\s+want\s+to\s+live)\b/iu;
 
@@ -156,6 +168,10 @@ interface Portrait {
 
 function normalize(text: string): string {
   return text.normalize("NFC").replace(/\s+/gu, " ").trim();
+}
+
+export function detectsDistress(text: string): boolean {
+  return DISTRESS.test(normalize(text));
 }
 
 function words(value: string): string[] {
@@ -619,7 +635,7 @@ export function composeGardenReply(options: {
 }): ComposedLine {
   const turn = options.turn ?? 1;
   const raw = normalize(options.text);
-  if (DISTRESS.test(raw)) return line("distress", RELEASE.distress, turn);
+  if (DISTRESS.test(raw)) return line("distress", DISTRESS_REPLY, turn);
   if (turn >= 3) return line("stay", RELEASE.stay, turn);
   if (turn >= 2 && options.heavy) return line("stay", RELEASE.stay, turn);
   if (THIN_ANSWER.test(raw) || (turn >= 2 && wordCount(raw) < 4)) {

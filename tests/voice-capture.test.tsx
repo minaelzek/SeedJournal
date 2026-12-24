@@ -165,7 +165,7 @@ describe("voice capture", () => {
     expect(screen.getByText(/what was that quiet making room for/i)).toBeTruthy();
   });
 
-  it("asks from the writing after a pause, without a button", async () => {
+  it("does not ask from the writing just because the field blurred", async () => {
     vi.useFakeTimers();
     const view = render(
       <JournalRitual
@@ -192,6 +192,10 @@ describe("voice capture", () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(80);
     });
+    expect(view.container.querySelector(".sj-converse")?.getAttribute("data-stage")).toBe(
+      "writing",
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Send" }));
     expect(view.container.querySelector(".sj-converse")?.getAttribute("data-stage")).toBe(
       "reflection-offered",
     );
