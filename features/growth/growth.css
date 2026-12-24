@@ -31,14 +31,10 @@ body > .sj-growth-reveal {
   position: fixed;
   inset: 0;
   z-index: 24;
-  width: min(100%, 40rem);
-  margin-inline: auto;
-  background: linear-gradient(
-    to bottom,
-    transparent 44%,
-    color-mix(in srgb, var(--color-background, #f8f4ee) 28%, transparent) 62%,
-    color-mix(in srgb, var(--color-background, #f8f4ee) 92%, transparent) 100%
-  );
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  background: transparent;
 }
 
 .sj-growth-reveal[data-host-garden] .sj-growth-reveal__stage,

@@ -52,7 +52,11 @@ export function WelcomeSandbox() {
   };
 
   return (
-    <section className="sj-welcome__sandbox" aria-labelledby="sj-welcome-try-title">
+    <section
+      className="sj-welcome__sandbox"
+      data-bloomed={result ? true : undefined}
+      aria-labelledby="sj-welcome-try-title"
+    >
       <h2 id="sj-welcome-try-title">Try one reflection</h2>
       <p className="sj-welcome__sandbox-lede">
         No account needed. Write one or two honest sentences, meet a gentle

@@ -334,9 +334,26 @@
     min-height: 3.7rem;
   }
 
+  .sj-welcome__sandbox[data-bloomed] .sj-welcome__sandbox-field {
+    min-height: 2.6rem;
+  }
+
   .sj-welcome__auth {
     margin-top: 0.75rem;
     gap: 0.5rem;
+  }
+
+  .sj-welcome__card:has(.sj-welcome__sandbox[data-bloomed]) {
+    padding-top: 0.58rem;
+    padding-bottom: 0.5rem;
+  }
+
+  .sj-welcome__card:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__lede {
+    margin-top: 0.35rem;
+  }
+
+  .sj-welcome__card:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__sandbox {
+    margin-top: 0.5rem;
   }
 
   .sj-welcome__garden-fallback {
@@ -773,8 +790,31 @@
   margin-top: 0.65rem;
 }
 
+.sj-welcome__sandbox[data-bloomed] .sj-welcome__sandbox-lede {
+  display: none;
+}
+
+.sj-welcome__sandbox[data-bloomed] .sj-welcome__sandbox-field {
+  min-height: 2.85rem;
+  resize: none;
+}
+
 .sj-welcome__sandbox-result {
   margin-top: 0.75rem;
+}
+
+.sj-welcome__sandbox[data-bloomed] .sj-welcome__sandbox-result {
+  margin-top: 0.55rem;
+}
+
+.sj-welcome__sandbox[data-bloomed] .sj-welcome__bloom-card {
+  padding: 0.65rem 0.75rem 0.7rem;
+}
+
+.sj-welcome__sandbox[data-bloomed] .sj-welcome__petal {
+  width: 1.85rem;
+  height: 2.2rem;
+  margin-bottom: 0.1rem;
 }
 
 .sj-welcome__bloom-card {
