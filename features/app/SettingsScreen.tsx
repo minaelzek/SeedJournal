@@ -182,12 +182,14 @@ export function SettingsScreen({
             an entry exists, and when. This is not a lock that even we cannot
             open.
           </p>
-          <Link className="sj-settings__button" href="/privacy">
-            Read how the garden keeps a journal
-          </Link>
-          <Link className="sj-settings__button" href="/terms">
-            Read the terms of the garden
-          </Link>
+          <div className="sj-settings__links">
+            <Link className="sj-settings__button" href="/privacy">
+              Read how the garden keeps a journal
+            </Link>
+            <Link className="sj-settings__button" href="/terms">
+              Read the terms of the garden
+            </Link>
+          </div>
         </section>
         <section>
           <h2>Care note</h2>

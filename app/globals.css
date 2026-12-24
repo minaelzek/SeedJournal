@@ -4,9 +4,9 @@
   color-scheme: light;
 
   /* Primitive palette */
-  --primitive-void: #f5f3ed;
-  --primitive-indigo: #e8e9e1;
-  --primitive-wash: #dfe6dc;
+  --primitive-void: #faf6f0;
+  --primitive-indigo: #f3ebe3;
+  --primitive-wash: #efe4da;
   --primitive-moon: #26332d;
   --primitive-moon-muted: #4e5953;
   --primitive-trunk: #665044;
@@ -14,21 +14,42 @@
   --primitive-bark-lenticel: #b79878;
   --primitive-soil: #d5c7b4;
   --primitive-blossom: #c78179;
-  --primitive-blossom-light: #fffdfa;
+  --primitive-blossom-light: #fffdf9;
   --primitive-blossom-shadow: #a75d58;
   --primitive-leaf: #78917d;
   --primitive-leaf-bronze: #9a8662;
   --primitive-destructive: #9e2a35;
 
+  /* Warm washi paper system */
+  --sj-paper-canvas: #faf6f0;
+  --sj-paper-canvas-deep: #f7f1e9;
+  --sj-paper-elevated: #fffdf9;
+  --sj-paper-elevated-glass: rgb(255 253 249 / 88%);
+  --sj-paper-border: rgb(58 46 40 / 9%);
+  --sj-paper-shadow:
+    0 1px 2px rgb(45 34 28 / 4%),
+    0 10px 28px rgb(45 34 28 / 5%);
+  --sj-control-fill: rgb(58 46 40 / 4.5%);
+  --sj-control-fill-hover: rgb(58 46 40 / 8%);
+  --sj-control-border: rgb(58 46 40 / 10%);
+  --sj-search-fill: rgb(247 241 233 / 92%);
+  --sj-pill-active-fill: rgb(214 134 152 / 16%);
+  --sj-pill-active-text: #5a2d3c;
+  --sj-pill-active-border: rgb(196 108 130 / 30%);
+  --sj-primary-ink: #2d3a32;
+  --sj-primary-ink-hover: #24312a;
+  --sj-primary-text: #fffdf9;
+  --sj-ink-warm: #3a2e28;
+
   /* Semantic tokens */
-  --color-background: var(--primitive-void);
-  --color-background-elevated: var(--primitive-indigo);
-  --color-surface: rgb(255 253 249 / 92%);
-  --color-surface-raised: #eeece4;
+  --color-background: var(--sj-paper-canvas);
+  --color-background-elevated: var(--sj-paper-elevated);
+  --color-surface: var(--sj-paper-elevated-glass);
+  --color-surface-raised: var(--sj-paper-elevated);
   --color-text-primary: #26332d;
   --color-text-secondary: #4e5953;
-  --color-border: #6a746e;
-  --color-border-strong: #5f6a64;
+  --color-border: var(--sj-control-border);
+  --color-border-strong: rgb(58 46 40 / 16%);
   --color-focus: #7a3b37;
   --color-blossom: var(--primitive-blossom);
   --color-blossom-light: var(--primitive-blossom-light);
@@ -67,7 +88,7 @@
   --space-12: 3rem;
   --radius-control: 0.875rem;
   --radius-surface: 1.5rem;
-  --shadow-surface: 0 24px 80px rgb(0 0 0 / 30%);
+  --shadow-surface: var(--sj-paper-shadow);
   --motion-press: 100ms;
   --motion-interface: 180ms;
   --motion-surface: 320ms;
@@ -155,14 +176,20 @@
 html {
   min-width: 20rem;
   min-height: 100%;
-  background: var(--color-background);
+  background:
+    radial-gradient(circle at 50% -10%, rgb(255 253 249 / 92%), transparent 36rem),
+    radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 12%), transparent 48%),
+    var(--sj-paper-canvas);
   text-rendering: optimizeLegibility;
 }
 
 body {
   min-height: 100svh;
   margin: 0;
-  background: var(--background);
+  background:
+    radial-gradient(circle at 50% -10%, rgb(255 253 249 / 88%), transparent 36rem),
+    radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 10%), transparent 48%),
+    var(--background);
   color: var(--foreground);
   font-family: var(--font-ui);
   -webkit-font-smoothing: antialiased;
@@ -273,7 +300,7 @@ a {
 input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
 textarea,
 select {
-  border-color: var(--color-border);
+  border-color: var(--sj-control-border);
 }
 
 body:has(.sj-welcome) .sj-site-footer {

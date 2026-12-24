@@ -73,6 +73,10 @@ export function EntryReader({
     () => !payloadsEqual(draft, entry.payload),
     [draft, entry.payload],
   );
+  const promptText = entry.payload.prompt.renderedText.trim();
+  const savedTitle = draft.title.trim();
+  const heading = savedTitle || promptText;
+  const showPromptKicker = Boolean(savedTitle) && savedTitle !== promptText;
 
   useLayoutEffect(() => {
     if (confirmingDelete) {
@@ -301,9 +305,9 @@ export function EntryReader({
 
         {isDraft ? <p className="sj-archive__draft-badge">Draft</p> : null}
 
-        <p className="sj-entry-reader__prompt">
-          {entry.payload.prompt.renderedText}
-        </p>
+        {editing && showPromptKicker ? (
+          <p className="sj-entry-reader__prompt">{promptText}</p>
+        ) : null}
         {draft.mood ? (
           <p className="sj-entry-reader__mood">
             Weather in you: {journalMoodLabel(draft.mood)}
@@ -344,7 +348,7 @@ export function EntryReader({
         {editing ? (
           <>
             <h1 className="sj-entry-reader__title">
-              {draft.title.trim() || "Edit journal entry"}
+              {savedTitle || "Edit journal entry"}
             </h1>
             <EntryEditor
               title={draft.title}
@@ -468,9 +472,10 @@ export function EntryReader({
           </>
         ) : (
           <>
-            <h1 className="sj-entry-reader__title">
-              {draft.title.trim() || entry.payload.prompt.renderedText}
-            </h1>
+            {showPromptKicker ? (
+              <p className="sj-entry-reader__prompt">{promptText}</p>
+            ) : null}
+            <h1 className="sj-entry-reader__title">{heading}</h1>
             <div className="sj-entry-reader__body">{draft.body}</div>
             <p className="sj-entry-reader__meta">
               {CATEGORIES.find((item) => item.value === draft.prompt.category)

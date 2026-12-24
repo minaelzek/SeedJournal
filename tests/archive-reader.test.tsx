@@ -105,6 +105,90 @@ describe("archive drafts and reader edits", () => {
     expect(screen.getByText("A page that can be found later.")).toBeTruthy();
   });
 
+  it("renders a matching prompt title once as the editorial heading", () => {
+    render(
+      <EntryReader
+        entry={entry({
+          id: "done-3",
+          completedAt: 1_777_000_100_000,
+          localDay: "2026-12-20",
+          payload: {
+            ...entry({ id: "done-3" }).payload,
+            title: "",
+            mood: "tender",
+            prompt: {
+              id: "open-1",
+              libraryVersion: "1",
+              category: "open",
+              renderedText: "Start with the image that will not leave.",
+            },
+          },
+        })}
+        onBack={() => undefined}
+        onSave={async () => undefined}
+        onDelete={async () => undefined}
+        onRevisit={() => undefined}
+      />,
+    );
+
+    expect(
+      screen.getAllByText("Start with the image that will not leave."),
+    ).toHaveLength(1);
+    expect(
+      screen.getByRole("heading", {
+        name: "Start with the image that will not leave.",
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText("Weather in you: Tender")).toBeTruthy();
+  });
+
+  it("does not repeat a custom title that matches the prompt", () => {
+    render(
+      <EntryReader
+        entry={entry({
+          id: "done-5",
+          completedAt: 1_777_000_100_000,
+          localDay: "2026-12-20",
+          payload: {
+            ...entry({ id: "done-5" }).payload,
+            title: "What stayed with you?",
+          },
+        })}
+        onBack={() => undefined}
+        onSave={async () => undefined}
+        onDelete={async () => undefined}
+        onRevisit={() => undefined}
+      />,
+    );
+
+    expect(screen.getAllByText("What stayed with you?")).toHaveLength(1);
+  });
+
+  it("keeps a distinct prompt as a quieter line above a custom title", () => {
+    render(
+      <EntryReader
+        entry={entry({
+          id: "done-4",
+          completedAt: 1_777_000_100_000,
+          localDay: "2026-12-20",
+          payload: {
+            ...entry({ id: "done-4" }).payload,
+            title: "The quieter hour",
+          },
+        })}
+        onBack={() => undefined}
+        onSave={async () => undefined}
+        onDelete={async () => undefined}
+        onRevisit={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("What stayed with you?")).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "The quieter hour" }),
+    ).toBeTruthy();
+  });
+
   it("lets a draft be deleted from the reader", async () => {
     const onDelete = vi.fn(async () => undefined);
     render(
