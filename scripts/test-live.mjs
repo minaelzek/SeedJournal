@@ -91,8 +91,8 @@ try {
   await page.getByRole("button", { name: "See the follow-up" }).click();
   await page.getByText("A memory petal opened.").waitFor();
 
-  await page.getByLabel("Test garden key").fill(previewKey);
-  await page.getByRole("button", { name: "Open a test garden" }).click();
+  await page.getByLabel("Test journal key").fill(previewKey);
+  await page.getByRole("button", { name: "Open a test journal" }).click();
   await page.locator("main.sj-home").waitFor({ timeout: 60_000 });
 
   await page

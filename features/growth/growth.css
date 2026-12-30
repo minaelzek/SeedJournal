@@ -10,10 +10,10 @@
   justify-content: center;
   margin: 0 auto;
   padding:
-    max(4.5rem, env(safe-area-inset-top))
-    max(1.35rem, env(safe-area-inset-right))
-    max(3.5rem, env(safe-area-inset-bottom))
-    max(1.35rem, env(safe-area-inset-left));
+    max(var(--space-12), env(safe-area-inset-top))
+    max(var(--space-5), env(safe-area-inset-right))
+    max(var(--space-10), env(safe-area-inset-bottom))
+    max(var(--space-5), env(safe-area-inset-left));
   text-align: center;
   pointer-events: auto;
   overflow: hidden;
@@ -23,7 +23,7 @@
 .sj-growth-reveal[data-host-garden] {
   min-height: min(34rem, 72dvh);
   justify-content: flex-end;
-  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+  padding-bottom: max(var(--space-6), env(safe-area-inset-bottom));
   overflow: visible;
 }
 
@@ -164,8 +164,8 @@ body > .sj-growth-reveal {
 }
 
 .sj-growth-reveal__caption {
-  padding: var(--space-4) var(--space-5) var(--space-4);
-  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+  border-radius: var(--radius-surface);
   background: color-mix(in srgb, var(--sj-color-surface) 78%, transparent);
   border: 1px solid color-mix(in srgb, var(--sj-color-blossom, #e8a4b4) 18%, transparent);
   box-shadow: 0 1rem 2.4rem rgb(38 51 45 / 8%);

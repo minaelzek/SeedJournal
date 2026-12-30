@@ -37,11 +37,18 @@ export function WelcomeSandbox() {
     const next = offerTryReflection(body);
     setResult(next);
     setKept(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
     if (next?.petalBloomed && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("seedjournal:welcome-bloom"));
     }
     window.requestAnimationFrame(() => {
-      followUpRef.current?.focus();
+      followUpRef.current?.focus({ preventScroll: true });
     });
   };
 

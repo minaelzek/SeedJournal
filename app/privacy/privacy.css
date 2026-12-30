@@ -16,9 +16,10 @@
 .sj-privacy__nav {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-4);
   max-width: 40rem;
-  margin: 0 auto var(--space-10);
+  margin: 0 auto var(--space-8);
 }
 
 .sj-privacy__brand {
@@ -51,6 +52,24 @@
   text-decoration: none;
 }
 
+.sj-privacy__brand {
+  min-height: var(--touch-min);
+}
+
+.sj-privacy__nav > a:not(.sj-privacy__brand) {
+  min-width: var(--touch-min);
+  justify-content: flex-end;
+  padding-inline: var(--space-2);
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+}
+
+.sj-privacy__nav > a:not(.sj-privacy__brand):hover {
+  color: var(--color-text-primary);
+}
+
 .sj-privacy article {
   max-width: var(--content-narrow);
   margin: 0 auto;
@@ -65,8 +84,23 @@
   line-height: 1.05;
 }
 
+@media (max-width: 40rem) {
+  .sj-privacy {
+    padding-inline: max(var(--space-5), env(safe-area-inset-right))
+      max(var(--space-5), env(safe-area-inset-left));
+  }
+
+  .sj-privacy h1 {
+    font-size: var(--text-title);
+  }
+
+  .sj-privacy__nav {
+    margin-bottom: var(--space-6);
+  }
+}
+
 .sj-privacy__lede {
-  margin: var(--space-4) 0 2.25rem;
+  margin: var(--space-4) 0 var(--space-8);
   max-width: 34rem;
   font-size: var(--text-lg, 1.125rem);
   line-height: 1.55;

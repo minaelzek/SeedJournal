@@ -44,7 +44,7 @@ test.describe("resilience", () => {
     await signInWithPreviewKey(page);
     await page.clock.fastForward("14:00");
     await expect(
-      page.getByText("You’ll be signed out in a minute if the garden stays quiet."),
+      page.getByText("You’ll be signed out in a minute if you stay idle."),
     ).toBeVisible();
     await page.clock.fastForward("01:00");
     await page.clock.resume();

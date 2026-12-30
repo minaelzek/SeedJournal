@@ -22,10 +22,10 @@ export async function signInWithPreviewKey(
   key = PREVIEW_KEY,
 ): Promise<void> {
   await openWelcome(page);
-  const preview = page.getByLabel("Test garden key");
+  const preview = page.getByLabel("Test journal key");
   await expect(preview).toBeVisible();
   await preview.fill(key);
-  await page.getByRole("button", { name: "Open a test garden" }).click();
+  await page.getByRole("button", { name: "Open a test journal" }).click();
   await expect(page.locator("main.sj-home")).toBeVisible({ timeout: 60_000 });
 }
 

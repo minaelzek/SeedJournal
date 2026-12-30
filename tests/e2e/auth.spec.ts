@@ -7,8 +7,8 @@ test.describe("preview-key sign-in", () => {
     auditScreen,
   }) => {
     await openWelcome(page);
-    await page.getByLabel("Test garden key").fill("definitely-not-the-preview-key");
-    await page.getByRole("button", { name: "Open a test garden" }).click();
+    await page.getByLabel("Test journal key").fill("definitely-not-the-preview-key");
+    await page.getByRole("button", { name: "Open a test journal" }).click();
     await expect(page.getByRole("alert")).toHaveText(
       "That test garden key was not accepted.",
       { timeout: 30_000 },
