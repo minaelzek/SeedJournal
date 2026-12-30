@@ -41,6 +41,8 @@ const LAB_PAGE_IDS = [
   "/app/img2threejs/product/page.tsx",
 ];
 
+const DESIGN_SYSTEM_PAGE_ID = "/app/design-system/page.tsx";
+
 function excludeLabModulesFromProduction(): Plugin {
   return {
     name: "seedjournal-exclude-lab-modules",
@@ -81,6 +83,28 @@ export default function LabDisabledPage() {
   };
 }
 
+function excludeDesignSystemFromProduction(): Plugin {
+  return {
+    name: "seedjournal-exclude-design-system",
+    enforce: "pre",
+    transform(_code, id) {
+      if (!process.argv.includes("build")) return null;
+      const normalized = id.replaceAll("\\", "/");
+      if (normalized.endsWith(DESIGN_SYSTEM_PAGE_ID)) {
+        return {
+          code: `import { notFound } from "next/navigation";
+export default function DesignSystemDisabledPage() {
+  notFound();
+}
+`,
+          map: null,
+        };
+      }
+      return null;
+    },
+  };
+}
+
 export default defineConfig(async () => {
   // Keep Wrangler and Miniflare state project-local. These are non-secret tool
   // settings; application environment belongs in ignored `.env*` files.
@@ -97,6 +121,7 @@ export default defineConfig(async () => {
       : undefined,
     plugins: [
       excludeLabModulesFromProduction(),
+      excludeDesignSystemFromProduction(),
       vinext(),
       sites(),
       cloudflare({

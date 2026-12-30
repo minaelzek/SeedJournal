@@ -33,6 +33,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
         "/settings",
         "/img2threejs",
         "/living-sakura",
+        "/design-system",
       ],
     },
   };
