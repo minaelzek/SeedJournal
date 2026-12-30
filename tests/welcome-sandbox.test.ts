@@ -88,11 +88,11 @@ describe("welcome first-impression craft", () => {
     const signIn = read("app/welcome/WelcomeSignIn.tsx");
 
     expect(page).toContain("sj-welcome__card");
-    expect(css).toContain("rgb(255 253 249 / 86%)");
+    expect(css).toContain("var(--sj-paper-elevated-glass)");
     expect(css).toContain("backdrop-filter: blur(20px)");
-    expect(css).toContain("#fbf8f3");
-    expect(css).toContain("#2f3b33");
-    expect(css).toContain("#fffdfa");
+    expect(css).toContain("var(--sj-paper-elevated)");
+    expect(css).toContain("var(--sj-primary-ink)");
+    expect(css).toContain("--sj-welcome-ivory: var(--sj-paper-elevated)");
     expect(css).toContain("sj-welcome__bloom-card");
     expect(css).toContain("sj-welcome-bloom-rise");
     expect(sandbox).toContain("Continue to sign in");

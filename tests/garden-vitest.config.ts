@@ -15,6 +15,7 @@ export default defineConfig({
       "tests/livingSakuraFraming.test.ts",
       "tests/lab-surfaces.test.ts",
       "tests/visual-craft.test.ts",
+      "tests/design-system.test.ts",
     ],
   },
 });

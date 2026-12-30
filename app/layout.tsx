@@ -10,6 +10,7 @@ const inter = localFont({
   variable: "--font-inter",
   display: "swap",
   weight: "100 900",
+  preload: true,
   fallback: ["sans-serif"],
 });
 
@@ -18,6 +19,7 @@ const newsreader = localFont({
   variable: "--font-newsreader",
   display: "swap",
   weight: "200 800",
+  preload: true,
   fallback: ["serif"],
 });
 
@@ -63,7 +65,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#c78179",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f8f4ee" },
+    { media: "(prefers-color-scheme: dark)", color: "#1c221e" },
+  ],
+  colorScheme: "light dark",
 };
 
 export default function RootLayout({

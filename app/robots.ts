@@ -12,6 +12,7 @@ export default function robots(): MetadataRoute.Robots {
         "/settings",
         "/img2threejs",
         "/living-sakura",
+        "/design-system",
       ],
     },
   };

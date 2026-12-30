@@ -465,7 +465,7 @@ function ReturnBudMoment({
   return (
     <section className="sj-return-bud" aria-label="A reflection has returned">
       <p className="sj-return-bud__kicker">
-        <FlowerLotusIcon aria-hidden size={14} weight="regular" />
+        <FlowerLotusIcon aria-hidden size={16} weight="regular" />
         A memory returned
       </p>
       <blockquote>“{bud.seedInsight}”</blockquote>

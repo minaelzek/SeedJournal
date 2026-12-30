@@ -99,4 +99,9 @@ describe("visual craft — welcome hero, brand, type scale", () => {
     expect(read("features/archive/archive.css")).toContain("sj-archive__segment");
     expect(read("features/app/app.css")).toContain("sj-settings__links");
   });
+
+  it("loads the shared primitive stylesheet from the global cascade", () => {
+    expect(read("app/globals.css")).toContain("features/ui/primitives.css");
+    expect(read("app/globals.css")).toContain("--type-body:");
+  });
 });
