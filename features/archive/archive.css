@@ -298,6 +298,15 @@
     grid-column: 1 / -1;
     order: -1;
   }
+
+  .sj-archive__calendar {
+    padding: var(--space-3) var(--space-2) var(--space-4);
+  }
+
+  .sj-archive__calendar-weekdays,
+  .sj-archive__calendar-week {
+    gap: 0;
+  }
 }
 
 .sj-archive__calendar-weekdays,
