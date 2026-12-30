@@ -26,8 +26,8 @@
   color: var(--sj-color-text, var(--color-text-primary));
   /* Soft product garden sky — same family as living stage, not sterile void. */
   background:
-    radial-gradient(circle at 50% 16%, rgb(255 246 240 / 90%), transparent 44%),
-    radial-gradient(ellipse 70% 50% at 50% 92%, rgb(232 200 196 / 18%), transparent 58%),
+    radial-gradient(circle at 50% 16%, color-mix(in srgb, var(--sj-paper-elevated) 90%, transparent), transparent 44%),
+    radial-gradient(ellipse 70% 50% at 50% 92%, color-mix(in srgb, var(--sj-color-blossom) 18%, transparent), transparent 58%),
     linear-gradient(165deg, var(--sj-paper-canvas) 0%, var(--sj-color-indigo) 48%, var(--sj-color-wash) 100%);
 }
 
@@ -263,6 +263,10 @@
 }
 
 @media (max-width: 48rem) {
+  .sj-welcome > main {
+    padding-top: min(18vh, 8.5rem);
+  }
+
   .sj-welcome__hero,
   .sj-welcome__card {
     width: min(100%, 34rem);
@@ -1021,5 +1025,12 @@
 @media (max-width: 55.99rem) and (max-height: 46rem) {
   .sj-welcome__hero h1 {
     font-size: clamp(2rem, 7.2vh, 3.15rem);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .sj-welcome__garden-mount canvas,
+  .sj-welcome__seed-scene {
+    filter: brightness(0.78) saturate(0.92);
   }
 }

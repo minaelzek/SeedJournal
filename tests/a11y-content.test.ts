@@ -37,4 +37,9 @@ describe("accessibility, locale, and route metadata", () => {
     expect(read("public/offline.html")).toContain("You’re offline.");
     expect(read("public/offline.html")).not.toContain("local outbox");
   });
+
+  it("does not let a late autosave rewrite a completed entry as a draft", () => {
+    const app = read("features/app/SeedJournalApp.tsx");
+    expect(app).toContain('existing?.state === "complete" || existing?.completedAt');
+  });
 });

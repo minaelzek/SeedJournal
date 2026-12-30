@@ -1,11 +1,11 @@
 .sj-wordmark-lockup {
   display: inline-flex;
   align-items: center;
-  gap: 0.52rem;
+  gap: var(--space-2);
   min-width: 0;
   color: inherit;
   font-family: var(--sj-font-poetic, var(--font-poetic));
-  font-size: var(--text-2xl, 1.5rem);
+  font-size: var(--text-2xl);
   font-weight: 500;
   line-height: 1;
   letter-spacing: -0.035em;
@@ -26,8 +26,8 @@
 
 @media (max-width: 24rem) {
   .sj-wordmark-lockup {
-    gap: 0.42rem;
-    font-size: var(--text-xl, 1.25rem);
+    gap: var(--space-2);
+    font-size: var(--text-xl);
   }
 
   .sj-wordmark-lockup .sj-mark {

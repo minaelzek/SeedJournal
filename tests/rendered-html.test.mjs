@@ -38,6 +38,8 @@ test("ships Seed Journal product metadata and protected routes", async () => {
   );
   assert.match(wrangler, /binding = "ASSETS"/);
   assert.match(wrangler, /html_handling = "none"/);
+  assert.match(wrangler, /"\/assets\/\*"/);
+  assert.doesNotMatch(wrangler, /run_worker_first = true/);
   assert.match(wrangler, /preview_urls = true/);
   assert.match(wrangler, /\[observability\]/);
 });

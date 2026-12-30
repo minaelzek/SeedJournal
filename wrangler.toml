@@ -13,7 +13,43 @@ preview_urls = true
 
 [assets]
 binding = "ASSETS"
-run_worker_first = true
+# Worker-first on product routes and production files so CSP, cache, and
+# content-type headers apply. Vite internals and source CSS/fonts stay off
+# this list so `vinext dev` can serve them. A catch-all `/*` cannot be
+# combined with exclusions, and it would swallow those local modules.
+run_worker_first = [
+  "/",
+  "/welcome",
+  "/welcome/*",
+  "/privacy",
+  "/terms",
+  "/journal",
+  "/journal/*",
+  "/settings",
+  "/api/*",
+  "/assets/*",
+  "/icons/*",
+  "/splash/*",
+  "/screenshots/*",
+  "/brand/*",
+  "/og.png",
+  "/og.svg",
+  "/favicon.ico",
+  "/favicon.svg",
+  "/icon.svg",
+  "/apple-touch-icon.png",
+  "/sw.js",
+  "/offline",
+  "/offline.html",
+  "/manifest.webmanifest",
+  "/robots.txt",
+  "/healthz",
+  "/_vinext/*",
+  "/design-system",
+  "/living-sakura",
+  "/img2threejs",
+  "/img2threejs/*",
+]
 html_handling = "none"
 
 [observability]

@@ -84,8 +84,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#f8f4ee" },
@@ -101,6 +99,12 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en-CA">
+      <head>
+        <meta
+          name="viewport"
+          content="width=device-width, initial-scale=1, viewport-fit=cover"
+        />
+      </head>
       <body className={`${inter.variable} ${newsreader.variable}`}>
         {children}
         <footer className="sj-site-footer">

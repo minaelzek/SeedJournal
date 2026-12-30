@@ -49,13 +49,10 @@ async function assertNoBlockingA11y(page, screenName) {
       resultTypes: ["violations"],
     }),
   );
-  const blocking = result.violations.filter((violation) =>
-    ["critical", "serious", "moderate"].includes(violation.impact),
-  );
   assert.deepEqual(
-    blocking,
+    result.violations,
     [],
-    `${screenName} has accessibility violations: ${blocking
+    `${screenName} has accessibility violations: ${result.violations
       .map(
         (violation) =>
           `${violation.id} (${violation.impact}): ${violation.nodes
@@ -167,8 +164,12 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForPrivateSession(page);
     await page.getByRole("button", { name: "Open journal archive" }).click();
-    await page.locator(".sj-archive__row").first().waitFor({ state: "visible" });
-    await page.locator(".sj-archive__row").first().click();
+    const completedRow = page
+      .locator(".sj-archive__row")
+      .filter({ has: page.locator(".sj-archive__row-form") })
+      .first();
+    await completedRow.waitFor({ state: "visible" });
+    await completedRow.click();
     await page.locator(".sj-entry-reader").waitFor({ state: "visible" });
     await assertNoBlockingA11y(page, "entry reader");
     await page.getByRole("button", { name: "Revisit this memory" }).click();

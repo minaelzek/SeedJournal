@@ -709,6 +709,13 @@ export function SeedJournalApp({
       const isCurrentSession = () =>
         sessionEpoch === sessionEpochRef.current;
       const existing = envelopeRef.current.get(entryId);
+      // A late autosave must never rewrite a completed page as a draft.
+      // The complete request and the 2s ritual autosave share one queue, so
+      // the save can land after nurture and would otherwise 400 and strip
+      // completedAt from the in-memory archive row.
+      if (existing?.state === "complete" || existing?.completedAt) {
+        return;
+      }
       const now = Date.now();
       const envelope = await encryptEntryPayload(
         vaultKey,
