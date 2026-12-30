@@ -13,7 +13,7 @@ export async function completeWelcomeSandbox(page: Page): Promise<void> {
   await field.fill("Today I noticed a quieter hour after the rain.");
   const followUp = page.getByRole("button", { name: "See the follow-up" });
   await expect(followUp).toBeEnabled();
-  await followUp.click();
+  await followUp.click({ noWaitAfter: true });
   await expect(page.getByText("A memory petal opened.")).toBeVisible();
 }
 
@@ -89,13 +89,9 @@ export async function signOut(page: Page): Promise<void> {
   const welcome = page.getByRole("heading", {
     name: "Write. Be met. Watch it bloom.",
   });
-  await page.getByRole("button", { name: "Sign out" }).click();
-  try {
-    await expect(welcome).toBeVisible({ timeout: 20_000 });
-  } catch {
-    await page.goto("/welcome", { waitUntil: "domcontentloaded" });
-    await expect(welcome).toBeVisible({ timeout: 30_000 });
-  }
+  await page.getByRole("button", { name: "Sign out" }).click({ noWaitAfter: true });
+  await page.waitForURL(/\/welcome/, { timeout: 60_000 });
+  await expect(welcome).toBeVisible({ timeout: 30_000 });
 }
 
 export async function resetPreviewGarden(page: Page): Promise<void> {
