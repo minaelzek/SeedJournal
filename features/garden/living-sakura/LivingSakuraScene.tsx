@@ -46,7 +46,11 @@ import {
   StageGround,
   WeatherGrade,
 } from "./gardenAtmosphere";
+import { ceremonyCameraProgress, MOTION } from "./motionLanguage";
+import { installTimerClock } from "./timerClock";
 import styles from "./LivingSakuraScene.module.css";
+
+installTimerClock();
 
 export interface LivingSakuraSceneProps {
   journalCount: number;
@@ -183,6 +187,7 @@ function ResponsiveCamera({
   const { size } = useThree();
   const cameraRef = useRef<THREE.PerspectiveCamera>(null);
   const glide = useRef(0);
+  const dollyElapsed = useRef(0);
   const narrow = size.width / Math.max(size.height, 1) < 0.82;
   const short = size.height < 760;
   const beside = welcomeStage && !narrow && size.width >= 896;
@@ -204,12 +209,11 @@ function ResponsiveCamera({
   useFrame((_, delta) => {
     const camera = cameraRef.current;
     if (!camera || !revealMode) return;
-    glide.current = reducedMotion
-      ? 1
-      : Math.min(1, glide.current + delta / 1.35);
-    const t = glide.current * glide.current * (3 - 2 * glide.current);
-    const startDistance = framing.distance * 1.28;
-    const startY = framing.cameraY + 0.42;
+    dollyElapsed.current += delta;
+    glide.current = ceremonyCameraProgress(dollyElapsed.current, reducedMotion);
+    const t = glide.current;
+    const startDistance = framing.distance * 1.34;
+    const startY = framing.cameraY + 0.52;
     camera.position.set(
       0,
       startY + (framing.cameraY - startY) * t,
@@ -402,6 +406,7 @@ function LivingTree({
   revealMode,
   structureOnly,
   welcomeStage,
+  compactGarden,
   onCeremonyComplete,
   onModelStats,
   viewYaw,
@@ -419,6 +424,7 @@ function LivingTree({
   revealMode: boolean;
   structureOnly: boolean;
   welcomeStage: boolean;
+  compactGarden: boolean;
   onCeremonyComplete?: () => void;
   onModelStats?: LivingSakuraSceneProps["onModelStats"];
   viewYaw: number;
@@ -451,6 +457,7 @@ function LivingTree({
         revealProgress: revealMode ? 0.001 : 1,
         structureOnly,
         welcomeBloom: welcomeStage,
+        quality: compactGarden ? "compact" : "high",
       }),
     [
       journalCount,
@@ -460,6 +467,7 @@ function LivingTree({
       rootSeed,
       structureOnly,
       welcomeStage,
+      compactGarden,
     ],
   );
   const modelRef = useRef(model);
@@ -1009,6 +1017,7 @@ export function LivingSakuraScene({
       className={styles.scene}
       data-living-sakura-scene
       data-reveal-mode={revealMode || undefined}
+      data-ceremony-seconds={revealMode ? String(MOTION.duration.ceremony) : undefined}
       data-reduced-motion={reducedMotion || undefined}
       data-frameloop={pauseLoop ? "demand" : "always"}
       data-structure-only={structureOnly || undefined}
@@ -1021,7 +1030,7 @@ export function LivingSakuraScene({
       <Canvas
         frameloop={pauseLoop ? "demand" : "always"}
         dpr={compactGarden ? [1, 1.25] : [1, 1.5]}
-        shadows={!compactGarden && !reducedMotion}
+        shadows={!compactGarden && !reducedMotion ? "percentage" : false}
         gl={{
           antialias: true,
           alpha: true,
@@ -1029,9 +1038,11 @@ export function LivingSakuraScene({
         }}
         onCreated={({ gl }) => {
           // Soft product tone — no post stack, just filmic exposure.
-          gl.toneMapping = THREE.ACESFilmicToneMapping;
-          gl.toneMappingExposure = 1.04;
+          gl.toneMapping = THREE.AgXToneMapping;
+          gl.toneMappingExposure = 1.02;
           gl.outputColorSpace = THREE.SRGBColorSpace;
+          gl.shadowMap.enabled = !compactGarden && !reducedMotion;
+          gl.shadowMap.type = THREE.PCFShadowMap;
           if (welcomeStage) gl.setClearColor(0x000000, 0);
           // Runtime context loss must demote the product garden (not blank canvas).
           registerWebGLContextLost(gl.domElement, () => {
@@ -1055,7 +1066,7 @@ export function LivingSakuraScene({
         />
         <CourtyardEnvironment weatherKind={weatherKind} />
         <ambientLight
-          intensity={weatherKind === "rain" ? 0.22 : 0.18}
+          intensity={weatherKind === "rain" ? 0.16 : 0.12}
           color={weatherKind === "rain" ? "#9aadb8" : "#f3ebe3"}
         />
         <hemisphereLight
@@ -1070,16 +1081,16 @@ export function LivingSakuraScene({
                     ? ["#eef6f4", "#7d7266", 1.04]
                     : weatherKind === "restless"
                       ? ["#d7e2ec", "#6e675f", 0.86]
-                      : ["#fff8f0", "#7a6a5f", 0.98]
+                      : ["#fff4e4", "#8a6a52", 1.08]
           }
         />
         <directionalLight
-          position={[-7.6, 5.8, 2.4]}
+          position={[-6.4, 7.2, 3.1]}
           intensity={keyLight.intensity}
           color={keyLight.color}
           castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+          shadow-mapSize-width={compactGarden ? 512 : 1024}
+          shadow-mapSize-height={compactGarden ? 512 : 1024}
           shadow-camera-left={-6.5}
           shadow-camera-right={6.5}
           shadow-camera-top={8.5}
@@ -1145,6 +1156,7 @@ export function LivingSakuraScene({
             revealMode={revealMode}
             structureOnly={structureOnly}
             welcomeStage={welcomeStage}
+            compactGarden={compactGarden}
             weatherKind={weatherKind}
             focusWorld={focusWorld}
             onCeremonyComplete={onCeremonyComplete}
