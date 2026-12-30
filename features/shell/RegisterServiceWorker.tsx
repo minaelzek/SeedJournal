@@ -8,8 +8,10 @@ export function RegisterServiceWorker() {
     if (!("serviceWorker" in navigator)) return;
 
     let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
     const onControllerChange = () => {
-      if (refreshing) return;
+      // First visit claims the page; reloading would wipe in-progress welcome input.
+      if (!hadController || refreshing) return;
       refreshing = true;
       window.location.reload();
     };
