@@ -20,6 +20,7 @@ import {
   createLifelongProtectedWindows,
 } from "./lifelongSakura";
 import { planLivingFloweringSpurs } from "./livingFlowering";
+import { getBarkMaps } from "./barkMaps";
 
 export interface LivingSakuraModelOptions {
   rootSeed: string;
@@ -39,7 +40,14 @@ export interface LivingSakuraModelOptions {
    * first-open stage reads as a blossoming seed, never a blank brown dome.
    */
   welcomeBloom?: boolean;
+  /**
+   * Compact devices drop radial tessellation. Topology, memory addresses, and
+   * organ counts stay identical so framing and hit tests remain honest.
+   */
+  quality?: "high" | "compact";
 }
+
+let woodQuality: "high" | "compact" = "high";
 
 export interface LivingSakuraPivot {
   segmentId: string;
@@ -156,9 +164,11 @@ function toVector(value: LivingVec3): THREE.Vector3 {
  * terminals.
  *
  * Multipliers on livingSakuraRadiusAt:
- *   trunk  1.64 at soil → 1.30 at crown
- *   leader 1.34 at join → 1.14 at tip
- *   else   1.00
+ *   trunk  1.42 at soil → 1.12 at crown
+ *   leader 1.12 at join → 0.92 at tip
+ *   primary 0.78 — cherry limbs, never inflated pipes
+ *   secondary 0.64
+ *   tertiary 0.52
  */
 function presentationRadiusScale(
   segment: Pick<LivingSakuraSegment, "role">,
@@ -167,12 +177,18 @@ function presentationRadiusScale(
   const t = clamp(amount, 0, 1);
   if (segment.role === "trunk") {
     const ease = t * t * (3 - 2 * t);
-    return 1.64 - ease * 0.34;
+    return 1.28 - ease * 0.28;
   }
   if (segment.role === "leader") {
-    return 1.34 - t * 0.2;
+    return 0.92 - t * 0.18;
   }
-  return 1;
+  if (segment.role === "primary") {
+    return 0.62 - t * 0.1;
+  }
+  if (segment.role === "secondary") {
+    return 0.5 - t * 0.08;
+  }
+  return 0.4 - t * 0.06;
 }
 
 function presentationRadiusAt(
@@ -191,9 +207,9 @@ function barkVertexColor(
   sideIndex: number,
 ): [number, number, number] {
   // Cool taupe / ash / grey-umber — Prunus bark, not chocolate plastic.
-  const coolTaupe: [number, number, number] = [0.78, 0.71, 0.63];
-  const ashBrown: [number, number, number] = [0.5, 0.44, 0.38];
-  const greyUmber: [number, number, number] = [0.3, 0.26, 0.23];
+  const coolTaupe: [number, number, number] = [0.62, 0.54, 0.46];
+  const ashBrown: [number, number, number] = [0.42, 0.35, 0.3];
+  const greyUmber: [number, number, number] = [0.24, 0.2, 0.17];
   const seed = hashText(`${segmentId}:bark`);
   // Horizontal lenticel dashes — localized arcs, never full-ring zebra.
   const lenticelWave = Math.sin(
@@ -420,14 +436,23 @@ function createTaperedBranchGeometry(
         : segment.role === "secondary"
           ? 14
           : 18;
+  const compact = woodQuality === "compact";
   const radialSegments =
     segment.role === "trunk"
-      ? 28
+      ? compact
+        ? 16
+        : 28
       : segment.role === "primary" || segment.role === "leader"
-        ? 22
-        : segment.role === "tertiary"
+        ? compact
           ? 12
-          : 16;
+          : 22
+        : segment.role === "tertiary"
+          ? compact
+            ? 8
+            : 12
+          : compact
+            ? 10
+            : 16;
   // Continuous pipe-flare collar: match parent girth at join, then ease to child taper.
   // No separate sphere props — radius is the only collar language.
   const isTipPlate =
@@ -462,6 +487,7 @@ function createTaperedBranchGeometry(
   const ridgePhase = (hashText(`${segment.id}:ridge`) % 628) / 100;
   const vertices: number[] = [];
   const colors: number[] = [];
+  const uvs: number[] = [];
   const indices: number[] = [];
   const origin = toVector(segment.start);
   let previousNormal = new THREE.Vector3(0, 0, 1);
@@ -605,6 +631,7 @@ function createTaperedBranchGeometry(
         .add(binormal.clone().multiplyScalar(Math.sin(angle) * rz));
       const vertex = center.clone().add(ringOffset);
       vertices.push(vertex.x, vertex.y, vertex.z);
+      uvs.push(sideIndex / radialSegments, amount);
       const [r, g, b] = barkVertexColor(segment.id, amount, sideIndex);
       colors.push(r, g, b);
     }
@@ -630,6 +657,7 @@ function createTaperedBranchGeometry(
         .add(lastBinormal.clone().multiplyScalar(Math.sin(angle) * domeRadius * 0.92));
       const vertex = domeCenter.clone().add(ringOffset);
       vertices.push(vertex.x, vertex.y, vertex.z);
+      uvs.push(sideIndex / radialSegments, 1);
       const [r, g, b] = barkVertexColor(segment.id, 1, sideIndex);
       colors.push(r, g, b);
     }
@@ -637,6 +665,7 @@ function createTaperedBranchGeometry(
   const endCenterIndex = vertices.length / 3;
   const endCenter = lastCenter.clone().addScaledVector(lastTangent, domeLift);
   vertices.push(endCenter.x, endCenter.y, endCenter.z);
+  uvs.push(0.5, 1);
   const [tipR, tipG, tipB] = barkVertexColor(segment.id, 1, 0);
   colors.push(tipR * 0.95, tipG * 0.95, tipB * 0.92);
 
@@ -667,6 +696,7 @@ function createTaperedBranchGeometry(
     new THREE.Float32BufferAttribute(vertices, 3),
   );
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setIndex(indices);
   // Averaged normals = soft continuous wood (analytical ring normals look plastic).
   geometry.computeVertexNormals();
@@ -712,7 +742,7 @@ function createTaperedBranchGeometry(
 }
 
 /** Small decorative tip umbels — journal petals stay the readable faces. */
-const AMBIENT_FLOWER_BASE_SCALE = 0.2;
+const AMBIENT_FLOWER_BASE_SCALE = 0.3;
 /** Memory blossoms stay ≥1.22× ambient and slightly more luminous. */
 const MEMORY_FLOWER_BASE_SCALE = AMBIENT_FLOWER_BASE_SCALE * 1.32;
 /** Spur umbel scale vs recipe — kept below memory so journal petals read first. */
@@ -775,18 +805,18 @@ function memoryFlowerScaleForHost(
   void hostRadius;
   if (ordinal < 12) {
     // Readable from the dock, never a hydrangea that swallows the stem.
-    return Math.min(0.24, Math.max(0.22, hostRadius * 8.4));
+    return Math.min(0.36, Math.max(0.32, hostRadius * 8.4));
   }
   // Journal petals stay larger than decorative umbels so they can be found and tapped.
   // Mature canopies sit inside umbels — still readable, never a hydrangea foam card.
   if (ordinal >= 96) {
     // Equal-beauty journal face, ≥1.22× the reduced mature umbel.
     return Math.min(
-      0.28,
+      0.4,
       Math.max(AMBIENT_FLOWER_BASE_SCALE * MEMORY_TO_AMBIENT_MIN_RATIO, equalBeauty),
     );
   }
-  return Math.min(0.34, Math.max(0.26, equalBeauty));
+  return Math.min(0.42, Math.max(0.36, equalBeauty));
 }
 
 /** Minimum world-space gap between active memory blossoms. */
@@ -855,9 +885,9 @@ export function createFlowerGeometry(): THREE.BufferGeometry {
       const tip = Math.min(1, radial / petalLength);
       const edge = Math.min(1, Math.abs(across) / 0.13);
       colors.push(
-        0.99 - tip * 0.09 - edge * 0.02,
-        0.95 - tip * 0.26 - edge * 0.04,
-        0.93 - tip * 0.18 - edge * 0.03,
+        0.99 - tip * 0.06 - edge * 0.03,
+        0.9 - tip * 0.22 - edge * 0.05,
+        0.91 - tip * 0.14 - edge * 0.03,
       );
     }
     // Fan triangulation from base through the 9-edge outline.
@@ -988,31 +1018,49 @@ export function createBudGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
+function createFallenPetalGeometry(): THREE.BufferGeometry {
+  const vertices = [
+    0, 0.09, 0.004, 0.038, 0.04, 0.01, 0.03, -0.01, 0.002, 0, -0.02, 0, -0.03,
+    -0.01, 0.002, -0.038, 0.04, 0.01,
+  ];
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(vertices, 3));
+  geometry.setIndex([0, 1, 5, 1, 2, 5, 2, 4, 5, 2, 3, 4]);
+  geometry.computeVertexNormals();
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
 function createLeafGeometry(): THREE.BufferGeometry {
   // Soft ovate Prunus leaf with a gentle midrib cup and sage-olive shading.
   const outline: Array<readonly [number, number]> = [];
-  const steps = 18;
+  const steps = 22;
   for (let i = 0; i <= steps; i += 1) {
     const t = i / steps;
-    const y = -0.055 + t * 0.2;
-    const envelope = Math.sin(Math.PI * Math.min(1, t * 1.04)) ** 0.72;
-    const serration = i > 1 && i < steps - 1 ? 0.0022 * Math.sin(i * 2.4) : 0;
-    outline.push([-(0.042 * envelope + serration), y]);
+    const y = -0.05 + t * 0.18;
+    const envelope = Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.78;
+    const serration = i > 1 && i < steps - 1 ? 0.0016 * Math.sin(i * 2.8) : 0;
+    outline.push([-(0.034 * envelope + serration), y]);
   }
   for (let i = steps - 1; i >= 1; i -= 1) {
     const t = i / steps;
-    const y = -0.055 + t * 0.2;
-    const envelope = Math.sin(Math.PI * Math.min(1, t * 1.04)) ** 0.72;
-    const serration = i > 1 && i < steps - 1 ? 0.0022 * Math.sin(i * 2.4 + 0.7) : 0;
-    outline.push([0.042 * envelope + serration, y]);
+    const y = -0.05 + t * 0.18;
+    const envelope = Math.sin(Math.PI * Math.min(1, t * 1.02)) ** 0.78;
+    const serration = i > 1 && i < steps - 1 ? 0.0016 * Math.sin(i * 2.8 + 0.7) : 0;
+    outline.push([0.034 * envelope + serration, y]);
   }
-  const vertices: number[] = [0, 0.04, 0.018];
-  const colors: number[] = [0.42, 0.5, 0.32];
+  const vertices: number[] = [0, 0.036, 0.014];
+  const colors: number[] = [0.38, 0.46, 0.3];
   for (const [x, y] of outline) {
-    const cup = 0.01 * (1 - Math.min(1, Math.abs(x) / 0.045));
+    const cup = 0.012 * (1 - Math.min(1, Math.abs(x) / 0.036));
     vertices.push(x, y, cup);
-    const tip = Math.min(1, Math.max(0, (y + 0.055) / 0.2));
-    colors.push(0.52 + tip * 0.1, 0.6 + tip * 0.08, 0.38 + tip * 0.04);
+    const tip = Math.min(1, Math.max(0, (y + 0.05) / 0.18));
+    const midrib = 1 - Math.min(1, Math.abs(x) / 0.01);
+    colors.push(
+      0.4 + tip * 0.08 + midrib * 0.04,
+      0.5 + tip * 0.1 + midrib * 0.03,
+      0.3 + tip * 0.04,
+    );
   }
   const indices: number[] = [];
   for (let i = 1; i < outline.length; i += 1) {
@@ -1597,7 +1645,7 @@ function addYouthLeaves(
         random() * 0.5 - 0.25,
         random() * 0.35 - 0.18,
       );
-      leaf.scale.setScalar(0.78 + random() * 0.16);
+      leaf.scale.setScalar(0.34 + random() * 0.08);
     }
     leaf.castShadow = true;
     disableRaycast(leaf);
@@ -1777,6 +1825,7 @@ export function createLivingSakuraModel(
     ? [...options.memories]
     : syntheticMemories(requestedCount, options.newestGrowthUnits ?? 1);
   const journalCount = memoryInputs.length;
+  woodQuality = options.quality === "compact" ? "compact" : "high";
   const ledger = createLivingDevelopmentLedger(options.rootSeed, memoryInputs);
   const activeProjection = projectActiveMemoryMarkers(ledger.developments, {
     limit: ACTIVE_MEMORY_HIT_LIMIT,
@@ -1828,46 +1877,63 @@ export function createLivingSakuraModel(
   const age = Math.log1p(Math.max(0, journalCount - topology.explicitCapacity));
   // Cool taupe base — multi-tone variation lives in vertex colors (not muddy #725849 alone).
   const barkAgeDarken = Math.min(0.08, age * 0.007);
-  const barkBase = new THREE.Color("#7a6e62").offsetHSL(0, -0.015, -barkAgeDarken);
+  const barkBase = new THREE.Color("#5c4e44").offsetHSL(0, -0.015, -barkAgeDarken);
   // Solid bark for meshes without a color attribute (flare, enduring shoots).
+  const barkMaps = getBarkMaps();
   const bark = new THREE.MeshStandardMaterial({
     color: barkBase,
-    roughness: 0.92,
-    metalness: 0.015,
+    roughness: 0.9,
+    metalness: 0.02,
     flatShading: false,
     side: THREE.DoubleSide,
-    envMapIntensity: 0.28,
+    envMapIntensity: 0.34,
+    map: barkMaps.map,
+    normalMap: barkMaps.normalMap,
+    roughnessMap: barkMaps.roughnessMap,
+    normalScale: new THREE.Vector2(0.55, 0.55),
   });
   disposableMaterials.add(bark);
   // Matte continuous bark — vertex color carries lenticels, not plastic sheen.
   const softBark = new THREE.MeshStandardMaterial({
-    color: "#c4b3a2",
-    roughness: 0.72,
+    color: "#8d7b6c",
+    roughness: 0.7,
     metalness: 0.02,
     flatShading: false,
     vertexColors: true,
     side: THREE.DoubleSide,
-    envMapIntensity: 0.42,
+    envMapIntensity: 0.48,
+    map: barkMaps.map,
+    normalMap: barkMaps.normalMap,
+    roughnessMap: barkMaps.roughnessMap,
+    normalScale: new THREE.Vector2(0.72, 0.72),
   });
   disposableMaterials.add(softBark);
   // Outer lace still cool/taupe but thicker plate material (not wire-thin plastic).
   const fineBark = new THREE.MeshStandardMaterial({
-    color: "#cfc0b0",
-    roughness: 0.8,
+    color: "#9a8878",
+    roughness: 0.78,
     metalness: 0.02,
     flatShading: false,
     vertexColors: true,
     side: THREE.DoubleSide,
-    envMapIntensity: 0.36,
+    envMapIntensity: 0.4,
+    map: barkMaps.map,
+    normalMap: barkMaps.normalMap,
+    roughnessMap: barkMaps.roughnessMap,
+    normalScale: new THREE.Vector2(0.42, 0.42),
   });
   disposableMaterials.add(fineBark);
   const youthBark = new THREE.MeshStandardMaterial({
-    color: "#d2c2b2",
-    roughness: 0.8,
+    color: "#a89080",
+    roughness: 0.76,
     metalness: 0.02,
     vertexColors: true,
     side: THREE.DoubleSide,
-    envMapIntensity: 0.48,
+    envMapIntensity: 0.5,
+    map: barkMaps.map,
+    normalMap: barkMaps.normalMap,
+    roughnessMap: barkMaps.roughnessMap,
+    normalScale: new THREE.Vector2(0.38, 0.38),
   });
   disposableMaterials.add(youthBark);
 
@@ -2139,12 +2205,12 @@ export function createLivingSakuraModel(
     flatShading: false,
     vertexColors: true,
     side: THREE.DoubleSide,
-    emissive: "#f7d6dc",
-    emissiveIntensity: 0.12,
-    sheen: 0.62,
+    emissive: "#f3c4ce",
+    emissiveIntensity: 0.08,
+    sheen: 0.7,
     sheenColor: new THREE.Color("#ffe6ec"),
-    sheenRoughness: 0.42,
-    transmission: 0.16,
+    sheenRoughness: 0.38,
+    transmission: woodQuality === "compact" ? 0.06 : 0.18,
     thickness: 0.14,
     transparent: true,
     opacity: 0.94,
@@ -2226,7 +2292,7 @@ export function createLivingSakuraModel(
     welcomeBloom.name = "Welcome sakura bloom";
     welcomeBloom.position.set(0.255, 0.086, 0.13);
     // Flower geometry faces +Z; a slight recline sits it on the soil.
-    welcomeBloom.rotation.set(-0.18, 0.42, 0.04);
+    welcomeBloom.rotation.set(-0.62, 0.18, 0.06);
     const bloomGeometry = createFlowerGeometry();
     bloomGeometry.scale(0.86, 0.86, 1.05);
     disposableGeometries.add(bloomGeometry);
@@ -2367,12 +2433,12 @@ export function createLivingSakuraModel(
         const tone = organRandom();
         const color = new THREE.Color(
           tone < 0.2
-            ? "#f4e4e6"
+            ? "#e8b4be"
             : tone < 0.55
-              ? "#fff4f2"
+              ? "#f0c8d0"
               : tone < 0.82
-                ? "#fff8f6"
-                : "#fffdfb",
+                ? "#f6d8dc"
+                : "#fbe8e6",
         );
         flowerPlacements.push({
           segmentId: host.id,
@@ -2529,12 +2595,12 @@ export function createLivingSakuraModel(
         scale,
         color: new THREE.Color(
           colorChoice < 0.18
-            ? "#f3e2e4"
+            ? "#e6b0ba"
             : colorChoice < 0.52
-              ? "#fff3f1"
+              ? "#efc4cc"
               : colorChoice < 0.8
-                ? "#fff7f5"
-                : "#fffdfb",
+                ? "#f5d4d8"
+                : "#fae4e2",
         ),
       });
       centerPlacements.push({
@@ -2656,10 +2722,10 @@ export function createLivingSakuraModel(
           const tone = terminalRandom();
           return new THREE.Color(
             tone < 0.25
-              ? "#f6e6e8"
+              ? "#e8b6c0"
               : tone < 0.55
-                ? "#fff4f2"
-                : "#fffaf8",
+                ? "#f1ccd2"
+                : "#f8e0de",
           );
         })(),
       });
@@ -3155,10 +3221,10 @@ export function createLivingSakuraModel(
           const tone = surroundingRandom();
           return new THREE.Color(
             tone < 0.28
-              ? "#fff1ef"
+              ? "#efc0c8"
               : tone < 0.65
-                ? "#fff7f5"
-                : "#fffdfb",
+                ? "#f5d2d6"
+                : "#fae6e4",
           );
         })(),
       });
@@ -3531,7 +3597,9 @@ export function createLivingSakuraModel(
                   Math.floor(Math.log1p(Math.max(0, journalCount - 192)) * 1.4),
               );
   if (fallenCount > 0) {
-    const fallen = new THREE.InstancedMesh(flowerGeometry, palePetal, fallenCount);
+    const fallenGeometry = createFallenPetalGeometry();
+    disposableGeometries.add(fallenGeometry);
+    const fallen = new THREE.InstancedMesh(fallenGeometry, palePetal, fallenCount);
     const fallenRandom = randomFor(`${options.rootSeed}:fallen:${Math.floor(age)}`);
     for (let index = 0; index < fallenCount; index += 1) {
       const angle = fallenRandom() * Math.PI * 2;
@@ -3546,7 +3614,7 @@ export function createLivingSakuraModel(
           Math.sin(angle) * (journalCount < 12 ? 0.28 + fallenRandom() * 0.4 : radius * 0.55),
         ),
         new THREE.Euler(-Math.PI / 2, 0, fallenRandom() * Math.PI * 2),
-        0.22 + fallenRandom() * 0.16,
+        0.55 + fallenRandom() * 0.28,
       );
     }
     fallen.name = "Fallen petals";

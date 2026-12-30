@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { gardenLifeForWeather } from "@/features/garden/lifeState";
 import type { GardenWeatherKind } from "@/features/reflection";
 import { productCourtyardAtmosphere } from "./livingSakuraFraming";
+import { GpuFallingPetals } from "./gpuPetals";
 
 /**
  * Zen courtyard + living weather. Ground holds the tree with intent;
@@ -17,20 +18,14 @@ import { productCourtyardAtmosphere } from "./livingSakuraFraming";
  * disable raycast so memory-petal taps stay honest.
  */
 
-const COURTYARD_MOSS = [
-  { x: 0.72, y: 0.042, z: 0.38, sx: 0.2, sy: 0.042, sz: 0.15, yaw: 0.38, tone: 0 },
-  { x: 0.86, y: 0.036, z: 0.24, sx: 0.11, sy: 0.03, sz: 0.09, yaw: 1.1, tone: 1 },
-  { x: 0.58, y: 0.034, z: 0.52, sx: 0.09, sy: 0.026, sz: 0.08, yaw: -0.4, tone: 2 },
-  { x: -0.64, y: 0.04, z: 0.54, sx: 0.18, sy: 0.04, sz: 0.14, yaw: -0.55, tone: 1 },
-  { x: -0.5, y: 0.034, z: 0.68, sx: 0.09, sy: 0.026, sz: 0.08, yaw: 0.85, tone: 0 },
-  { x: -0.78, y: 0.032, z: 0.36, sx: 0.08, sy: 0.024, sz: 0.07, yaw: 0.2, tone: 2 },
-  { x: 0.4, y: 0.038, z: -0.72, sx: 0.16, sy: 0.038, sz: 0.13, yaw: 0.22, tone: 0 },
-  { x: 0.22, y: 0.03, z: -0.86, sx: 0.08, sy: 0.022, sz: 0.07, yaw: -0.7, tone: 1 },
-  { x: -0.82, y: 0.034, z: -0.22, sx: 0.13, sy: 0.032, sz: 0.1, yaw: -0.9, tone: 1 },
-  { x: -0.28, y: 0.03, z: 0.92, sx: 0.1, sy: 0.024, sz: 0.08, yaw: 1.4, tone: 2 },
+/** Moss-capped stones — gallery composition, never a scatter of green blobs. */
+const COURTYARD_MOSS_STONES = [
+  { x: 0.78, y: 0.028, z: 0.42, sx: 0.2, sy: 0.07, sz: 0.15, yaw: 0.42 },
+  { x: -0.7, y: 0.026, z: 0.56, sx: 0.17, sy: 0.062, sz: 0.13, yaw: -0.58 },
+  { x: 0.46, y: 0.024, z: -0.74, sx: 0.15, sy: 0.055, sz: 0.12, yaw: 0.28 },
+  { x: -0.88, y: 0.022, z: -0.18, sx: 0.13, sy: 0.05, sz: 0.1, yaw: -0.92 },
+  { x: 1.08, y: 0.02, z: -0.22, sx: 0.1, sy: 0.042, sz: 0.08, yaw: 1.15 },
 ] as const;
-
-const MOSS_TONES = ["#6d7d5c", "#7d8c6a", "#8d9a78"] as const;
 
 function hashUnit(seed: number): number {
   const value = Math.imul(seed ^ 0x9e3779b9, 0x85ebca6b);
@@ -93,9 +88,9 @@ function createSoilMoundGeometry(): THREE.BufferGeometry {
   geometry.rotateX(-Math.PI / 2);
   const pos = geometry.getAttribute("position");
   const colors = new Float32Array(pos.count * 3);
-  const dark: [number, number, number] = [0.4, 0.28, 0.2];
-  const mid: [number, number, number] = [0.56, 0.41, 0.3];
-  const warm: [number, number, number] = [0.68, 0.52, 0.38];
+  const dark: [number, number, number] = [0.36, 0.26, 0.18];
+  const mid: [number, number, number] = [0.5, 0.38, 0.28];
+  const warm: [number, number, number] = [0.62, 0.48, 0.36];
   for (let i = 0; i < pos.count; i += 1) {
     let x = pos.getX(i);
     let z = pos.getZ(i);
@@ -245,9 +240,9 @@ function createGravelWashGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-function createMossGeometry(): THREE.BufferGeometry {
-  // Soft zen moss mound — rounded, never a flat green triangle.
-  const geometry = new THREE.SphereGeometry(1, 28, 18);
+function createMossStoneGeometry(): THREE.BufferGeometry {
+  // River stone with a moss cap — mineral body, botanical crown.
+  const geometry = new THREE.SphereGeometry(1, 28, 20);
   const pos = geometry.getAttribute("position");
   const colors = new Float32Array(pos.count * 3);
   for (let i = 0; i < pos.count; i += 1) {
@@ -256,14 +251,20 @@ function createMossGeometry(): THREE.BufferGeometry {
     const z = pos.getZ(i);
     const n =
       1 +
-      0.12 * Math.sin(x * 3.4 + z * 2.6) +
-      0.06 * Math.sin(z * 5.2 - x * 1.8);
-    const mound = y < 0 ? 0.18 : 0.42 + 0.2 * (1 - Math.min(1, Math.hypot(x, z)));
-    pos.setXYZ(i, x * n * 1.05, Math.max(-0.08, y * mound), z * n * 0.92);
-    const tone = 0.42 + 0.18 * Math.max(0, y) + 0.04 * Math.sin(x * 7 + z * 4);
-    colors[i * 3] = 0.34 + tone * 0.12;
-    colors[i * 3 + 1] = 0.44 + tone * 0.22;
-    colors[i * 3 + 2] = 0.3 + tone * 0.08;
+      0.14 * Math.sin(x * 2.8 + z * 2.2) +
+      0.07 * Math.sin(z * 4.6 - x * 1.6);
+    const bury = y < 0 ? 0.28 : 1;
+    pos.setXYZ(i, x * n * 1.06, y * n * 0.48 * bury, z * n * 0.86);
+    const moss = Math.max(0, y) ** 1.15;
+    const stoneR = 0.52;
+    const stoneG = 0.48;
+    const stoneB = 0.42;
+    const mossR = 0.28;
+    const mossG = 0.4;
+    const mossB = 0.22;
+    colors[i * 3] = stoneR + (mossR - stoneR) * moss;
+    colors[i * 3 + 1] = stoneG + (mossG - stoneG) * moss;
+    colors[i * 3 + 2] = stoneB + (mossB - stoneB) * moss;
   }
   geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
@@ -312,7 +313,7 @@ export function StageGround({
         : createGravelWashGeometry(),
     [welcomeStage],
   );
-  const mossGeometry = useMemo(() => createMossGeometry(), []);
+  const mossGeometry = useMemo(() => createMossStoneGeometry(), []);
   const stoneA = useMemo(() => createStoneGeometry(1.7), []);
   const stoneB = useMemo(() => createStoneGeometry(4.2), []);
   const stoneC = useMemo(() => createStoneGeometry(8.9), []);
@@ -389,21 +390,21 @@ export function StageGround({
           depthWrite={!welcomeStage}
         />
       </mesh>
-      {(welcomeStage ? [] : COURTYARD_MOSS).map((clump, index) => (
+      {(welcomeStage ? [] : COURTYARD_MOSS_STONES).map((stone, index) => (
         <mesh
-          key={`moss-${index}`}
+          key={`moss-stone-${index}`}
+          name="Moss stone"
           geometry={mossGeometry}
-          position={[clump.x, clump.y + 0.012, clump.z]}
-          rotation={[-0.08, clump.yaw, 0.04]}
-          scale={[clump.sx * 1.15, Math.max(0.055, clump.sy * 2.1), clump.sz * 1.12]}
+          position={[stone.x, stone.y, stone.z]}
+          rotation={[0.06, stone.yaw, 0.03]}
+          scale={[stone.sx, stone.sy, stone.sz]}
           castShadow
           receiveShadow
         >
           <meshStandardMaterial
             vertexColors
-            color={MOSS_TONES[clump.tone]}
-            roughness={0.94 - wet * 0.16}
-            metalness={0}
+            roughness={0.9 - wet * 0.18}
+            metalness={0.02}
           />
         </mesh>
       ))}
@@ -550,9 +551,9 @@ function SkyDome({ color }: { color: string }) {
       depthWrite: false,
       fog: false,
       uniforms: {
-        topColor: { value: new THREE.Color("#FAF5EF") },
+        topColor: { value: new THREE.Color("#FBF6EF") },
         horizonColor: { value: new THREE.Color(color) },
-        blushColor: { value: new THREE.Color("#F3E4E0") },
+        blushColor: { value: new THREE.Color("#F0D8C8") },
       },
       vertexShader: `
         varying vec3 vWorld;
@@ -570,7 +571,9 @@ function SkyDome({ color }: { color: string }) {
         void main() {
           float h = clamp(normalize(vWorld).y * 0.5 + 0.5, 0.0, 1.0);
           vec3 sky = mix(horizonColor, topColor, smoothstep(0.28, 0.92, h));
-          sky = mix(blushColor, sky, smoothstep(0.18, 0.55, h));
+          sky = mix(blushColor, sky, smoothstep(0.08, 0.48, h));
+          float sun = pow(max(0.0, 1.0 - abs(h - 0.42) * 2.4), 3.0);
+          sky += vec3(0.08, 0.045, 0.012) * sun;
           gl_FragColor = vec4(sky, 1.0);
         }
       `,
@@ -767,7 +770,7 @@ export function MorningDew() {
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const beads = useMemo(
     () =>
-      COURTYARD_MOSS.flatMap((clump, clumpIndex) =>
+      COURTYARD_MOSS_STONES.flatMap((clump, clumpIndex) =>
         Array.from({ length: 4 }, (_, index) => ({
           x: clump.x + (hashUnit(clumpIndex * 17 + index + 3) - 0.5) * clump.sx * 1.4,
           y: clump.y + 0.03 + hashUnit(clumpIndex * 19 + index + 7) * 0.04,
@@ -1222,14 +1225,14 @@ export function courtyardKeyLight(kind: GardenWeatherKind): {
 } {
   const life = gardenLifeForWeather(kind);
   const color = new THREE.Color(
-    kind === "rain" ? "#d5dde4" : kind === "mist" ? "#e6ddd4" : "#ffe4c4",
+    kind === "rain" ? "#d5dde4" : kind === "mist" ? "#e6ddd4" : "#ffd7a8",
   );
   if (life.glare > 0 && kind !== "rain" && kind !== "mist") {
     color.lerp(new THREE.Color("#ffd089"), life.glare * 0.55);
   }
   return {
     color: `#${color.getHexString()}`,
-    intensity: 2.35 * life.lightScale * (1 + life.glare * 0.12),
+    intensity: 2.72 * life.lightScale * (1 + life.glare * 0.12),
   };
 }
 
@@ -1353,12 +1356,12 @@ export function SoftContactShadows() {
     <group ref={groupRef}>
       <ContactShadows
         position={[0, -0.018, 0]}
-        opacity={0.28}
-        scale={12}
-        blur={4.8}
-        far={4.8}
+        opacity={0.34}
+        scale={11}
+        blur={3.6}
+        far={4.2}
         resolution={512}
-        color="#6e5c52"
+        color="#5c4a40"
       />
     </group>
   );
@@ -1393,7 +1396,7 @@ export function GardenWeatherLayer({
       weatherKind === "dew" ? (
         <QuietMotes weatherKind={weatherKind} reducedMotion={reducedMotion} />
       ) : null}
-      <FallingPetals
+      <GpuFallingPetals
         journalCount={journalCount}
         weatherKind={weatherKind}
         reducedMotion={reducedMotion}
