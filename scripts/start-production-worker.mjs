@@ -1,6 +1,7 @@
 import { spawn } from "node:child_process";
 import { access, mkdir, rm } from "node:fs/promises";
 import { resolve } from "node:path";
+import { killProcessTree } from "./process-tree.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PORT = process.env.SEED_JOURNAL_WORKER_PORT ?? "8787";
@@ -105,12 +106,29 @@ const wrangler = spawn(
   },
 );
 
-function shutdown(signal) {
-  if (!wrangler.killed) wrangler.kill(signal);
+let shuttingDown = false;
+
+async function shutdown(signal) {
+  if (shuttingDown) return;
+  shuttingDown = true;
+  await killProcessTree(wrangler.pid, signal);
 }
 
-process.on("SIGINT", () => shutdown("SIGINT"));
-process.on("SIGTERM", () => shutdown("SIGTERM"));
+process.on("SIGINT", () => {
+  void shutdown("SIGINT");
+});
+process.on("SIGTERM", () => {
+  void shutdown("SIGTERM");
+});
+process.on("exit", () => {
+  if (wrangler.pid) {
+    try {
+      process.kill(wrangler.pid, "SIGTERM");
+    } catch {
+      // Child already exited.
+    }
+  }
+});
 wrangler.once("exit", (code) => {
   process.exit(code ?? 1);
 });

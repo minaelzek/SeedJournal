@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import {
+  apiFetch,
   mergeCookies,
   startIntegrationWorker,
 } from "./worker-harness.mjs";
@@ -24,7 +25,7 @@ test.after(async () => {
 });
 
 async function csrfSession() {
-  const response = await fetch(`${worker.origin}/api/auth/csrf`);
+  const response = await apiFetch(`${worker.origin}/api/auth/csrf`);
   assert.equal(response.status, 200);
   const body = await response.json();
   return {
@@ -35,7 +36,7 @@ async function csrfSession() {
 
 async function signIn(previewKey = worker.previewKey) {
   const csrf = await csrfSession();
-  const response = await fetch(`${worker.origin}/api/auth/preview-session`, {
+  const response = await apiFetch(`${worker.origin}/api/auth/preview-session`, {
     method: "POST",
     headers: {
       "content-type": "application/json",
@@ -50,15 +51,15 @@ async function signIn(previewKey = worker.previewKey) {
 }
 
 test("health reports the local D1 database", async () => {
-  const response = await fetch(`${worker.origin}/api/health`);
+  const response = await apiFetch(`${worker.origin}/api/health`);
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { ok: true, database: "up" });
 });
 
 test("unauthenticated journal routes stay closed", async () => {
-  const bootstrap = await fetch(`${worker.origin}/api/bootstrap`);
+  const bootstrap = await apiFetch(`${worker.origin}/api/bootstrap`);
   assert.equal(bootstrap.status, 401);
-  const entries = await fetch(`${worker.origin}/api/entries`);
+  const entries = await apiFetch(`${worker.origin}/api/entries`);
   assert.equal(entries.status, 401);
 });
 
@@ -69,7 +70,7 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
   const session = await signIn();
   assert.equal(session.response.status, 200);
 
-  const bootstrapResponse = await fetch(`${worker.origin}/api/bootstrap`, {
+  const bootstrapResponse = await apiFetch(`${worker.origin}/api/bootstrap`, {
     headers: { cookie: session.cookies },
   });
   assert.equal(bootstrapResponse.status, 200);
@@ -106,7 +107,7 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
     state: "draft",
   });
 
-  const created = await fetch(`${worker.origin}/api/entries`, {
+  const created = await apiFetch(`${worker.origin}/api/entries`, {
     method: "POST",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify(envelope),
@@ -115,14 +116,14 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
   const createdBody = await created.json();
   assert.equal(createdBody.entry.ciphertext, envelope.ciphertext);
 
-  const listed = await fetch(`${worker.origin}/api/entries`, {
+  const listed = await apiFetch(`${worker.origin}/api/entries`, {
     headers: { cookie: cookies },
   });
   assert.equal(listed.status, 200);
   const listBody = await listed.json();
   assert.equal(listBody.entries.some((entry) => entry.id === entryId), true);
 
-  const fetched = await fetch(`${worker.origin}/api/entries/${entryId}`, {
+  const fetched = await apiFetch(`${worker.origin}/api/entries/${entryId}`, {
     headers: { cookie: cookies },
   });
   assert.equal(fetched.status, 200);
@@ -144,7 +145,7 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
     completedAt: Date.now(),
     localDay: "2026-06-15",
   });
-  const completed = await fetch(`${worker.origin}/api/entries/${entryId}/complete`, {
+  const completed = await apiFetch(`${worker.origin}/api/entries/${entryId}/complete`, {
     method: "POST",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify({
@@ -160,14 +161,14 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
   });
   assert.equal(completed.status, 201);
 
-  const growth = await fetch(`${worker.origin}/api/growth`, {
+  const growth = await apiFetch(`${worker.origin}/api/growth`, {
     headers: { cookie: cookies },
   });
   assert.equal(growth.status, 200);
   const growthBody = await growth.json();
   assert.ok(growthBody.events.length >= 1);
 
-  const deleted = await fetch(`${worker.origin}/api/entries/${entryId}`, {
+  const deleted = await apiFetch(`${worker.origin}/api/entries/${entryId}`, {
     method: "DELETE",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify({ expectedRevision: 2 }),
@@ -178,28 +179,30 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
 test("golden AAD fixture remains decryptable after a D1 round-trip", async () => {
   const session = await signIn();
   assert.equal(session.response.status, 200);
-  const bootstrapResponse = await fetch(`${worker.origin}/api/bootstrap`, {
+  const bootstrapResponse = await apiFetch(`${worker.origin}/api/bootstrap`, {
     headers: { cookie: session.cookies },
   });
   const bootstrap = await bootstrapResponse.json();
   const cookies = mergeCookies(session.cookies, bootstrapResponse);
 
-  const stored = await fetch(`${worker.origin}/api/entries`, {
+  const stored = await apiFetch(`${worker.origin}/api/entries`, {
     method: "POST",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify(golden.envelope),
   });
-  // The golden entry id may already exist if a previous assertion stored it.
-  assert.ok([201, 200, 409].includes(stored.status));
+  const storedText = await stored.text();
+  assert.ok(
+    [201, 200, 409].includes(stored.status),
+    `Golden envelope store failed: ${stored.status} ${storedText}`,
+  );
 
-  const fetched = await fetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
+  const fetched = await apiFetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
     headers: { cookie: cookies },
   });
   if (fetched.status === 404) {
-    // A previous run on the shared preview account may have deleted it; store again
-    // under a fresh id is not valid for the golden AAD, so re-create the same id
-    // after ensuring it is gone is unnecessary. Fail loudly if the insert failed.
-    assert.fail("Golden envelope was not stored in D1.");
+    assert.fail(
+      `Golden envelope was not stored in D1 after POST ${stored.status}.`,
+    );
   }
   assert.equal(fetched.status, 200);
   const body = await fetched.json();
@@ -213,7 +216,7 @@ test("golden AAD fixture remains decryptable after a D1 round-trip", async () =>
   });
   assert.deepEqual(decrypted, golden.payload);
 
-  await fetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
+  await apiFetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
     method: "DELETE",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify({ expectedRevision: golden.envelope.revision }),
@@ -222,18 +225,19 @@ test("golden AAD fixture remains decryptable after a D1 round-trip", async () =>
 
 test("logout revokes the session cookie", async () => {
   const session = await signIn();
-  const bootstrapResponse = await fetch(`${worker.origin}/api/bootstrap`, {
+  const bootstrapResponse = await apiFetch(`${worker.origin}/api/bootstrap`, {
     headers: { cookie: session.cookies },
   });
+  assert.equal(bootstrapResponse.status, 200);
   const bootstrap = await bootstrapResponse.json();
   const cookies = mergeCookies(session.cookies, bootstrapResponse);
-  const logout = await fetch(`${worker.origin}/api/auth/logout`, {
+  const logout = await apiFetch(`${worker.origin}/api/auth/logout`, {
     method: "POST",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify({}),
   });
   assert.equal(logout.status, 200);
-  const after = await fetch(`${worker.origin}/api/bootstrap`, {
+  const after = await apiFetch(`${worker.origin}/api/bootstrap`, {
     headers: { cookie: mergeCookies(cookies, logout) },
   });
   assert.equal(after.status, 401);
@@ -244,7 +248,7 @@ test("preview session rate limit returns 429", async () => {
   const ip = "198.51.100.77";
   let last = 0;
   for (let attempt = 0; attempt < 9; attempt += 1) {
-    const response = await fetch(`${worker.origin}/api/auth/preview-session`, {
+    const response = await apiFetch(`${worker.origin}/api/auth/preview-session`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
