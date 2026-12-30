@@ -95,7 +95,7 @@ test.describe("visual baselines", () => {
       "reader-header.png",
       { animations: "disabled" },
     );
-    await page.getByRole("button", { name: "Return to your sakura" }).click();
+    await page.getByRole("button", { name: "Return home" }).click();
     await expect(page.locator("main.sj-home")).toBeVisible();
 
     await openSettings(page);
