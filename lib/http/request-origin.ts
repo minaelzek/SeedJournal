@@ -1,6 +1,6 @@
 const LOCAL_HTTP_HOSTS = new Set(["localhost", "127.0.0.1", "::1"]);
 
-export const HSTS_MAX_AGE = "max-age=15552000";
+export const HSTS_MAX_AGE = "max-age=31536000";
 export const HSTS_CUSTOM_DOMAIN = `${HSTS_MAX_AGE}; includeSubDomains`;
 
 /**

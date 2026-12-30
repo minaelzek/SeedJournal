@@ -26,7 +26,7 @@ npm run dev
 
 `npm run dev` applies local D1 migrations first. On a fresh machine that is what creates the account tables. `npm run db:migrate` does only that step.
 
-Open [http://127.0.0.1:3000/welcome](http://127.0.0.1:3000/welcome). On loopback, outside a production build, “Continue in this garden” opens a local session. That path is refused for any other host. Google and Apple appear only when `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID` are set in the Worker environment.
+Open [http://127.0.0.1:3000/welcome](http://127.0.0.1:3000/welcome). On loopback, outside a production build, “Continue in this garden” opens a local session. That path is refused for any other host. Google and Apple appear only when `GOOGLE_CLIENT_ID` and `APPLE_CLIENT_ID` are set in the Worker environment. Until those values exist, the welcome page hides those buttons.
 
 ## Environment
 
@@ -35,8 +35,8 @@ Put local values in `.dev.vars`. That file is gitignored.
 | Name | Required | Purpose |
 | --- | --- | --- |
 | `ACCOUNT_WRAP_KEY` | Production | 32 random bytes, standard base64. Wraps every account data key. Losing it makes existing journals unreadable. Do not use the development wrap key. `openssl rand -base64 32` |
-| `GOOGLE_CLIENT_ID` | When Google sign-in is on | Google Identity Services client id |
-| `APPLE_CLIENT_ID` | When Apple sign-in is on | Apple Services ID |
+| `GOOGLE_CLIENT_ID` | When Google sign-in is on | Google Identity Services OAuth client id. The ID-token button flow does not need a Google client secret. |
+| `APPLE_CLIENT_ID` | When Apple sign-in is on | Apple Services ID. The popup ID-token flow does not need an Apple private key. |
 | `SEED_JOURNAL_DEV_AUTH` | Never in production | `1` enables the local garden even when `NODE_ENV` is not `development`. Ignored when `NODE_ENV` is `production`. Do not set it on a public host. |
 | `SEED_JOURNAL_ALLOWED_ORIGINS` | No | Comma-separated extra `https` origins for a custom-domain cutover. Leave unset while the only public host is this Worker's `workers.dev` URL. |
 | `SEED_JOURNAL_PREVIEW_KEY` | Never by default | At least 24 characters. When set, the welcome page asks for that key and opens a shared test garden. Remove the secret when Google and Apple sign-in are ready. Do not commit the key. |
@@ -83,14 +83,35 @@ npx wrangler deploy --config dist/server/wrangler.json
 `https://seed-journal.<account-subdomain>.workers.dev`. Use that exact origin.
 Do not register `https://workers.dev` or a wildcard.
 
-Before Google or Apple sign-in will succeed on that host:
+### Google and Apple sign-in
 
-- Google Cloud Console → Authorized JavaScript origins: the workers.dev origin.
-- Apple Developer → Services ID → Return URLs: the same origin. The button
-  sends `redirectURI: window.location.origin`.
+The live origin is `https://seed-journal.mina-playundercut.workers.dev`.
+Register that exact origin. Do not register `https://workers.dev` or a wildcard.
+The browser buttons stay hidden until the matching Worker secret is set.
+
+Google:
+
+1. Google Cloud Console → APIs & Services → Credentials → Create OAuth client ID → Web application.
+2. Authorized JavaScript origins: `https://seed-journal.mina-playundercut.workers.dev`
+3. Authorized redirect URIs: `https://seed-journal.mina-playundercut.workers.dev`
+4. `npx wrangler secret put GOOGLE_CLIENT_ID` and paste the client id.
+5. Redeploy if the Worker was already live. The welcome page then shows the Google button.
+
+The Google button uses Google Identity Services and returns an ID token. Seed Journal verifies the signature against Google's JWKS, then checks issuer (`https://accounts.google.com` or `accounts.google.com`), audience (the client id), expiry, issued-at, subject, and a one-time nonce bound to an HttpOnly cookie. A Google client secret is not used.
+
+Apple:
+
+1. Apple Developer → Certificates, Identifiers & Profiles → Identifiers → Services IDs. Create a Services ID and enable Sign in with Apple.
+2. Configure Sign in with Apple for that Services ID. Domains: `seed-journal.mina-playundercut.workers.dev`. Return URLs: `https://seed-journal.mina-playundercut.workers.dev`
+3. `npx wrangler secret put APPLE_CLIENT_ID` and paste the Services ID.
+4. Redeploy if needed. The welcome page then shows Continue with Apple.
+
+The Apple button uses Sign in with Apple JS with `redirectURI` set to `window.location.origin` and a one-time nonce. The Worker verifies the ID token against Apple's JWKS, issuer `https://appleid.apple.com`, audience (the Services ID), expiry, issued-at, subject, and nonce. An Apple `.p8` key is not required for this popup ID-token flow.
+
+If you later add a custom domain, register that `https` origin in both consoles next to the workers.dev origin.
 
 Mutations accept that request's own `Origin`. A different `*.workers.dev` host
-is rejected. HSTS on `workers.dev` is `max-age=15552000` with no
+is rejected. HSTS on `workers.dev` is `max-age=31536000` with no
 `includeSubDomains`, because this hostname sits on Cloudflare's shared suffix.
 `workers.dev` is already HTTPS-only.
 

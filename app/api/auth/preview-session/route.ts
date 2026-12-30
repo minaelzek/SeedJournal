@@ -9,6 +9,7 @@ import {
 } from "@/lib/auth/preview";
 import {
   createAccountSession,
+  rotatePresentedSessions,
   sessionSetCookieHeader,
 } from "@/lib/auth/session";
 import {
@@ -33,7 +34,11 @@ export const POST = withApi(async (request: Request) => {
   const body = requireObject(await readJson<unknown>(request));
   const previewKey =
     typeof body.previewKey === "string" ? body.previewKey.trim() : "";
-  if (!previewKey || !(await previewKeyMatches(previewKey))) {
+  if (
+    !previewKey ||
+    previewKey.length > 256 ||
+    !(await previewKeyMatches(previewKey))
+  ) {
     throw new ApiRouteError(
       401,
       "invalid_preview_key",
@@ -47,6 +52,7 @@ export const POST = withApi(async (request: Request) => {
     displayName: PREVIEW_DISPLAY_NAME,
   });
   await ensureAccountDataKey(account.id);
+  await rotatePresentedSessions(request);
   const token = await createAccountSession(account.id);
   return apiJson(
     {

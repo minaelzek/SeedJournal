@@ -12,6 +12,8 @@ import {
   withApi,
 } from "../../_shared/http";
 import {
+  isSafeTimestamp,
+  isUuid,
   parseEnvelope,
   parseUuid,
   requireObject,
@@ -28,6 +30,7 @@ const GROWTH_KINDS = new Set<GrowthKind>([
   "branch",
 ]);
 const GROWTH_UNITS = new Set([0, 1, 2, 4, 6]);
+const LOCAL_DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
 export const POST = withApi(async (request: Request) => {
   await assertSafeMutation(request);
@@ -174,20 +177,37 @@ function parseGrowthEvent(value: unknown): {
   seed: number;
 } {
   const input = requireObject(value, "A growth event is required.");
+  let entryId: string | null = null;
+  if (
+    input.entryId !== null &&
+    input.entryId !== undefined &&
+    input.entryId !== ""
+  ) {
+    if (!isUuid(input.entryId)) {
+      throw new ApiRouteError(
+        400,
+        "invalid_restore",
+        "A growth event in this backup is invalid.",
+      );
+    }
+    entryId = input.entryId;
+  }
   if (
     typeof input.id !== "string" ||
     input.id.length < 8 ||
+    input.id.length > 80 ||
     !Number.isSafeInteger(input.sequence) ||
     Number(input.sequence) < 1 ||
-    (input.entryId !== null &&
-      input.entryId !== undefined &&
-      typeof input.entryId !== "string") ||
+    Number(input.sequence) > 1_000_000 ||
     typeof input.sourceCompletionId !== "string" ||
-    !Number.isSafeInteger(input.occurredAt) ||
+    !isSafeTimestamp(input.occurredAt) ||
     typeof input.localDate !== "string" ||
+    !LOCAL_DAY_PATTERN.test(input.localDate) ||
     !GROWTH_KINDS.has(input.kind as GrowthKind) ||
     !GROWTH_UNITS.has(Number(input.growthUnits)) ||
-    !Number.isInteger(input.seed)
+    !Number.isInteger(input.seed) ||
+    Number(input.seed) < 0 ||
+    Number(input.seed) > 0x7fffffff
   ) {
     throw new ApiRouteError(
       400,
@@ -198,10 +218,7 @@ function parseGrowthEvent(value: unknown): {
   return {
     id: input.id,
     sequence: Number(input.sequence),
-    entryId:
-      typeof input.entryId === "string" && input.entryId.length > 0
-        ? input.entryId
-        : null,
+    entryId,
     sourceCompletionId: parseUuid(
       input.sourceCompletionId,
       "sourceCompletionId",

@@ -1,6 +1,6 @@
 import type { EncryptedEntryEnvelope, TreeGrowthEvent } from "@/lib/contracts";
 import type { Entry, GrowthEvent, Vault } from "@/db/schema";
-import type { VaultMetadataInput } from "./validation";
+import { isSafeTimestamp, isUuid, type VaultMetadataInput } from "./validation";
 
 export function serializeVault(vault: Vault): VaultMetadataInput & {
   revision: number;
@@ -57,18 +57,18 @@ export function encodeEntryCursor(updatedAt: number, id: string): string {
 export function decodeEntryCursor(
   value: string | null,
 ): { updatedAt: number; id: string } | null {
-  if (!value) return null;
+  if (!value || value.length > 256) return null;
   try {
     const decoded: unknown = JSON.parse(base64UrlDecode(value));
     if (
       !Array.isArray(decoded) ||
       decoded.length !== 2 ||
-      !Number.isSafeInteger(decoded[0]) ||
-      typeof decoded[1] !== "string"
+      !isSafeTimestamp(decoded[0]) ||
+      !isUuid(decoded[1])
     ) {
       return null;
     }
-    return { updatedAt: decoded[0] as number, id: decoded[1] };
+    return { updatedAt: decoded[0], id: decoded[1] };
   } catch {
     return null;
   }

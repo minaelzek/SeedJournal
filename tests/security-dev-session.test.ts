@@ -18,6 +18,7 @@ vi.mock("@/lib/auth/account-key", () => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   createAccountSession: vi.fn(),
+  rotatePresentedSessions: vi.fn(async () => undefined),
   sessionSetCookieHeader: vi.fn(),
 }));
 vi.mock("@/app/chatgpt-auth", () => ({
