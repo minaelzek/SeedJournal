@@ -1,10 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#c78179" />
-    <title>Seed Journal · Offline</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <meta
+      name="description"
+      content="Seed Journal is offline. Pages saved on this device will sync when a connection returns."
+    />
+    <title>Offline · Seed Journal</title>
     <style>
       :root { color-scheme: light; }
       body {
@@ -22,15 +27,34 @@
       }
       main { max-width: 22rem; }
       h1 { font-weight: 450; letter-spacing: -0.03em; }
-      p { font-family: ui-sans-serif, system-ui, sans-serif; line-height: 1.5; color: #66716a; }
+      p { font-family: ui-sans-serif, system-ui, sans-serif; line-height: 1.5; color: #4e5953; }
+      a {
+        display: inline-flex;
+        min-height: 2.75rem;
+        align-items: center;
+        color: #26332d;
+      }
+      a:focus-visible {
+        outline: 2px solid #7a3b37;
+        outline-offset: 2px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * { animation: none !important; transition: none !important; }
+      }
+      @media (prefers-contrast: more) {
+        p { color: #26332d; }
+      }
     </style>
   </head>
   <body>
-    <main>
-      <h1>The garden is quiet.</h1>
+    <main id="main-content">
+      <h1>You’re offline.</h1>
       <p>
-        You are offline. Pages already encrypted on this device stay in the
-        local outbox and sync when a connection returns.
+        Pages saved on this device stay here. They sync when a connection
+        returns.
+      </p>
+      <p>
+        <a href="/">Try again</a>
       </p>
     </main>
   </body>

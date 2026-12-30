@@ -418,7 +418,7 @@ export function TreeFirstHome({
                 the dock's backdrop-filter containing block.
               */}
               <p className="sr-only">
-                Use Explore memory petals to open a journal with the keyboard.
+                Open a memory from the list to read that journal.
               </p>
               <MemoryNavigator
                 memories={memories}

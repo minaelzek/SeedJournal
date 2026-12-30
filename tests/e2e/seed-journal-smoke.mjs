@@ -216,7 +216,7 @@ test("Seed Journal core browser and accessibility smoke flow", async () => {
     await page.waitForTimeout(2_200);
     await page
       .locator(".sj-sync-status")
-      .filter({ hasText: "Offline. Changes will sync when you reconnect." })
+      .filter({ hasText: "You’re offline. Changes will sync when you reconnect." })
       .waitFor({ state: "visible", timeout: 15_000 });
     const syncedDraft = page.waitForResponse(
       (response) => {

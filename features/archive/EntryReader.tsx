@@ -11,6 +11,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { EntryEditor, type DecryptedJournalEntry } from "@/features/journal";
 import type { JournalEntryPayloadV1, PromptCategory } from "@/lib/contracts";
 import { journalMoodLabel } from "@/features/journal/mood";
+import { formatJournalLongDate } from "@/lib/locale";
 import "./archive.css";
 
 const CATEGORIES: ReadonlyArray<{
@@ -119,7 +120,7 @@ export function EntryReader({
       await onSave(entry.id, payload);
       setEditing(false);
     } catch {
-      setError("Your changes could not be saved. They remain on this page.");
+      setError("Couldn’t save. Your words are still on this page.");
     } finally {
       setPending(undefined);
     }
@@ -131,7 +132,7 @@ export function EntryReader({
     try {
       await onDelete(entry.id);
     } catch {
-      setError("This entry could not be deleted. Nothing was changed.");
+      setError("Couldn’t delete this page. Nothing was changed.");
       setPending(undefined);
     }
   };
@@ -239,7 +240,7 @@ export function EntryReader({
               }
               onBack();
             }}
-            aria-label="Return to your sakura"
+            aria-label="Return home"
             className="sj-entry-reader__icon-btn"
           >
             <ArrowLeft aria-hidden size={20} />
@@ -298,9 +299,7 @@ export function EntryReader({
         </header>
 
         <time dateTime={new Date(date).toISOString()}>
-          {new Intl.DateTimeFormat(undefined, {
-            dateStyle: "long",
-          }).format(date)}
+          {formatJournalLongDate(date)}
         </time>
 
         {isDraft ? <p className="sj-archive__draft-badge">Draft</p> : null}
@@ -511,9 +510,19 @@ export function EntryReader({
         ) : null}
 
         {error ? (
-          <p role="alert" className="sj-entry-reader__error">
-            {error}
-          </p>
+          <div className="sj-entry-reader__error" role="alert">
+            <p>{error}</p>
+            {editing ? (
+              <button
+                type="button"
+                className="sj-entry-reader__btn"
+                onClick={() => void save()}
+                disabled={Boolean(pending)}
+              >
+                Try again
+              </button>
+            ) : null}
+          </div>
         ) : null}
 
         {!editing ? (
@@ -538,7 +547,7 @@ export function EntryReader({
                   <p id="entry-delete-warning" ref={warningRef} tabIndex={-1}>
                     {isDraft
                       ? "This unfinished page will be removed."
-                      : "These words will be removed. The tree keeps an anonymous mark. An encrypted download of this journal cannot be opened again. A readable page is the copy you can keep."}
+                      : "This page will be removed. The sakura keeps a quiet mark, without the words. Download a copy first if you want to keep them."}
                   </p>
                   <div className="sj-entry-reader__danger-actions">
                     <button

@@ -175,7 +175,7 @@ export function AppFrame({
           role={hasInteractiveGarden || revealMode ? "region" : undefined}
           aria-label={
             hasInteractiveGarden
-              ? "Living Sakura garden. Tap a glowing memory petal to open its journal entry."
+              ? "Living sakura. Choose a glowing memory petal to open its journal."
               : revealMode
                 ? "Your sakura is growing."
                 : undefined

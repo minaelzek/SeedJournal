@@ -392,6 +392,17 @@ export function GrowthReveal({
 
   useEffect(() => {
     if (!shouldPresent) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.repeat) return;
+      event.preventDefault();
+      onReturn();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onReturn, shouldPresent]);
+
+  useEffect(() => {
+    if (!shouldPresent) return;
     // Equal ceremony duration across tiers; reduced-motion / fallback short dissolve.
     const copyAtMs =
       reducedMotion || isFallback

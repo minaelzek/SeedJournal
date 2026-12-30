@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { trapTabKey } from "@/features/shell/focusTrap";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
   ArrowRightIcon,
@@ -125,8 +126,17 @@ export function MemoryNavigator({
       event.preventDefault();
       onSelectEntry(null);
     };
+    const onTab = (event: KeyboardEvent) => {
+      if (!previewRef.current || navigatorOpen) return;
+      if (!memorySheetIsVisible(previewRef.current)) return;
+      trapTabKey(event, previewRef.current);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onTab);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("keydown", onTab);
+    };
   }, [navigatorOpen, onSelectEntry, selected]);
 
   return (
@@ -151,8 +161,7 @@ export function MemoryNavigator({
               <div>
                 <Dialog.Title>Memory petals</Dialog.Title>
                 <Dialog.Description id="sj-memory-navigator-description">
-                  Each glowing petal holds one completed journal you chose to
-                  keep.
+                  Each petal holds one completed page you chose to keep.
                 </Dialog.Description>
               </div>
               <Dialog.Close className="sj-icon-button" aria-label="Close list">
@@ -210,7 +219,7 @@ export function MemoryNavigator({
           ref={previewRef}
           className="sj-memory-preview"
           role="dialog"
-          aria-modal="false"
+          aria-modal="true"
           aria-labelledby="sj-memory-preview-date sj-memory-preview-title"
           data-memory-petal="true"
           tabIndex={-1}

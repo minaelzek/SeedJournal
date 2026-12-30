@@ -107,7 +107,7 @@ export function WelcomeSignIn({
         window.location.assign(afterSignInPath());
       } catch {
         setError(
-          "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
+          "That sign-in didn’t finish. Check your connection, then try Google or Apple again.",
         );
         setPending(false);
       }
@@ -169,7 +169,7 @@ export function WelcomeSignIn({
       if (!response.ok) throw new Error("preview");
       window.location.assign(afterSignInPath());
     } catch {
-      setError("That test garden key was not accepted.");
+      setError("That test journal key was not accepted.");
       setPending(false);
     }
   };
@@ -192,7 +192,7 @@ export function WelcomeSignIn({
       if (!response.ok) throw new Error("local");
       window.location.assign(afterSignInPath());
     } catch {
-      setError("The local garden could not open.");
+      setError("This journal could not open.");
       setPending(false);
     }
   };
@@ -250,7 +250,7 @@ export function WelcomeSignIn({
           onClick={() => void continueLocal()}
           disabled={pending}
         >
-          Continue in this garden
+          {pending ? "Opening…" : "Continue in this garden"}
         </button>
       ) : null}
       {providers?.previewGarden ? (
@@ -262,10 +262,10 @@ export function WelcomeSignIn({
           }}
         >
           <p className="sj-welcome__preview-banner" role="status">
-            Preview garden, not a private journal.
+            Preview journal, not a private one.
           </p>
           <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
-            Test garden key
+            Test journal key
           </label>
           <input
             id="sj-preview-key"
@@ -282,7 +282,7 @@ export function WelcomeSignIn({
             className="sj-welcome__cta"
             disabled={pending || previewKey.trim().length === 0}
           >
-            Open a test garden
+            {pending ? "Opening…" : "Open a test journal"}
           </button>
         </form>
       ) : null}
@@ -297,7 +297,7 @@ export function WelcomeSignIn({
       ) : null}
       {pending ? (
         <p className="sj-welcome__status" role="status">
-          Opening the garden…
+          Opening your journal…
         </p>
       ) : null}
       {error ? (

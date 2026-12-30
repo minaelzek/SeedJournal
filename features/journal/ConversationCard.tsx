@@ -127,6 +127,7 @@ export interface ConversationCardProps {
   /** Commit the page so the seed can answer. Does not grow the tree. */
   onSend: () => void;
   onLeave: () => void;
+  onRetrySave?: () => void;
 }
 
 export function ConversationCard({
@@ -149,6 +150,7 @@ export function ConversationCard({
   onSkip,
   onSend,
   onLeave,
+  onRetrySave,
 }: ConversationCardProps) {
   const canSpeak = useSyncExternalStore(
     subscribeSpeechSupport,
@@ -326,7 +328,7 @@ export function ConversationCard({
         : saveState === "offline"
           ? "Saved on this device"
           : saveState === "error"
-            ? "Save needs attention"
+            ? "Couldn’t save"
             : "";
 
   const earlierQuestion =
@@ -438,6 +440,20 @@ export function ConversationCard({
           </button>
           <SaveStatus label={saveLabel} />
         </div>
+        {saveState === "error" ? (
+          <p className="sj-converse__save-error" role="alert">
+            Couldn’t save this page.
+            {onRetrySave ? (
+              <button
+                type="button"
+                className="sj-converse__retry"
+                onClick={onRetrySave}
+              >
+                Try again
+              </button>
+            ) : null}
+          </p>
+        ) : null}
         <div className="sj-converse__scroll">
         {resumed ? (
           <p className="sj-converse__resumed">

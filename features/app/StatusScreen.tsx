@@ -12,6 +12,7 @@ export function StatusScreen({
   title,
   detail,
   busy = false,
+  skeleton = false,
   action,
   actionLabel,
   secondaryAction,
@@ -20,6 +21,7 @@ export function StatusScreen({
   title: string;
   detail: string;
   busy?: boolean;
+  skeleton?: boolean;
   action?: () => void;
   actionLabel?: string;
   secondaryAction?: () => void;
@@ -42,6 +44,13 @@ export function StatusScreen({
         >
           {detail}
         </p>
+        {skeleton ? (
+          <div className="sj-status-skeleton" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </div>
+        ) : null}
         {action || secondaryAction ? (
           <div className="sj-status-screen__actions">
             {action ? (

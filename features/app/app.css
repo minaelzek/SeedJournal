@@ -147,6 +147,44 @@
   margin-bottom: 0.75rem;
 }
 
+.sj-status-skeleton {
+  display: grid;
+  gap: 0.65rem;
+  width: min(100%, 16rem);
+  margin: 0 auto 1.5rem;
+}
+
+.sj-status-skeleton span {
+  display: block;
+  height: 0.7rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--sj-color-text) 10%, transparent);
+}
+
+.sj-status-skeleton span:nth-child(2) {
+  width: 78%;
+}
+
+.sj-status-skeleton span:nth-child(3) {
+  width: 56%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sj-status-skeleton span {
+    animation: sj-status-skeleton 1.4s ease-in-out infinite;
+  }
+}
+
+@keyframes sj-status-skeleton {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.9;
+  }
+}
+
 .sj-vault-card h1,
 .sj-settings h1,
 .sj-status-screen h1 {
