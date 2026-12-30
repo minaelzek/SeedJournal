@@ -8,12 +8,29 @@ export async function openWelcome(page: Page): Promise<void> {
   ).toBeVisible();
 }
 
+async function fillUntilEnabled(
+  page: Page,
+  fieldName: string,
+  value: string,
+  buttonName: string,
+): Promise<void> {
+  const field = page.getByLabel(fieldName);
+  const button = page.getByRole("button", { name: buttonName });
+  await expect(field).toBeVisible();
+  await expect(async () => {
+    await field.fill(value);
+    await expect(button).toBeEnabled({ timeout: 1_500 });
+  }).toPass({ timeout: 20_000 });
+}
+
 export async function completeWelcomeSandbox(page: Page): Promise<void> {
-  const field = page.getByLabel("Try a quiet line");
-  await field.fill("Today I noticed a quieter hour after the rain.");
-  const followUp = page.getByRole("button", { name: "See the follow-up" });
-  await expect(followUp).toBeEnabled();
-  await followUp.click();
+  await fillUntilEnabled(
+    page,
+    "Try a quiet line",
+    "Today I noticed a quieter hour after the rain.",
+    "See the follow-up",
+  );
+  await page.getByRole("button", { name: "See the follow-up" }).click();
   await expect(page.getByText("A memory petal opened.")).toBeVisible();
 }
 
@@ -22,9 +39,7 @@ export async function signInWithPreviewKey(
   key = PREVIEW_KEY,
 ): Promise<void> {
   await openWelcome(page);
-  const preview = page.getByLabel("Test journal key");
-  await expect(preview).toBeVisible();
-  await preview.fill(key);
+  await fillUntilEnabled(page, "Test journal key", key, "Open a test journal");
   await page.getByRole("button", { name: "Open a test journal" }).click();
   await expect(page.locator("main.sj-home")).toBeVisible({ timeout: 60_000 });
 }
