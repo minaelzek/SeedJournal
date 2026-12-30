@@ -16,7 +16,7 @@ test.describe("preview-key sign-in", () => {
     }).toPass({ timeout: 20_000 });
     await openGarden.click();
     await expect(page.getByRole("alert")).toHaveText(
-      "That test garden key was not accepted.",
+      "That test journal key was not accepted.",
       { timeout: 30_000 },
     );
     await auditScreen("preview key rejected");
