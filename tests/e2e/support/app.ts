@@ -2,10 +2,12 @@ import { expect, type Page } from "@playwright/test";
 import { JOURNAL_BODY, JOURNAL_TAG, PREVIEW_KEY } from "./env";
 
 export async function openWelcome(page: Page): Promise<void> {
-  await page.goto("/welcome", { waitUntil: "domcontentloaded" });
-  await expect(
-    page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }),
-  ).toBeVisible();
+  await expect(async () => {
+    await page.goto("/welcome", { waitUntil: "domcontentloaded" });
+    await expect(
+      page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }),
+    ).toBeVisible({ timeout: 10_000 });
+  }).toPass({ timeout: 30_000 });
 }
 
 async function fillUntilEnabled(

@@ -75,6 +75,13 @@
   margin: 0 auto;
 }
 
+.sj-privacy article a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch-min);
+  padding-inline: var(--space-1);
+}
+
 .sj-privacy h1 {
   margin: 0;
   font-family: var(--font-newsreader), Georgia, serif;
