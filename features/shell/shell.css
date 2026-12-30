@@ -481,6 +481,7 @@
   align-items: center;
   gap: var(--sj-space-3, 0.75rem);
   min-width: 0;
+  min-height: 2.75rem;
   color: var(--sj-color-text);
   font-family: var(--sj-font-poetic);
   font-size: var(--text-2xl);
@@ -1225,7 +1226,7 @@
 }
 
 .sj-home__stage-label {
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0.2rem 0.85rem;
   border: 0;
   border-radius: 999px;
@@ -1832,6 +1833,11 @@
 }
 
 .sj-lost__home {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   color: var(--color-text-secondary, #4e5953);
 }
 

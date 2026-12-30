@@ -24,9 +24,14 @@
   display: inline-flex;
   align-items: center;
   gap: 0.55rem;
+  min-height: 2.75rem;
 }
 
 .sj-privacy__nav a {
+  display: inline-flex;
+  align-items: center;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
   color: inherit;
   font-family: var(--font-newsreader), Georgia, serif;
   font-size: var(--text-xl, 1.25rem);

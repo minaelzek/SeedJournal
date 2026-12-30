@@ -39,11 +39,131 @@ jobs:
       - name: Unit tests
         run: npm run test:unit
 
-      - name: Integration tests
-        run: npm run test:integration
-
       - name: Build
         run: npm run build
 
+      - name: Integration tests
+        run: npm run test:integration
+
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high
+
+      - name: Upload production build
+        uses: actions/upload-artifact@v4
+        with:
+          name: seed-journal-dist
+          path: dist
+          retention-days: 2
+
+  e2e:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [desktop, mobile]
+        shard: [1, 2, 3]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Cache Playwright browsers
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Download production build
+        uses: actions/download-artifact@v4
+        with:
+          name: seed-journal-dist
+          path: dist
+
+      - name: End-to-end tests
+        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/3
+        env:
+          CI: "true"
+          SEED_JOURNAL_WORKER_PERSIST: .wrangler/e2e-${{ matrix.project }}-${{ matrix.shard }}
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-${{ matrix.project }}-${{ matrix.shard }}
+          path: |
+            playwright-report
+            test-results
+            tests/e2e/__screenshots__
+          retention-days: 7
+
+  lighthouse:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Download production build
+        uses: actions/download-artifact@v4
+        with:
+          name: seed-journal-dist
+          path: dist
+
+      - name: Start production worker
+        run: |
+          node scripts/start-production-worker.mjs > /tmp/sj-lighthouse-worker.log 2>&1 &
+          echo $! > /tmp/sj-lighthouse-worker.pid
+          for i in $(seq 1 60); do
+            if curl -skf https://127.0.0.1:8787/api/health >/dev/null; then
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "Worker failed to become healthy"
+          cat /tmp/sj-lighthouse-worker.log
+          exit 1
+
+      - name: Lighthouse CI
+        run: npx lhci autorun
+        env:
+          SEED_JOURNAL_E2E_BASE_URL: https://127.0.0.1:8787
+
+      - name: Upload Lighthouse reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse
+          path: .lighthouseci
+          retention-days: 7
+
+      - name: Stop production worker
+        if: always()
+        run: |
+          if [ -f /tmp/sj-lighthouse-worker.pid ]; then
+            kill "$(cat /tmp/sj-lighthouse-worker.pid)" || true
+          fi

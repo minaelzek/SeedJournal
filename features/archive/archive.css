@@ -231,7 +231,7 @@
 }
 
 .sj-archive__segment {
-  min-height: 2.5rem;
+  min-height: 2.75rem;
   padding: 0 1.05rem;
   border: 0;
   border-radius: 999px;
@@ -298,7 +298,7 @@
 .sj-archive__calendar-weekdays,
 .sj-archive__calendar-week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(2.75rem, 1fr));
   gap: 0.3rem;
 }
 
@@ -312,6 +312,7 @@
 }
 
 .sj-archive__calendar-day {
+  min-width: 2.75rem;
   min-height: 3.1rem;
   display: grid;
   place-items: center;
