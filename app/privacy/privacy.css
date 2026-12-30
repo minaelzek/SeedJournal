@@ -1,10 +1,10 @@
 .sj-privacy {
   min-height: 100svh;
   padding:
-    max(1.5rem, env(safe-area-inset-top))
-    max(1.35rem, env(safe-area-inset-right))
-    max(3rem, env(safe-area-inset-bottom))
-    max(1.35rem, env(safe-area-inset-left));
+    max(var(--space-6), env(safe-area-inset-top))
+    max(var(--space-5), env(safe-area-inset-right))
+    max(var(--space-12), env(safe-area-inset-bottom))
+    max(var(--space-5), env(safe-area-inset-left));
   color: var(--color-text-primary, #26332d);
   background:
     radial-gradient(circle at 50% 0%, rgb(255 253 249 / 92%), transparent 28rem),
@@ -15,23 +15,45 @@
 .sj-privacy__nav {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  justify-content: space-between;
+  gap: var(--space-4);
   max-width: 40rem;
-  margin: 0 auto 2.5rem;
+  margin: 0 auto var(--space-8);
 }
 
 .sj-privacy__brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-2);
 }
 
 .sj-privacy__nav a {
+  min-height: 2.75rem;
+  display: inline-flex;
+  align-items: center;
   color: inherit;
   font-family: var(--font-newsreader), Georgia, serif;
   font-size: var(--text-xl, 1.25rem);
   letter-spacing: -0.03em;
   text-decoration: none;
+}
+
+.sj-privacy__brand {
+  min-height: 2.75rem;
+}
+
+.sj-privacy__nav > a:not(.sj-privacy__brand) {
+  min-width: 2.75rem;
+  justify-content: flex-end;
+  padding-inline: var(--space-2);
+  color: var(--color-text-secondary);
+  font-family: var(--font-ui);
+  font-size: var(--text-sm);
+  letter-spacing: 0.02em;
+}
+
+.sj-privacy__nav > a:not(.sj-privacy__brand):hover {
+  color: var(--color-text-primary);
 }
 
 .sj-privacy article {
@@ -48,8 +70,23 @@
   line-height: 1.05;
 }
 
+@media (max-width: 40rem) {
+  .sj-privacy {
+    padding-inline: max(var(--space-5), env(safe-area-inset-right))
+      max(var(--space-5), env(safe-area-inset-left));
+  }
+
+  .sj-privacy h1 {
+    font-size: var(--text-title);
+  }
+
+  .sj-privacy__nav {
+    margin-bottom: var(--space-6);
+  }
+}
+
 .sj-privacy__lede {
-  margin: 1.1rem 0 2.2rem;
+  margin: var(--space-4) 0 var(--space-8);
   max-width: 34rem;
   font-size: var(--text-lg, 1.125rem);
   line-height: 1.55;
@@ -57,12 +94,12 @@
 }
 
 .sj-privacy section {
-  padding: 1.35rem 0;
+  padding: var(--space-5) 0;
   border-top: 1px solid var(--sj-paper-border, rgb(58 46 40 / 9%));
 }
 
 .sj-privacy h2 {
-  margin: 0 0 0.55rem;
+  margin: 0 0 var(--space-2);
   font-family: var(--font-newsreader), Georgia, serif;
   font-size: var(--text-2xl, 1.5rem);
   font-weight: 450;

@@ -64,15 +64,30 @@
   min-height: 100svh;
 }
 
+/*
+ * Route film animates transform on the host wrapper. That transform becomes
+ * the containing block for this fixed overlay and collapses it to padding,
+ * which paints as a pale strip across the top of Growth Reveal.
+ */
+.sj-app-frame__content > *:has(> .sj-growth-reveal-surface) {
+  animation: none;
+  transform: none;
+  min-height: 100dvh;
+}
+
 .sj-growth-reveal-surface {
   position: fixed;
   z-index: 24;
   inset: 0;
+  width: 100%;
+  height: 100dvh;
+  min-height: 100dvh;
   display: flex;
   align-items: flex-end;
   justify-content: center;
   padding:
-    0 max(var(--space-5), env(safe-area-inset-right))
+    max(var(--space-6), env(safe-area-inset-top))
+    max(var(--space-5), env(safe-area-inset-right))
     max(var(--space-6), env(safe-area-inset-bottom))
     max(var(--space-5), env(safe-area-inset-left));
   background: linear-gradient(
@@ -185,9 +200,9 @@
 
 .sj-settings__toggle input {
   margin-top: 0;
-  width: 1.25rem;
-  height: 1.25rem;
-  min-height: 1.25rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  min-height: 1.5rem;
   padding: 0;
   border: 0;
   border-radius: 0.2rem;
@@ -203,11 +218,11 @@
 
 .sj-settings__fields {
   display: grid;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 .sj-settings__care-ritual {
-  margin-top: 1.15rem;
+  margin-top: var(--space-5);
 }
 
 .sj-settings select,
@@ -215,7 +230,7 @@
   min-height: 3.25rem;
   width: 100%;
   appearance: none;
-  padding: 0 1rem;
+  padding: 0 var(--space-4);
   border: 1px solid var(--sj-control-border, rgb(58 46 40 / 10%));
   border-radius: var(--radius-control);
   color: var(--color-text-primary);
@@ -391,7 +406,7 @@
 }
 
 .sj-session-warning button {
-  min-height: 2.25rem;
+  min-height: 2.75rem;
   padding: 0 0.9rem;
   border: 0;
   border-radius: 999px;
@@ -408,17 +423,17 @@
   min-height: 100svh;
   margin-inline: auto;
   padding: calc(5.5rem + env(safe-area-inset-top))
-    max(1.25rem, env(safe-area-inset-right))
-    max(4rem, env(safe-area-inset-bottom))
-    max(1.25rem, env(safe-area-inset-left));
+    max(var(--sj-page-gutter-mobile, 1.25rem), env(safe-area-inset-right))
+    max(var(--space-12), env(safe-area-inset-bottom))
+    max(var(--sj-page-gutter-mobile, 1.25rem), env(safe-area-inset-left));
   background:
     radial-gradient(circle at 50% -8%, rgb(255 253 249 / 70%), transparent 28rem),
     transparent;
 }
 
 .sj-settings > section {
-  margin-top: 1.5rem;
-  padding: 1.65rem 1.75rem;
+  margin-top: var(--space-6);
+  padding: var(--space-6);
   border: 1px solid var(--sj-paper-border, rgb(58 46 40 / 9%));
   border-radius: var(--sj-radius-surface);
   background: var(--sj-paper-elevated-glass, rgb(255 253 249 / 88%));
@@ -427,7 +442,7 @@
 }
 
 .sj-settings h2 {
-  margin: 0 0 0.7rem;
+  margin: 0 0 var(--space-3);
   font: 400 var(--text-2xl)/1.25 var(--sj-font-poetic);
   letter-spacing: -0.02em;
 }
@@ -441,9 +456,41 @@
 
 .sj-settings__links {
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.1rem;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.sj-settings__links .sj-settings__button {
+  width: 100%;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .sj-settings {
+    padding-inline: max(var(--space-5), env(safe-area-inset-right))
+      max(var(--space-5), env(safe-area-inset-left));
+  }
+
+  .sj-settings > section {
+    padding: var(--space-5);
+  }
+
+  .sj-settings__links {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .sj-settings__links .sj-settings__button,
+  .sj-settings__button,
+  .sj-settings__signout {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 2.75rem;
+    height: auto;
+    white-space: normal;
+  }
 }
 
 .sj-preview-banner {
@@ -482,11 +529,11 @@
 .sj-settings__button,
 .sj-settings__signout {
   display: inline-flex;
-  min-height: 2.85rem;
+  min-height: 2.75rem;
   align-items: center;
   justify-content: center;
-  gap: 0.5rem;
-  padding: 0.65rem 1.05rem;
+  gap: var(--space-2);
+  padding: 0 var(--space-4);
   border: 1px solid var(--sj-control-border, rgb(58 46 40 / 10%));
   border-radius: 999px;
   color: var(--sj-color-text);
