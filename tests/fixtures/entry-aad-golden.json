@@ -1,0 +1,39 @@
+{
+  "description": "AES-GCM golden envelope for SeedJournal|entry|1|{accountId}|{entryId}|{revision}. Do not regenerate unless the AAD format changes.",
+  "aad": "SeedJournal|entry|1|607e2179-6007-4ec8-863d-0fae83c07b24|c303a753-78ab-4e39-bf68-b9651393c635|1",
+  "accountId": "607e2179-6007-4ec8-863d-0fae83c07b24",
+  "rawKeyBase64": "AQIDBAUGBwgJCgsMDQ4PEBESExQVFhcYGRobHB0eHyA=",
+  "payload": {
+    "version": 1,
+    "kind": "entry",
+    "title": "Golden fixture evening",
+    "prompt": {
+      "id": "moment-1",
+      "libraryVersion": "1",
+      "category": "moment",
+      "renderedText": "What stayed with you today?"
+    },
+    "body": "Existing journals must keep decrypting with the v1 entry AAD.",
+    "threads": [
+      "calm"
+    ],
+    "tags": [
+      "golden"
+    ],
+    "seedInsight": "Keep the AAD stable.",
+    "ritual": {
+      "conciseBodyOverride": false,
+      "conciseFollowUpOverride": false
+    }
+  },
+  "envelope": {
+    "id": "c303a753-78ab-4e39-bf68-b9651393c635",
+    "state": "draft",
+    "envelopeVersion": 1,
+    "iv": "FBUWFxgZGhscHR4f",
+    "ciphertext": "aBywLpmrJjtnK453rimSXdAObKbjL/jFzyMbVWonkDrJ7hB9qdV8egGpBTX6Be0zp4/ehfzk9DTjlXdu85KAK73+A1PJpFmg7mGAa9s83Q9Js13LwJ466ITw42WOnfcyl2QGshF2kaK+t6bCWGfo8Fitz8Sfk61V4locMuXWQMsIKxHrLpirw3MHKddPqC9gKQA7zPyst2bY+vh2W7xH2CFA9Y5EAPvt7tVMhOjX3y0fYZnjQzwP62EoDBO7HLF43XH/bkWAM9iGV5iI02J38+FHYfdsuTABpLUZBhXa7H/IaacOceF7S4ZgG0CkysxQNkl/WQsZf1eTEfO31WnW5A8HO4xhGWnfVhMYKRT/FQ4nS3nRuiiw8eW/oEEJUw6rpJSAE998wfrquHrZLuRVQxWBs2tbelMN6ieUHe1jK5qTuf9jbjK0wYUrWXt19Hp/JuPI3LhVWLh6c1Ise4qtTMSKp5Iq3fhnI8vMMjnKEXM4FO9xDlK/2It+O6um5pVO63mjyP4zcYb+clLPakAlJPGPfTcU0A==",
+    "revision": 1,
+    "clientCreatedAt": 1725000000000,
+    "clientUpdatedAt": 1725000000000
+  }
+}

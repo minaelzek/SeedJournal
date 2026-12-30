@@ -48,7 +48,17 @@ Lab routes (`/living-sakura`, `/img2threejs`) stay available in development and 
 ```bash
 npm test
 npm run verify
+npm run test:e2e
+npm run test:live
 ```
+
+End-to-end tests run against a production Worker build on local HTTPS, with desktop `1440x900` and mobile `390x844` projects. Visual baselines live in `tests/e2e/__screenshots__/`. After a deliberate UI change from any track, regenerate them with one command:
+
+```bash
+npm run test:e2e:update-snapshots
+```
+
+`npm run test:live` points at `SEED_JOURNAL_LIVE_URL` (default: the workers.dev production host) and reads `SEED_JOURNAL_PREVIEW_KEY` from the environment. The key is never logged. The script deletes every journal entry it creates.
 
 Generate a migration after changing `db/schema.ts`:
 

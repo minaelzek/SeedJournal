@@ -303,7 +303,7 @@
 .sj-archive__calendar-weekdays,
 .sj-archive__calendar-week {
   display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-columns: repeat(7, minmax(var(--touch-min), 1fr));
   gap: var(--space-1);
 }
 
@@ -317,6 +317,7 @@
 }
 
 .sj-archive__calendar-day {
+  min-width: 2.75rem;
   min-height: 3.1rem;
   display: grid;
   place-items: center;
