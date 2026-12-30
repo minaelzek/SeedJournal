@@ -59,13 +59,15 @@ const worker = {
     try {
       const response = await handleRequest(request, env, ctx, requestId);
       const finished = withRequestId(response, requestId);
-      logRequest({
-        requestId,
-        method: request.method,
-        path: url.pathname,
-        status: finished.status,
-        durationMs: Date.now() - started,
-      });
+      if (shouldLogRequest(url.pathname, finished.status)) {
+        logRequest({
+          requestId,
+          method: request.method,
+          path: url.pathname,
+          status: finished.status,
+          durationMs: Date.now() - started,
+        });
+      }
       return finished;
     } catch (error) {
       logWorkerFailure(requestId, request, error);
@@ -81,6 +83,12 @@ const worker = {
     }
   },
 };
+
+function shouldLogRequest(pathname: string, status: number): boolean {
+  if (status >= 400) return true;
+  if (pathname.startsWith("/assets/")) return false;
+  return true;
+}
 
 async function handleRequest(
   request: Request,
@@ -99,9 +107,15 @@ async function handleRequest(
   // production build does not copy that route into dist/client, so ASSETS
   // would 404 on a clean Cloudflare Workers deploy.
   if (isStaticAssetPath(url.pathname) && env.ASSETS) {
-    const asset = await env.ASSETS.fetch(request);
+    const assetRequest =
+      url.pathname === "/offline"
+        ? new Request(new URL("/offline.html", request.url), request)
+        : request;
+    const asset = await env.ASSETS.fetch(assetRequest);
+    const servedPath =
+      url.pathname === "/offline" ? "/offline.html" : url.pathname;
     return finalizeResponse(
-      withStaticAssetCache(withAssetContentType(asset, url.pathname), url.pathname),
+      withStaticAssetCache(withAssetContentType(asset, servedPath), url.pathname),
       request,
       nonce,
     );

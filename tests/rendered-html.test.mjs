@@ -35,6 +35,7 @@ test("ships Seed Journal product metadata and protected routes", async () => {
     /database_id = "7dec0e1e-ac67-46ac-9a6a-ad1ab91fae68"/,
   );
   assert.match(wrangler, /binding = "ASSETS"/);
+  assert.match(wrangler, /html_handling = "none"/);
   assert.match(wrangler, /preview_urls = true/);
   assert.match(wrangler, /\[observability\]/);
 });

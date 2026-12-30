@@ -28,7 +28,8 @@ export function isStaticAssetPath(pathname: string): boolean {
     pathname === "/icons/icon-192.png" ||
     pathname === "/icons/icon-512.png" ||
     pathname === "/sw.js" ||
-    pathname === "/offline.html"
+    pathname === "/offline.html" ||
+    pathname === "/offline"
   );
 }
 

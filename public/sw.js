@@ -9,10 +9,19 @@ const SHELL_URLS = ["/offline", "/offline.html", "/icon.svg", "/icons/icon-192.p
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches
-      .open(SHELL_CACHE)
-      .then((cache) => cache.addAll(SHELL_URLS))
-      .then(() => self.skipWaiting()),
+    caches.open(SHELL_CACHE).then(async (cache) => {
+      await Promise.all(
+        SHELL_URLS.map(async (url) => {
+          try {
+            const response = await fetch(url, { redirect: "follow" });
+            if (response.ok) await cache.put(url, response);
+          } catch {
+            // A missing shell URL must not block service worker install.
+          }
+        }),
+      );
+      await self.skipWaiting();
+    }),
   );
 });
 

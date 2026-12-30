@@ -34,8 +34,6 @@ export function RegisterServiceWorker() {
           registration.addEventListener("updatefound", () => {
             watch(registration.installing);
           });
-
-          void registration.update();
         })
         .catch(() => {
           // Offline shell is progressive enhancement; the journal still works online.
@@ -47,11 +45,19 @@ export function RegisterServiceWorker() {
       onControllerChange,
     );
 
-    if (document.readyState === "complete") register();
-    else window.addEventListener("load", register, { once: true });
+    const start = () => {
+      if (typeof window.requestIdleCallback === "function") {
+        window.requestIdleCallback(() => register(), { timeout: 2500 });
+        return;
+      }
+      window.setTimeout(register, 1);
+    };
+
+    if (document.readyState === "complete") start();
+    else window.addEventListener("load", start, { once: true });
 
     return () => {
-      window.removeEventListener("load", register);
+      window.removeEventListener("load", start);
       navigator.serviceWorker.removeEventListener(
         "controllerchange",
         onControllerChange,

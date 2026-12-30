@@ -14,6 +14,8 @@ describe("static asset content types", () => {
     expect(isStaticAssetPath("/apple-touch-icon.png")).toBe(true);
     expect(isStaticAssetPath("/welcome")).toBe(false);
     expect(isStaticAssetPath("/sw.js")).toBe(true);
+    expect(isStaticAssetPath("/offline.html")).toBe(true);
+    expect(isStaticAssetPath("/offline")).toBe(true);
     expect(isStaticAssetPath("/manifest.webmanifest")).toBe(false);
     expect(isStaticAssetPath("/robots.txt")).toBe(false);
     expect(isStaticAssetPath("/icons/icon-192.png")).toBe(true);

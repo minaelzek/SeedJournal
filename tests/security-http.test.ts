@@ -406,6 +406,30 @@ describe("worker security headers", () => {
     expect(journal.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
+  it("serves the offline shell from ASSETS for /offline and /offline.html", async () => {
+    const assetsFetch = vi.fn().mockImplementation(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/offline.html") {
+        return new Response("<html>offline</html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      }
+      return new Response("missing", { status: 404 });
+    });
+
+    for (const path of ["/offline", "/offline.html"]) {
+      const response = await worker.fetch(
+        new Request(`https://seed.example${path}`),
+        { ASSETS: { fetch: assetsFetch } } as never,
+        {} as never,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain("offline");
+    }
+    expect(assetsFetch).toHaveBeenCalled();
+  });
+
   it("does not fetch static assets when the ASSETS binding is missing", async () => {
     vinextMocks.fetch.mockResolvedValueOnce(new Response("dev-asset"));
     const response = await worker.fetch(
