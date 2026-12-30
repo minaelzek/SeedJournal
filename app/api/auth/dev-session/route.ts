@@ -4,6 +4,7 @@ import { ensureAccountDataKey } from "@/lib/auth/account-key";
 import { LOCAL_PREVIEW_SUBJECT_ID } from "@/app/chatgpt-auth";
 import {
   createAccountSession,
+  rotatePresentedSessions,
   sessionSetCookieHeader,
 } from "@/lib/auth/session";
 import {
@@ -29,6 +30,7 @@ export const POST = withApi(async (request: Request) => {
     displayName: "Local gardener",
   });
   await ensureAccountDataKey(account.id);
+  await rotatePresentedSessions(request);
   const token = await createAccountSession(account.id);
   return apiJson(
     {

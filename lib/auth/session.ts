@@ -2,6 +2,7 @@ import { getD1 } from "@/db";
 import {
   createSessionToken,
   isSessionToken,
+  readSessionTokensFromRequest,
   SESSION_IDLE_MS,
   SESSION_TTL_MS,
 } from "./session-cookie";
@@ -94,4 +95,12 @@ export async function revokeAccountSessions(accountId: string): Promise<void> {
     .prepare(`DELETE FROM sessions WHERE account_id = ?`)
     .bind(accountId)
     .run();
+}
+
+export async function rotatePresentedSessions(
+  request: Request,
+): Promise<void> {
+  for (const token of readSessionTokensFromRequest(request)) {
+    await revokeSession(token);
+  }
 }

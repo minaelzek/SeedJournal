@@ -17,7 +17,7 @@ vi.mock("@/db", () => ({
   }),
 }));
 
-import { GET } from "../app/api/health/route";
+import { GET, HEAD } from "../app/api/health/route";
 
 describe("health", () => {
   it("reports the database as up without leaking internals", async () => {
@@ -42,5 +42,15 @@ describe("health", () => {
     };
     expect(body).toEqual({ ok: false, database: "down" });
     expect(JSON.stringify(body)).not.toContain("d1 down");
+  });
+
+  it("answers HEAD without a body so monitors can probe the database", async () => {
+    database.fail = false;
+    const response = await HEAD(
+      new Request("https://seed.example/api/health", { method: "HEAD" }),
+    );
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("cache-control")).toContain("no-store");
   });
 });

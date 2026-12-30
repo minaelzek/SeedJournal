@@ -51,7 +51,8 @@ export function rateLimitRuleForRequest(
     (path === "/api/account" ||
       path.startsWith("/api/account/") ||
       path === "/api/entries" ||
-      path.startsWith("/api/entries/"))
+      path.startsWith("/api/entries/") ||
+      path === "/api/vault")
   ) {
     return {
       bucket: `mutate:${ip}`,

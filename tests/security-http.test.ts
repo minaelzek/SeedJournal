@@ -35,7 +35,7 @@ import manifest from "../app/manifest";
 import worker from "../worker/index";
 
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; media-src 'none'; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
 
 describe("API request protections", () => {
   it("accepts a same-origin JSON mutation with a matching CSRF token", async () => {
@@ -244,7 +244,7 @@ describe("applySecurityHeaders", () => {
     expect(secured.headers.get("referrer-policy")).toBe("no-referrer");
     expect(secured.headers.get("x-content-type-options")).toBe("nosniff");
     expect(secured.headers.get("permissions-policy")).toBe(
-      "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
+      "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), browsing-topics=()",
     );
     expect(secured.headers.get("cross-origin-opener-policy")).toBe(
       "same-origin-allow-popups",
@@ -254,7 +254,7 @@ describe("applySecurityHeaders", () => {
       "same-origin",
     );
     expect(secured.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
     expect(secured.headers.getSetCookie()).toEqual([
       "seedjournal-session=abc; HttpOnly; Path=/",
@@ -286,7 +286,7 @@ describe("applySecurityHeaders", () => {
     );
     expect(secured.headers.get("x-content-type-options")).toBe("nosniff");
     expect(secured.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
   });
 
@@ -296,7 +296,7 @@ describe("applySecurityHeaders", () => {
       new Request("https://seed-journal.account.workers.dev/welcome"),
     );
     expect(workers.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000",
+      "max-age=31536000",
     );
 
     const custom = applySecurityHeaders(
@@ -304,7 +304,7 @@ describe("applySecurityHeaders", () => {
       new Request("https://journal.example/welcome"),
     );
     expect(custom.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
   });
 
@@ -345,7 +345,7 @@ describe("worker security headers", () => {
       "script-src 'self' 'unsafe-inline'",
     );
     expect(response.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
     expect(response.headers.get("x-frame-options")).toBe("DENY");
     expect(response.headers.get("cache-control")).toBe("private, no-store");

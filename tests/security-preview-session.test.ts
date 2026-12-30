@@ -26,6 +26,7 @@ vi.mock("@/lib/auth/account-key", () => ({
 }));
 vi.mock("@/lib/auth/session", () => ({
   createAccountSession: vi.fn(async () => "preview-session-token"),
+  rotatePresentedSessions: vi.fn(async () => undefined),
   sessionSetCookieHeader: vi.fn(() => "seedjournal-session=preview-session-token"),
 }));
 
