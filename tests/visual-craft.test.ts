@@ -40,8 +40,15 @@ describe("visual craft — welcome hero, brand, type scale", () => {
       "features/shell/SeedJournalHeader.tsx",
     ];
     for (const surface of surfaces) {
-      expect(read(surface)).toContain("SeedJournalMark");
+      const source = read(surface);
+      expect(
+        source.includes("SeedJournalMark") ||
+          source.includes("SeedJournalWordmark"),
+      ).toBe(true);
     }
+    expect(read("features/brand/SeedJournalWordmark.tsx")).toContain(
+      "SeedJournalMark",
+    );
     expect(read("app/icon.svg")).toContain("#5b3d2d");
     expect(read("public/icon.svg")).toContain("#e8a4b4");
     expect(read("public/og.svg")).toContain("Seed Journal");

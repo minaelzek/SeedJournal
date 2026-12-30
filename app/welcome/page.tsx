@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
+import { SeedJournalWordmark } from "@/features/brand/SeedJournalWordmark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import { resolveWelcomeAuthProviders } from "@/lib/auth/welcome-providers";
 import { WelcomeLivingCompanion } from "./WelcomeLivingCompanion";
@@ -25,10 +25,12 @@ export default function WelcomePage() {
         <WelcomeLivingCompanion />
       </div>
       <nav className="sj-welcome__nav" aria-label="Welcome">
-        <span className="sj-welcome__wordmark">
-          <SeedJournalMark size="sm" />
-          Seed Journal
-        </span>
+        <div className="sj-welcome__brand">
+          <SeedJournalWordmark className="sj-welcome__wordmark" />
+          <p className="sj-welcome__trust">
+            Private · Encrypted on this device · Yours alone
+          </p>
+        </div>
         <span className="sj-welcome__legal">
           <Link className="sj-welcome__privacy" href="/privacy">
             Privacy

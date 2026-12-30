@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
+import { SeedJournalWordmark } from "@/features/brand/SeedJournalWordmark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import "./privacy.css";
 
@@ -17,8 +17,7 @@ export default function PrivacyPage() {
       <SkipLink />
       <nav className="sj-privacy__nav" aria-label="Privacy">
         <Link className="sj-privacy__brand" href="/welcome">
-          <SeedJournalMark size="sm" />
-          Seed Journal
+          <SeedJournalWordmark />
         </Link>
         <Link href="/terms">Terms</Link>
       </nav>

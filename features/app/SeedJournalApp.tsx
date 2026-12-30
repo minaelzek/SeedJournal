@@ -26,6 +26,7 @@ import {
   type JournalRitualDraft,
 } from "@/features/journal";
 import { weatherForEntry, type GardenWeather } from "@/features/reflection";
+import { InstallPrompt } from "@/features/brand/InstallPrompt";
 import { AppFrame, TreeFirstHome } from "@/features/shell";
 import { ViewErrorBoundary } from "@/features/shell/ViewErrorBoundary";
 import { welcomePathFor } from "@/lib/auth/safe-next";
@@ -1933,6 +1934,10 @@ export function SeedJournalApp({
       <ViewErrorBoundary>
         <Suspense fallback={<ViewFallback />}>{routeContent}</Suspense>
       </ViewErrorBoundary>
+      <InstallPrompt
+        savedReflectionCount={snapshot.totalEntries}
+        paused={showGrowthReveal || route.name === "new"}
+      />
     </AppFrame>
   );
 }

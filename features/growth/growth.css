@@ -11,8 +11,9 @@
   margin: 0 auto;
   padding:
     max(4.5rem, env(safe-area-inset-top))
-    1.35rem
-    max(3.5rem, env(safe-area-inset-bottom));
+    max(1.35rem, env(safe-area-inset-right))
+    max(3.5rem, env(safe-area-inset-bottom))
+    max(1.35rem, env(safe-area-inset-left));
   text-align: center;
   pointer-events: auto;
   overflow: hidden;

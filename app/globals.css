@@ -326,6 +326,9 @@
 html {
   min-width: 20rem;
   min-height: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overscroll-behavior: none;
   background:
     radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--sj-paper-elevated) 92%, transparent), transparent 36rem),
     radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 12%), transparent 48%),
@@ -336,7 +339,9 @@ html {
 
 body {
   min-height: 100svh;
+  min-height: 100dvh;
   margin: 0;
+  overscroll-behavior: none;
   background:
     radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--sj-paper-elevated) 88%, transparent), transparent 36rem),
     radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 10%), transparent 48%),
@@ -357,15 +362,27 @@ select {
 }
 
 button,
-a {
+a,
+input,
+textarea,
+select,
+summary,
+label,
+[role="button"] {
   -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
 }
 
 .sj-skip-link {
   position: fixed;
   z-index: 100;
-  top: var(--space-3);
-  left: var(--space-3);
+  top: max(var(--space-3), env(safe-area-inset-top));
+  left: max(var(--space-3), env(safe-area-inset-left));
   min-height: var(--touch-min);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-control);
@@ -541,7 +558,11 @@ body:has(.sj-ds) .sj-site-footer {
   display: flex;
   justify-content: center;
   gap: var(--space-5);
-  padding: var(--space-5) var(--space-4) max(var(--space-5), env(safe-area-inset-bottom));
+  padding:
+    var(--space-5)
+    max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-5), env(safe-area-inset-bottom))
+    max(var(--space-4), env(safe-area-inset-left));
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
 }
