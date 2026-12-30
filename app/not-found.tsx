@@ -7,6 +7,9 @@ import "@/features/shell/shell.css";
 
 export const metadata: Metadata = {
   title: "Page not found",
+  description: "This address is not part of Seed Journal.",
+  robots: { index: false, follow: false },
+  alternates: { canonical: "/welcome" },
 };
 
 export default function NotFound() {
@@ -17,6 +20,7 @@ export default function NotFound() {
       <main className="sj-lost" id="main-content" tabIndex={-1}>
         <SeedJournalMark size="lg" tile title="Seed Journal" />
         <h1>This path does not grow here.</h1>
+        <p>The page you asked for is not in this garden.</p>
         <Link className="sj-lost__home" href="/">
           Return home
         </Link>

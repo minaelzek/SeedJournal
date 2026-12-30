@@ -32,8 +32,9 @@ export const metadata: Metadata = {
     template: "%s · Seed Journal",
   },
   description:
-    "A private reflection ritual that nurtures a living sakura tree.",
+    "A private reflection journal. Write a page, meet a gentle follow-up, and watch a living sakura grow.",
   applicationName: "Seed Journal",
+  alternates: { canonical: "/welcome" },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
@@ -68,7 +69,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Seed Journal",
     description:
-      "A private reflection ritual that nurtures a living sakura tree.",
+      "A private reflection journal. Write a page, meet a gentle follow-up, and watch a living sakura grow.",
     type: "website",
     images: [{ url: "/og.png", width: 1200, height: 630, alt: "Seed Journal" }],
   },
@@ -76,7 +77,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "Seed Journal",
     description:
-      "A private reflection ritual that nurtures a living sakura tree.",
+      "A private reflection journal. Write a page, meet a gentle follow-up, and watch a living sakura grow.",
     images: ["/og.png"],
   },
   robots: { index: true, follow: true },
@@ -99,12 +100,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en-CA">
       <body className={`${inter.variable} ${newsreader.variable}`}>
         {children}
         <footer className="sj-site-footer">
-          <Link href="/privacy">Privacy</Link>
-          <Link href="/terms">Terms</Link>
+          <nav aria-label="Legal">
+            <Link href="/privacy">Privacy</Link>
+            <Link href="/terms">Terms</Link>
+          </nav>
         </footer>
         <RegisterServiceWorker />
       </body>

@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { SeedJournalWordmark } from "@/features/brand/SeedJournalWordmark";
 import { SkipLink } from "@/features/shell/SkipLink";
+import { publicPageMetadata } from "@/lib/seo";
 import "../privacy/privacy.css";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Terms",
   description:
     "The plain terms for using Seed Journal: a private account, encrypted entries, and deletion that cannot be undone.",
-  robots: { index: true, follow: true },
-};
+  path: "/terms",
+});
 
 export default function TermsPage() {
   return (

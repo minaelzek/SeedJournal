@@ -179,17 +179,15 @@ export function SettingsScreen({
           <h2>Privacy</h2>
           <p>
             Your words are encrypted on this device before they are stored.
-            A signed-in session can open them, because the wrapped key is kept
-            with the account. The server stores that ciphertext and knows that
-            an entry exists, and when. This is not a lock that even we cannot
-            open.
+            A signed-in session can open them. This is private to your account,
+            not a lock that even we cannot open.
           </p>
           <div className="sj-settings__links">
             <Link className="sj-settings__button" href="/privacy">
-              Read how the garden keeps a journal
+              Read the privacy note
             </Link>
             <Link className="sj-settings__button" href="/terms">
-              Read the terms of the garden
+              Read the terms
             </Link>
           </div>
         </section>

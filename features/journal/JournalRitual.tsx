@@ -414,6 +414,9 @@ export function JournalRitual({
         }
         resumed={resumed}
         onFresh={onFresh}
+        onRetrySave={() => {
+          void saveImmediately();
+        }}
         onSkip={() => {
           if (state.stage === "second-reflection-offered") {
             dispatch({ type: "skip-second-follow-up" });
@@ -972,7 +975,7 @@ function SaveStatus({ state }: { state: SaveState }) {
     saving: "Saving…",
     saved: "Saved",
     offline: "Saved on this device; will sync when you reconnect",
-    error: "Save needs attention",
+    error: "Couldn’t save",
   };
   if (state === "idle") return <span aria-hidden className="size-11" />;
   return (

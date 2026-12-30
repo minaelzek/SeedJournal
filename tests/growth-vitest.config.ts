@@ -30,6 +30,7 @@ export default defineConfig({
       "tests/archive-calendar.test.ts",
       "tests/prompt-library.test.ts",
       "tests/install-eligibility.test.ts",
+      "tests/a11y-content.test.ts",
     ],
   },
 });

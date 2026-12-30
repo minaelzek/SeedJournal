@@ -37,11 +37,11 @@ export class ViewErrorBoundary extends Component<
   render() {
     if (this.state.failed) {
       return (
-        <main className="sj-status-screen" id="main-content">
+        <main className="sj-status-screen" id="main-content" tabIndex={-1}>
           <div>
             <span className="sj-status-orb" />
-            <h1>{this.props.title ?? "This view stumbled."}</h1>
-            <p role="alert">The garden is still here. You can try this view again.</p>
+            <h1>{this.props.title ?? "This view didn’t open."}</h1>
+            <p role="alert">Your journal is still here. You can try again.</p>
             <button type="button" onClick={this.retry}>
               Try again
             </button>

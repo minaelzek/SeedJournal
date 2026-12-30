@@ -16,7 +16,8 @@ export default function GardenError({
       <SkipLink />
       <main className="sj-lost" id="main-content" tabIndex={-1}>
         <SeedJournalMark size="lg" tile title="Seed Journal" />
-        <h1>The garden stumbled.</h1>
+        <h1>Something went wrong.</h1>
+        <p>Your journal is still here. You can try again.</p>
         <div className="sj-lost__actions">
           <button type="button" className="sj-lost__retry" onClick={() => reset()}>
             Try again

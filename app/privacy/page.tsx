@@ -1,15 +1,15 @@
-import type { Metadata } from "next";
 import Link from "next/link";
 import { SeedJournalWordmark } from "@/features/brand/SeedJournalWordmark";
 import { SkipLink } from "@/features/shell/SkipLink";
+import { publicPageMetadata } from "@/lib/seo";
 import "./privacy.css";
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
   title: "Privacy",
   description:
     "What Seed Journal encrypts, what a signed-in session can open, and how export and restore work.",
-  robots: { index: true, follow: true },
-};
+  path: "/privacy",
+});
 
 export default function PrivacyPage() {
   return (

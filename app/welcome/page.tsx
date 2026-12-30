@@ -2,17 +2,19 @@ import Link from "next/link";
 import { SeedJournalWordmark } from "@/features/brand/SeedJournalWordmark";
 import { SkipLink } from "@/features/shell/SkipLink";
 import { resolveWelcomeAuthProviders } from "@/lib/auth/welcome-providers";
+import { publicPageMetadata } from "@/lib/seo";
 import { WelcomeLivingCompanion } from "./WelcomeLivingCompanion";
 import { WelcomeLockNotice } from "./WelcomeLockNotice";
 import { WelcomeSandbox } from "./WelcomeSandbox";
 import { WelcomeSignIn } from "./WelcomeSignIn";
 import "./welcome.css";
 
-export const metadata = {
+export const metadata = publicPageMetadata({
   title: "Welcome",
   description:
-    "Private daily reflection with a gentle follow-up, and a living sakura that blooms from your memories.",
-};
+    "A private place to write, be met, and watch a living sakura bloom.",
+  path: "/welcome",
+});
 
 export default function WelcomePage() {
   const providers = resolveWelcomeAuthProviders();
@@ -41,6 +43,9 @@ export default function WelcomePage() {
         </span>
       </nav>
       <main id="main-content" tabIndex={-1}>
+        <p className="sr-only">
+          A cherry stone and blossom rest in the garden beside this welcome.
+        </p>
         <WelcomeLockNotice />
         <section
           className="sj-welcome__hero sj-welcome__card"
@@ -49,8 +54,8 @@ export default function WelcomePage() {
           <p className="sj-eyebrow sj-welcome__eyebrow">Private daily reflection</p>
           <h1 id="sj-welcome-title">Write. Be met. Watch it bloom.</h1>
           <p className="sj-welcome__lede">
-            SeedJournal is private daily reflection with a gentle follow-up — and
-            a living sakura that blooms from the memories you keep.
+            Seed Journal is a private place to write, be met, and watch a
+            sakura bloom.
           </p>
           <WelcomeSandbox />
           <WelcomeSignIn initialProviders={providers} />

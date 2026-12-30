@@ -15,7 +15,7 @@ test("ships Seed Journal product metadata and protected routes", async () => {
   assert.match(layout, /Seed Journal/);
   assert.match(
     layout,
-    /A private reflection ritual that nurtures a living sakura tree\./,
+    /A private reflection journal\. Write a page, meet a gentle follow-up, and watch a living sakura grow\./,
   );
   assert.match(layout, /\/og\.png/);
   assert.doesNotMatch(layout, /next\/headers/);

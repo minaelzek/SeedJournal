@@ -1,5 +1,6 @@
 import type { DecryptedJournalEntry } from "@/features/journal";
 import { monthDayFromLocalDay } from "@/features/growth/onThisDay";
+import { formatJournalMonth } from "@/lib/locale";
 
 const LOCAL_DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/u;
 
@@ -114,10 +115,7 @@ export function buildArchiveCalendarMonth(input: {
     weeks.push(cells.slice(index, index + 7));
   }
 
-  const label = new Intl.DateTimeFormat(undefined, {
-    month: "long",
-    year: "numeric",
-  }).format(first);
+  const label = formatJournalMonth(first);
 
   return { year: input.year, month: input.month, label, weeks };
 }
