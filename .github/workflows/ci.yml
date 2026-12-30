@@ -45,5 +45,8 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Check RSC asset manifest
+        run: npm run check:assets
+
       - name: Production dependency audit
         run: npm audit --omit=dev --audit-level=high

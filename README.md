@@ -63,12 +63,28 @@ Checked-in SQL lives in `drizzle/`. Do not commit `.dev.vars`, `.wrangler/`, or 
 The deploy target is Cloudflare Workers on the free `workers.dev` hostname,
 plus the D1 database `seedjournal`
 (`7dec0e1e-ac67-46ac-9a6a-ad1ab91fae68`) in account
-`7642aefd370cf6a69cd4130786ea06cc`. The binding name is `DB`.
-`.openai/hosting.json` is a retired ChatGPT Sites record and is not deployed.
-There is no custom domain yet. `workers_dev = true` in `wrangler.toml`.
+`7642aefd370cf6a69cd4130786ea06cc`. The binding name is `DB`. Static files
+use the `ASSETS` binding. `.openai/hosting.json` is a retired ChatGPT Sites
+record and is not deployed. There is no custom domain yet. `workers_dev = true`
+and `preview_urls = true` in `wrangler.toml`.
 
-This repo does not deploy itself. From a machine that is logged in with
-Wrangler:
+Pushes to `main` run `.github/workflows/deploy.yml`: verify, apply remote D1
+migrations, then `wrangler deploy`. Pull requests upload a preview Worker
+version with `wrangler versions upload --preview-alias pr-<number>` and do not
+move production traffic.
+
+Add these GitHub Actions repository secrets (do not commit them):
+
+| Secret | Purpose |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | Token with Workers Scripts Edit, Workers D1 Edit, and Account Settings Read |
+| `CLOUDFLARE_ACCOUNT_ID` | Cloudflare account id `7642aefd370cf6a69cd4130786ea06cc` |
+
+The workflow never runs `wrangler secret put` or `wrangler secret delete`.
+Existing Worker secrets `ACCOUNT_WRAP_KEY` and `SEED_JOURNAL_PREVIEW_KEY`
+stay in place across deploys.
+
+From a machine that is logged in with Wrangler:
 
 ```bash
 npm run build
@@ -78,6 +94,32 @@ npx wrangler secret put GOOGLE_CLIENT_ID
 npx wrangler secret put APPLE_CLIENT_ID
 npx wrangler deploy --config dist/server/wrangler.json
 ```
+
+### Runbook: deploy and rollback
+
+1. Confirm `npm run verify` is green on the commit you intend to ship.
+2. Merge to `main`. The deploy workflow applies `drizzle/` migrations, then
+   deploys `dist/server/wrangler.json`.
+3. Confirm `GET /healthz` and `GET /api/health` return `{"ok":true,"database":"up"}`.
+4. Confirm `/manifest.webmanifest` and `/robots.txt` still return 200.
+
+One-command rollback of Worker code (D1 is not reset):
+
+```bash
+npm run build
+npm run rollback
+```
+
+To restore a specific version:
+
+```bash
+npx wrangler versions list --name seed-journal
+npm run rollback -- <VERSION_ID>
+```
+
+`wrangler rollback` creates a new deployment at 100% of the selected version.
+Roll back application code only. Do not reset D1 as part of an application
+rollback. After rollback, confirm `/healthz` again.
 
 `wrangler deploy` prints the live origin, shaped like
 `https://seed-journal.<account-subdomain>.workers.dev`. Use that exact origin.
@@ -116,12 +158,11 @@ is rejected. HSTS on `workers.dev` is `max-age=31536000` with no
 `workers.dev` is already HTTPS-only.
 
 `ACCOUNT_WRAP_KEY` is 32 random bytes of standard base64
-(`openssl rand -base64 32`). Store a copy outside the repo. Migrations are
-not applied by `wrangler deploy`; run the migrations command before the first
-deploy and again whenever `drizzle/` changes. Confirm `/api/health` returns
-`{"ok":true,"database":"up"}` after the Worker is live. Roll back the Worker
-from the Cloudflare deployment history. Do not reset D1 as part of an
-application rollback.
+(`openssl rand -base64 32`). Store a copy outside the repo. The GitHub deploy
+workflow applies migrations before `wrangler deploy`. For a manual deploy, run
+the migrations command before the first deploy and again whenever `drizzle/`
+changes. Confirm `/healthz` and `/api/health` return
+`{"ok":true,"database":"up"}` after the Worker is live.
 
 Until Google and Apple are configured, production can open a shared test garden
 only when `SEED_JOURNAL_PREVIEW_KEY` is set as a Worker secret. Preview mode is

@@ -1,6 +1,7 @@
 import { existsSync } from "node:fs";
 import vinext from "vinext";
 import { defineConfig, type Plugin } from "vite";
+import { finalizeRscAssetsManifest } from "./build/finalize-rsc-assets-manifest";
 import { sites } from "./build/sites-vite-plugin";
 
 // macOS Seatbelt blocks FSEvents, so Codex previews need polling for HMR.
@@ -99,6 +100,7 @@ export default defineConfig(async () => {
       excludeLabModulesFromProduction(),
       vinext(),
       sites(),
+      finalizeRscAssetsManifest(),
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         ...cloudflareWorkerConfig,

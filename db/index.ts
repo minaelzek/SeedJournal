@@ -1,12 +1,15 @@
 import { env } from "cloudflare:workers";
 import { drizzle } from "drizzle-orm/d1";
+import { DatabaseUnavailableError } from "./errors";
 import * as schema from "./schema";
+
+export { DatabaseUnavailableError, isDatabaseFailure } from "./errors";
 
 export function getDb() {
   const workerEnv = env as unknown as { DB?: D1Database };
   if (!workerEnv.DB) {
-    throw new Error(
-      "Cloudflare D1 binding `DB` is unavailable. Attach the seedjournal database in wrangler.toml before using the database."
+    throw new DatabaseUnavailableError(
+      "Cloudflare D1 binding `DB` is unavailable. Attach the seedjournal database in wrangler.toml before using the database.",
     );
   }
 
@@ -16,7 +19,9 @@ export function getDb() {
 export function getD1() {
   const workerEnv = env as unknown as { DB?: D1Database };
   if (!workerEnv.DB) {
-    throw new Error("Cloudflare D1 binding `DB` is unavailable.");
+    throw new DatabaseUnavailableError(
+      "Cloudflare D1 binding `DB` is unavailable.",
+    );
   }
   return workerEnv.DB;
 }
