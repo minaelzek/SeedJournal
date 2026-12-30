@@ -1,6 +1,8 @@
 import { AuthenticationRequiredError } from "@/lib/auth/errors";
 import type { ApiError } from "@/lib/contracts";
+import { isDatabaseFailure } from "@/db/errors";
 import { isTrustedMutationOrigin } from "@/lib/http/request-origin";
+import { resolveRequestId } from "@/lib/http/request-logging";
 
 const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 export const CSRF_COOKIE = "__Host-seedjournal-csrf";
@@ -80,6 +82,14 @@ export function apiError(
   if (error instanceof ApiRouteError) {
     return errorResponse(error.status, error.code, error.message, requestId);
   }
+  if (isDatabaseFailure(error)) {
+    return errorResponse(
+      503,
+      "database_unavailable",
+      "The request could not be completed.",
+      requestId,
+    );
+  }
   return errorResponse(
     500,
     "internal_error",
@@ -93,7 +103,7 @@ export function withApi<T extends unknown[]>(
 ): (...args: T) => Promise<Response> {
   return async (...args: T) => {
     const request = args[0] instanceof Request ? args[0] : undefined;
-    const requestId = crypto.randomUUID();
+    const requestId = request ? resolveRequestId(request) : crypto.randomUUID();
     try {
       const response = await handler(...args);
       response.headers.set(REQUEST_ID_HEADER, requestId);
@@ -258,13 +268,17 @@ function logApiFailure(
       ? 401
       : error instanceof ApiRouteError
         ? error.status
-        : 500;
+        : isDatabaseFailure(error)
+          ? 503
+          : 500;
   const code =
     error instanceof AuthenticationRequiredError
       ? "authentication_required"
       : error instanceof ApiRouteError
         ? error.code
-        : "internal_error";
+        : isDatabaseFailure(error)
+          ? "database_unavailable"
+          : "internal_error";
   const record = {
     event: "api_error",
     requestId,
@@ -275,9 +289,9 @@ function logApiFailure(
     errorName: error instanceof Error ? error.name : "UnknownError",
   };
   if (status >= 500) {
-    console.error("[seed-journal] api_error", record);
+    console.error(JSON.stringify(record));
   } else {
-    console.warn("[seed-journal] api_error", record);
+    console.warn(JSON.stringify(record));
   }
 }
 

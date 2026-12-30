@@ -43,6 +43,18 @@ describe("performance source contracts", () => {
     expect(product).toContain("useSyncExternalStore");
   });
 
+  it("lazy-loads the living sakura scene at the product garden mount", () => {
+    const garden = readFileSync(
+      resolve("features/garden/living-sakura/LivingSakuraGarden.tsx"),
+      "utf8",
+    );
+    expect(garden).toContain("lazy(");
+    expect(garden).toContain('import("./LivingSakuraScene")');
+    expect(garden).not.toMatch(
+      /import \{ LivingSakuraScene \} from "\.\/LivingSakuraScene"/,
+    );
+  });
+
   it("does not read request headers in root metadata", () => {
     const layout = readFileSync(resolve("app/layout.tsx"), "utf8");
     expect(layout).not.toContain("next/headers");

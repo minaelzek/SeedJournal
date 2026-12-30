@@ -1,3 +1,4 @@
+import { robotsTagForRequest } from "./crawl-policy";
 import { strictTransportSecurityForHost } from "./request-origin";
 
 // Production source of truth is worker applySecurityHeaders. next.config.ts
@@ -73,8 +74,14 @@ export function applySecurityHeaders(
     headers.delete("Strict-Transport-Security");
   }
 
-  if (isWorkersDevNoIndexHost(requestUrl.hostname)) {
-    headers.set("X-Robots-Tag", "noindex, nofollow");
+  const robotsTag = robotsTagForRequest(
+    requestUrl.hostname,
+    requestUrl.pathname,
+  );
+  if (robotsTag) {
+    headers.set("X-Robots-Tag", robotsTag);
+  } else {
+    headers.delete("X-Robots-Tag");
   }
 
   const status = response.status;
@@ -85,11 +92,6 @@ export function applySecurityHeaders(
     statusText: response.statusText,
     headers,
   });
-}
-
-function isWorkersDevNoIndexHost(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase().replace(/\.$/u, "");
-  return host === "workers.dev" || host.endsWith(".workers.dev");
 }
 
 function copyResponseHeaders(source: Headers): Headers {

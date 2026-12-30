@@ -1,12 +1,18 @@
 "use client";
 
-import { useMemo } from "react";
+import { lazy, Suspense, useMemo } from "react";
 
 import type { LivingMemoryInput, PrivateGrowthUnits } from "@/features/growth/livingDevelopment";
 import type { GardenWeatherKind } from "@/features/reflection";
 import type { TreeSnapshot } from "@/lib/contracts";
-import { LivingSakuraScene } from "./LivingSakuraScene";
+import { GardenFallback } from "@/features/garden/GardenFallback";
 import styles from "./LivingSakuraScene.module.css";
+
+const LivingSakuraScene = lazy(() =>
+  import("./LivingSakuraScene").then((module) => ({
+    default: module.LivingSakuraScene,
+  })),
+);
 
 export interface LivingSakuraGardenProps {
   snapshot: TreeSnapshot;
@@ -111,21 +117,23 @@ export function LivingSakuraGarden({
       data-reveal-mode={revealMode || undefined}
       aria-hidden={allowInteraction ? undefined : true}
     >
-      <LivingSakuraScene
-        journalCount={journalCount}
-        newestGrowthUnits={newestGrowthUnits}
-        memories={memories}
-        selectedEntryId={selectedEntryId}
-        onSelectMemory={allowInteraction ? onSelectEntry : undefined}
-        interactive={allowInteraction}
-        revealMode={revealMode}
-        reducedMotion={reducedMotion}
-        onCeremonyComplete={onCeremonyComplete}
-        onContextLost={onContextLost}
-        weatherKind={weatherKind}
-        aboveCard={aboveCard}
-        rootSeed={snapshot.rootSeed || `seed-journal:${snapshot.algorithmVersion}`}
-      />
+      <Suspense fallback={<GardenFallback snapshot={snapshot} reason="loading" />}>
+        <LivingSakuraScene
+          journalCount={journalCount}
+          newestGrowthUnits={newestGrowthUnits}
+          memories={memories}
+          selectedEntryId={selectedEntryId}
+          onSelectMemory={allowInteraction ? onSelectEntry : undefined}
+          interactive={allowInteraction}
+          revealMode={revealMode}
+          reducedMotion={reducedMotion}
+          onCeremonyComplete={onCeremonyComplete}
+          onContextLost={onContextLost}
+          weatherKind={weatherKind}
+          aboveCard={aboveCard}
+          rootSeed={snapshot.rootSeed || `seed-journal:${snapshot.algorithmVersion}`}
+        />
+      </Suspense>
     </div>
   );
 }

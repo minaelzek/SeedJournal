@@ -388,14 +388,22 @@ describe("worker security headers", () => {
     expect(response.headers.get("link")).toBeNull();
   });
 
-  it("marks workers.dev responses noindex", async () => {
+  it("lets the public welcome page be indexed and keeps private views noindex", async () => {
     vinextMocks.fetch.mockResolvedValueOnce(new Response("ok"));
-    const response = await worker.fetch(
+    const welcome = await worker.fetch(
       new Request("https://seed-journal.account.workers.dev/welcome"),
       {} as never,
       {} as never,
     );
-    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(welcome.headers.get("x-robots-tag")).toBeNull();
+
+    vinextMocks.fetch.mockResolvedValueOnce(new Response("ok"));
+    const journal = await worker.fetch(
+      new Request("https://seed-journal.account.workers.dev/journal"),
+      {} as never,
+      {} as never,
+    );
+    expect(journal.headers.get("x-robots-tag")).toBe("noindex, nofollow");
   });
 
   it("does not fetch static assets when the ASSETS binding is missing", async () => {
@@ -440,10 +448,10 @@ describe("worker security headers", () => {
       /^application\/manifest\+json(?:; charset=utf-8)?$/i,
     );
     expect(response.headers.get("x-frame-options")).toBe("DENY");
-    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(response.headers.get("content-security-policy")).toContain(
       "default-src 'self'",
     );
+    expect(response.headers.get("x-robots-tag")).toBeNull();
     expect(await response.json()).toEqual(body);
   });
 
