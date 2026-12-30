@@ -342,8 +342,8 @@
 .sj-skip-link {
   position: fixed;
   z-index: 100;
-  top: var(--sj-space-3, 0.75rem);
-  left: var(--sj-space-3, 0.75rem);
+  top: max(var(--sj-space-3, 0.75rem), env(safe-area-inset-top));
+  left: max(var(--sj-space-3, 0.75rem), env(safe-area-inset-left));
   padding: var(--sj-space-3, 0.75rem) var(--sj-space-4, 1rem);
   border-radius: var(--sj-radius-control, 0.875rem);
   color: #f5f3ed;
@@ -380,7 +380,8 @@
 }
 
 .sj-app-frame:has(.sj-preview-banner) .sj-header {
-  top: 1.75rem;
+  top: calc(1.75rem + env(safe-area-inset-top));
+  padding-top: var(--sj-space-3, 0.75rem);
 }
 
 .sj-header::before {
@@ -691,6 +692,7 @@
 .sj-home__dock .sj-on-this-day {
   max-height: 7.5rem;
   overflow: auto;
+  overscroll-behavior: contain;
 }
 
 /* Return-bud lives in the dock — never mid-canopy. */

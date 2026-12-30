@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="Seed Journal">
+  <rect width="32" height="32" rx="7" fill="#f8f4ee"/>
+  <ellipse cx="16" cy="26.6" rx="8.4" ry="1.7" fill="#d8cbb8"/>
+  <ellipse cx="16" cy="19.4" rx="6.3" ry="8.6" fill="#5b3d2d"/>
+  <g transform="translate(16 8.4)" fill="#e8a4b4">
+    <circle cx="0" cy="-3.7" r="3.15"/>
+    <circle cx="3.5" cy="-1.15" r="3.15"/>
+    <circle cx="2.15" cy="3.05" r="3.15"/>
+    <circle cx="-2.15" cy="3.05" r="3.15"/>
+    <circle cx="-3.5" cy="-1.15" r="3.15"/>
+    <circle r="1.35" fill="#c6a96f"/>
+  </g>
+</svg>

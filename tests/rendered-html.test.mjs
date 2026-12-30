@@ -22,7 +22,9 @@ test("ships Seed Journal product metadata and protected routes", async () => {
   assert.match(layout, /next\/font\/local/);
   assert.match(layout, /\/icon\.svg/);
   assert.match(layout, /\/favicon\.ico/);
+  assert.match(layout, /\/favicon\.svg/);
   assert.match(layout, /\/apple-touch-icon\.png/);
+  assert.match(layout, /viewport-fit=cover/);
   assert.doesNotMatch(page, /SkeletonPreview|codex-preview/);
   assert.doesNotMatch(layout, /Starter Project|codex-preview/);
   assert.doesNotMatch(packageJson, /react-loading-skeleton/);
@@ -52,7 +54,12 @@ test("includes privacy, reflection, and garden production surfaces", async () =>
       "public/og.png",
       "public/icon.svg",
       "public/favicon.ico",
+      "public/favicon.svg",
       "public/apple-touch-icon.png",
+      "public/icons/icon-maskable-512.png",
+      "public/icons/icon-monochrome-512.png",
+      "public/screenshots/narrow-welcome.png",
+      "public/screenshots/wide-welcome.png",
       "app/icon.svg",
       "features/brand/SeedJournalMark.tsx",
       "app/robots.ts",

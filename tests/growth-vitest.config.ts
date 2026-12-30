@@ -29,6 +29,7 @@ export default defineConfig({
       "tests/welcome-sandbox.test.ts",
       "tests/archive-calendar.test.ts",
       "tests/prompt-library.test.ts",
+      "tests/install-eligibility.test.ts",
     ],
   },
 });

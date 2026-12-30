@@ -1,5 +1,6 @@
 .sj-privacy {
   min-height: 100svh;
+  min-height: 100dvh;
   padding:
     max(1.5rem, env(safe-area-inset-top))
     max(1.35rem, env(safe-area-inset-right))
@@ -23,7 +24,18 @@
 .sj-privacy__brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  min-height: 2.75rem;
+  margin-right: auto;
+  color: inherit;
+}
+
+.sj-privacy__brand .sj-wordmark-lockup {
+  font-size: var(--text-xl, 1.25rem);
+}
+
+.sj-privacy__brand .sj-wordmark-lockup .sj-mark {
+  width: 1.9rem;
+  height: 1.9rem;
 }
 
 .sj-privacy__nav a {

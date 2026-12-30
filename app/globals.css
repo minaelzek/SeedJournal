@@ -176,6 +176,9 @@
 html {
   min-width: 20rem;
   min-height: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overscroll-behavior: none;
   background:
     radial-gradient(circle at 50% -10%, rgb(255 253 249 / 92%), transparent 36rem),
     radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 12%), transparent 48%),
@@ -185,7 +188,9 @@ html {
 
 body {
   min-height: 100svh;
+  min-height: 100dvh;
   margin: 0;
+  overscroll-behavior: none;
   background:
     radial-gradient(circle at 50% -10%, rgb(255 253 249 / 88%), transparent 36rem),
     radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 10%), transparent 48%),
@@ -204,15 +209,27 @@ select {
 }
 
 button,
-a {
+a,
+input,
+textarea,
+select,
+summary,
+label,
+[role="button"] {
   -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
 }
 
 .sj-skip-link {
   position: fixed;
   z-index: 100;
-  top: 0.75rem;
-  left: 0.75rem;
+  top: max(0.75rem, env(safe-area-inset-top));
+  left: max(0.75rem, env(safe-area-inset-left));
   padding: 0.75rem 1rem;
   border-radius: 0.875rem;
   color: #f5f3ed;
@@ -311,7 +328,11 @@ body:has(.sj-welcome) .sj-site-footer {
   display: flex;
   justify-content: center;
   gap: 1.25rem;
-  padding: 1.25rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  padding:
+    1.25rem
+    max(1rem, env(safe-area-inset-right))
+    max(1.25rem, env(safe-area-inset-bottom))
+    max(1rem, env(safe-area-inset-left));
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
 }

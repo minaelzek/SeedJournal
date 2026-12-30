@@ -62,6 +62,7 @@
   position: relative;
   z-index: 2;
   min-height: 100svh;
+  min-height: 100dvh;
 }
 
 .sj-growth-reveal-surface {
@@ -72,7 +73,8 @@
   align-items: flex-end;
   justify-content: center;
   padding:
-    0 max(var(--space-5), env(safe-area-inset-right))
+    max(var(--space-5), env(safe-area-inset-top))
+    max(var(--space-5), env(safe-area-inset-right))
     max(var(--space-6), env(safe-area-inset-bottom))
     max(var(--space-5), env(safe-area-inset-left));
   background: linear-gradient(
@@ -93,6 +95,7 @@
 .sj-vault-screen,
 .sj-status-screen {
   min-height: 100svh;
+  min-height: 100dvh;
   display: grid;
   place-items: center;
   padding: max(1.25rem, env(safe-area-inset-top))
@@ -221,6 +224,7 @@
   color: var(--color-text-primary);
   background-color: var(--sj-search-fill, rgb(247 241 233 / 92%));
   font: inherit;
+  font-size: max(16px, 1rem);
   box-shadow: inset 0 1px 2px rgb(45 34 28 / 4%);
 }
 
@@ -271,6 +275,7 @@
   color: var(--color-text-primary);
   background: var(--sj-search-fill, rgb(247 241 233 / 92%));
   box-shadow: inset 0 1px 2px rgb(45 34 28 / 4%);
+  font-size: max(16px, 1rem);
   transition: border-color var(--motion-interface), box-shadow var(--motion-interface);
 }
 
@@ -378,7 +383,10 @@
   gap: 0.75rem;
   margin: 0.75rem auto 0;
   padding: 0.7rem 1rem;
-  width: min(40rem, calc(100% - 1.5rem));
+  width: min(
+    40rem,
+    calc(100% - 1.5rem - env(safe-area-inset-left) - env(safe-area-inset-right))
+  );
   border: 1px solid var(--sj-color-border);
   border-radius: 999px;
   background: color-mix(in srgb, var(--sj-color-surface) 92%, transparent);
@@ -406,6 +414,7 @@
   z-index: 3;
   width: min(100%, 42rem);
   min-height: 100svh;
+  min-height: 100dvh;
   margin-inline: auto;
   padding: calc(5.5rem + env(safe-area-inset-top))
     max(1.25rem, env(safe-area-inset-right))
@@ -453,9 +462,13 @@
   right: 0;
   left: 0;
   box-sizing: border-box;
-  height: 1.75rem;
+  height: calc(1.75rem + env(safe-area-inset-top));
   margin: 0;
-  padding: 0 1rem;
+  padding:
+    env(safe-area-inset-top)
+    max(1rem, env(safe-area-inset-right))
+    0
+    max(1rem, env(safe-area-inset-left));
   display: flex;
   align-items: center;
   justify-content: center;
@@ -646,6 +659,10 @@
   .sj-status-orb--busy {
     animation: none;
   }
+}
+
+.sj-app-frame:has(.sj-preview-banner) .sj-settings {
+  padding-top: calc(7.25rem + env(safe-area-inset-top));
 }
 
 @media (max-width: 47.99rem) {

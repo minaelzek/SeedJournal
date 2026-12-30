@@ -11,9 +11,9 @@ export interface SeedJournalMarkProps {
 }
 
 /**
- * Canonical Seed Journal emblem: a cherry stone resting in a soil nest,
- * with one five-petal sakura bloom. Used on welcome, header, legal, 404,
- * favicon, and the Open Graph card so every surface shares one mark.
+ * Canonical Seed Journal emblem: a cherry stone with one sakura bloom
+ * opening from its crown. Shared by welcome, header, legal, 404, favicon,
+ * install icons, and the Open Graph card.
  */
 export function SeedJournalMark({
   size = "sm",
@@ -39,66 +39,60 @@ export function SeedJournalMark({
       aria-label={title}
     >
       {title ? <title>{title}</title> : null}
-      {tile ? (
-        <rect width="64" height="64" rx="16" fill="#f5f3ed" />
-      ) : null}
-      <ellipse cx="32" cy="50.4" rx="17.6" ry="4.8" fill="#d5c7b4" />
-      <ellipse cx="32" cy="48.8" rx="11.6" ry="3.1" fill="#c4b09a" />
-      <g transform="rotate(-18 30.2 36.2)">
+      {tile ? <rect width="64" height="64" rx="14.5" fill="#f8f4ee" /> : null}
+      <SeedJournalMarkGlyph />
+    </svg>
+  );
+}
+
+export function SeedJournalMarkGlyph() {
+  return (
+    <g>
+      <ellipse cx="32" cy="51.6" rx="13.4" ry="2.7" fill="#d8cbb8" />
+      <g transform="translate(32 38.4)">
         <path
-          d="M30.2 23.4c-5.4 1.6-8.6 7.4-8.1 14.2.5 6.6 4.2 11.4 8.6 11.6 5.2.2 9.2-5.2 9.4-12.2.2-7.2-3.8-13.4-9.9-13.6Z"
+          d="M0-16.8c-6.15 1.55-9.55 8.05-9.05 15.55.48 7.15 4.15 12.35 9.05 12.55 5.55.22 9.85-5.55 10.05-13.05.22-7.85-3.85-14.55-10.05-15.05Z"
           fill="#5b3d2d"
         />
-        <ellipse
-          cx="27.2"
-          cy="31.6"
-          rx="2.8"
-          ry="4.2"
-          fill="#a47b5d"
-          opacity="0.7"
+        <path
+          d="M-3.55-11.4c-1.55 3.55-1.85 8.15-1.15 12.55"
+          fill="none"
+          stroke="#c4a07a"
+          strokeWidth="1.55"
+          strokeLinecap="round"
+          opacity="0.72"
         />
         <path
-          d="M31.1 25.2c-1.05 4.2.28 9.1-.2 14.6"
+          d="M0.15-14.6c-.15 5.35.2 10.7-.05 16.4"
           fill="none"
-          stroke="#35261f"
-          strokeWidth="1.2"
+          stroke="#3a261c"
+          strokeWidth="1.05"
           strokeLinecap="round"
+          opacity="0.55"
         />
       </g>
-      <g transform="translate(44.1 21.6)">
+      <g transform="translate(32 18.15)">
         <g fill="#e8a4b4">
-          <ellipse cx="0" cy="-6.4" rx="3.25" ry="4.5" />
-          <ellipse
-            cx="6.05"
-            cy="-2"
-            rx="3.25"
-            ry="4.5"
-            transform="rotate(72 6.05 -2)"
+          <path d="M0-8.15c1.55 0 2.85 1.35 2.85 3.15 0 2.05-1.35 3.45-2.85 4.35-1.5-.9-2.85-2.3-2.85-4.35 0-1.8 1.3-3.15 2.85-3.15Z" />
+          <path
+            d="M0-8.15c1.55 0 2.85 1.35 2.85 3.15 0 2.05-1.35 3.45-2.85 4.35-1.5-.9-2.85-2.3-2.85-4.35 0-1.8 1.3-3.15 2.85-3.15Z"
+            transform="rotate(72)"
           />
-          <ellipse
-            cx="3.75"
-            cy="5.2"
-            rx="3.25"
-            ry="4.5"
-            transform="rotate(144 3.75 5.2)"
+          <path
+            d="M0-8.15c1.55 0 2.85 1.35 2.85 3.15 0 2.05-1.35 3.45-2.85 4.35-1.5-.9-2.85-2.3-2.85-4.35 0-1.8 1.3-3.15 2.85-3.15Z"
+            transform="rotate(144)"
           />
-          <ellipse
-            cx="-3.75"
-            cy="5.2"
-            rx="3.25"
-            ry="4.5"
-            transform="rotate(216 -3.75 5.2)"
+          <path
+            d="M0-8.15c1.55 0 2.85 1.35 2.85 3.15 0 2.05-1.35 3.45-2.85 4.35-1.5-.9-2.85-2.3-2.85-4.35 0-1.8 1.3-3.15 2.85-3.15Z"
+            transform="rotate(216)"
           />
-          <ellipse
-            cx="-6.05"
-            cy="-2"
-            rx="3.25"
-            ry="4.5"
-            transform="rotate(288 -6.05 -2)"
+          <path
+            d="M0-8.15c1.55 0 2.85 1.35 2.85 3.15 0 2.05-1.35 3.45-2.85 4.35-1.5-.9-2.85-2.3-2.85-4.35 0-1.8 1.3-3.15 2.85-3.15Z"
+            transform="rotate(288)"
           />
         </g>
-        <circle r="1.9" fill="#c6a96f" />
+        <circle r="1.85" fill="#c6a96f" />
       </g>
-    </svg>
+    </g>
   );
 }
