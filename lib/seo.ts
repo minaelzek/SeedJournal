@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { absolutePublicUrl } from "./site";
 
 const SITE_NAME = "Seed Journal";
 
@@ -13,12 +14,12 @@ export function publicPageMetadata(input: {
   return {
     title: input.title,
     description: input.description,
-    alternates: { canonical: input.path },
+    alternates: { canonical: absolutePublicUrl(input.path) },
     robots: { index: true, follow: true },
     openGraph: {
       title: `${input.title} · ${SITE_NAME}`,
       description: input.description,
-      url: input.path,
+      url: absolutePublicUrl(input.path),
       type: "website",
     },
     twitter: {
@@ -37,12 +38,12 @@ export function privatePageMetadata(input: {
   return {
     title: input.title,
     description: input.description,
-    alternates: { canonical: input.path },
+    alternates: { canonical: absolutePublicUrl(input.path) },
     robots: { index: false, follow: false, nocache: true },
     openGraph: {
       title: `${input.title} · ${SITE_NAME}`,
       description: input.description,
-      url: input.path,
+      url: absolutePublicUrl(input.path),
       type: "website",
     },
     twitter: {

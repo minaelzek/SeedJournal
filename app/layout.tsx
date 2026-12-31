@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import localFont from "next/font/local";
 import { RegisterServiceWorker } from "@/features/shell/RegisterServiceWorker";
-import { publicSiteOrigin } from "@/lib/site";
+import { absolutePublicUrl, publicSiteOrigin } from "@/lib/site";
 import "./globals.css";
 
 const inter = localFont({
@@ -34,7 +34,7 @@ export const metadata: Metadata = {
   description:
     "A private reflection journal. Write a page, meet a gentle follow-up, and watch a living sakura grow.",
   applicationName: "Seed Journal",
-  alternates: { canonical: "/welcome" },
+  alternates: { canonical: absolutePublicUrl("/welcome") },
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
