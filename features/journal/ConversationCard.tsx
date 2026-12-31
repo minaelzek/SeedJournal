@@ -321,15 +321,17 @@ export function ConversationCard({
       : "rest";
 
   const saveLabel =
-    saveState === "saving"
-      ? "Saving…"
-      : saveState === "saved"
-        ? "Saved"
-        : saveState === "offline"
-          ? "Saved on this device"
-          : saveState === "error"
-            ? "Couldn’t save"
-            : "";
+    saveState === "error"
+      ? "Couldn’t save"
+      : !hasBody
+        ? ""
+        : saveState === "saving"
+          ? "Saving…"
+          : saveState === "saved"
+            ? "Saved"
+            : saveState === "offline"
+              ? "Saved on this device"
+              : "";
 
   const earlierQuestion =
     state.entry.followUp &&

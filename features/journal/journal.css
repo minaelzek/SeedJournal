@@ -1511,7 +1511,7 @@
   appearance: none;
   -webkit-appearance: none;
   flex: 1 1 8rem;
-  min-height: 2.75rem;
+  min-height: var(--touch-min);
   min-width: 8rem;
   max-width: 100%;
   padding: 0 var(--space-4);
@@ -1786,7 +1786,7 @@
 }
 
 .sj-converse__leave {
-  min-height: 2.75rem;
+  min-height: var(--touch-min);
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-pill);

@@ -166,10 +166,11 @@ body > .sj-growth-reveal {
 .sj-growth-reveal__caption {
   padding: var(--space-4) var(--space-5) var(--space-5);
   border-radius: var(--radius-surface);
-  background: color-mix(in srgb, var(--sj-color-surface) 78%, transparent);
-  border: 1px solid color-mix(in srgb, var(--sj-color-blossom, #e8a4b4) 18%, transparent);
-  box-shadow: 0 1rem 2.4rem rgb(38 51 45 / 8%);
+  background: var(--sj-paper-elevated-glass);
+  border: 1px solid var(--sj-paper-border);
+  box-shadow: var(--sj-paper-shadow);
   backdrop-filter: blur(0.9rem) saturate(0.94);
+  color: var(--color-text-primary);
   opacity: 0;
   transform: translateY(10px);
   transition:
@@ -206,12 +207,12 @@ body > .sj-growth-reveal {
   color: var(--sj-color-text);
 }
 
-.sj-growth-reveal__copy > p#growth-reveal-detail {
+.sj-growth-reveal__caption > p#growth-reveal-detail {
   margin: 0 auto var(--space-5);
   max-width: 28ch;
   font-size: var(--text-md);
   line-height: 1.55;
-  color: var(--sj-color-text-muted, #4e5953);
+  color: var(--color-text-secondary);
 }
 
 .sj-growth-reveal__insight {

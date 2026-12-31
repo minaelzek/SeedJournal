@@ -912,7 +912,7 @@
 
 .sj-welcome__signin-path {
   display: inline-flex;
-  min-height: 2.75rem;
+  min-height: var(--touch-min);
   align-items: center;
   justify-content: center;
   padding: 0 var(--space-4);
@@ -975,16 +975,16 @@
 /* One filled primary at a time: the try path owns the action once a line is ready. */
 .sj-welcome:has(.sj-welcome__cta--sandbox:not(:disabled)) .sj-welcome__auth .sj-welcome__cta,
 .sj-welcome:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__auth .sj-welcome__cta {
-  color: var(--sj-primary-ink, #2f3b33);
-  background: rgb(255 253 249 / 78%);
-  border-color: var(--sj-control-border, rgb(58 46 40 / 10%));
+  color: var(--color-text-primary);
+  background: var(--sj-control-fill);
+  border-color: var(--sj-control-border);
   box-shadow: none;
 }
 
 .sj-welcome:has(.sj-welcome__cta--sandbox:not(:disabled)) .sj-welcome__auth .sj-welcome__cta:hover:not(:disabled),
 .sj-welcome:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__auth .sj-welcome__cta:hover:not(:disabled) {
-  color: var(--sj-primary-ink, #2f3b33);
-  background: var(--sj-paper-elevated, #fffdf9);
+  color: var(--color-text-primary);
+  background: var(--sj-control-fill-hover);
   box-shadow: none;
   transform: none;
 }
@@ -1133,7 +1133,15 @@
   }
 
   .sj-welcome:has(.sj-welcome__sandbox[data-bloomed]) > main {
-    padding-top: min(26vh, 11.5rem);
+    padding-top: min(22vh, 9.5rem);
+  }
+
+  .sj-welcome:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__preview-banner {
+    display: none;
+  }
+
+  .sj-welcome:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__auth {
+    margin-top: var(--space-2);
   }
 
   .sj-welcome:has(.sj-welcome__sandbox[data-bloomed]) .sj-welcome__lede,

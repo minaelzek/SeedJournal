@@ -404,6 +404,14 @@
   pointer-events: none;
 }
 
+.sj-header .sj-wordmark {
+  color: var(--sj-garden-ink);
+}
+
+body:has(.sj-settings) .sj-header .sj-wordmark {
+  color: var(--sj-color-text);
+}
+
 .sj-wordmark,
 .sj-header__identity,
 .sj-header__end,
@@ -596,11 +604,12 @@
 
 .sj-home__eyebrow {
   margin: 0 0 var(--space-1);
+  color: var(--sj-garden-ink-muted);
 }
 
 .sj-home__welcome h1 {
   margin: 0;
-  color: var(--sj-color-text);
+  color: var(--sj-garden-ink);
   font-family: var(--sj-font-poetic);
   font-size: clamp(1.35rem, 2.4vw, 1.7rem);
   font-weight: 400;
@@ -614,7 +623,7 @@
 .sj-home__description {
   max-width: 18rem;
   margin: var(--space-2) auto 0;
-  color: var(--sj-color-text-muted);
+  color: var(--sj-garden-ink-muted);
   font-size: var(--text-sm);
   line-height: 1.4;
   text-wrap: pretty;
@@ -627,11 +636,11 @@
 
 .sj-home[data-care-state="open"] .sj-home__welcome h1,
 .sj-home[data-care-state="return-bud"] .sj-home__welcome h1 {
-  color: color-mix(in srgb, var(--sj-color-text) 94%, var(--sj-color-blossom-shadow));
+  color: color-mix(in srgb, var(--sj-garden-ink) 94%, var(--sj-color-blossom-shadow));
 }
 
 .sj-home[data-care-state="tended"] .sj-home__eyebrow {
-  color: var(--color-text-secondary);
+  color: var(--sj-garden-ink-muted);
 }
 
 /* Bottom dock — single safe-area column: on-this-day → rhythm → CTA/return-bud.
@@ -1463,7 +1472,13 @@
     font-size: var(--text-lg);
   }
 
-  .sj-wordmark .sj-mark {
+  .sj-header .sj-wordmark .sj-wordmark-lockup {
+    gap: var(--space-2);
+    font-size: inherit;
+  }
+
+  .sj-wordmark .sj-mark,
+  .sj-header .sj-wordmark .sj-wordmark-lockup .sj-mark {
     width: 1.7rem;
     height: 1.7rem;
   }
@@ -1562,15 +1577,52 @@
   }
 }
 
-@media (max-width: 32.5rem) {
+@media (max-width: 40rem) {
+  .sj-home__welcome {
+    top: max(6.5rem, calc(5.6rem + env(safe-area-inset-top)));
+  }
+
+  .sj-app-frame:has(.sj-preview-banner) .sj-home__welcome {
+    top: max(8.5rem, calc(7.6rem + env(safe-area-inset-top)));
+  }
+
   .sj-header__weather {
-    width: 2.75rem;
-    min-width: 2.75rem;
-    max-width: 2.75rem;
-    min-height: 2.75rem;
+    width: var(--touch-min);
+    min-width: var(--touch-min);
+    max-width: var(--touch-min);
+    min-height: var(--touch-min);
     padding: 0;
     justify-content: center;
-    overflow: visible;
+    overflow: hidden;
+  }
+
+  .sj-header__weather-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .sj-header .sj-wordmark,
+  .sj-header .sj-wordmark .sj-wordmark-lockup {
+    font-size: var(--text-lg);
+  }
+}
+
+@media (max-width: 32.5rem) {
+  .sj-header__weather {
+    width: var(--touch-min);
+    min-width: var(--touch-min);
+    max-width: var(--touch-min);
+    min-height: var(--touch-min);
+    padding: 0;
+    justify-content: center;
+    overflow: hidden;
   }
 
   .sj-header__weather-label {

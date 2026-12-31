@@ -200,6 +200,9 @@
   --sj-color-material-neutral: #fffdfa;
   --sj-color-text: var(--color-text-primary);
   --sj-color-text-muted: var(--color-text-secondary);
+  /* Living garden stays dawn-lit in both schemes; on-canvas type keeps light-scene ink. */
+  --sj-garden-ink: #2f3b33;
+  --sj-garden-ink-muted: #4e5953;
   --sj-color-surface: var(--color-surface);
   --sj-color-border: var(--color-border);
   --sj-color-focus: var(--color-focus);
@@ -306,6 +309,8 @@
     --sj-color-blossom-selected: #3a2c2e;
     --sj-color-text: var(--color-text-primary);
     --sj-color-text-muted: var(--color-text-secondary);
+    --sj-garden-ink: #2f3b33;
+    --sj-garden-ink-muted: #4e5953;
     --sj-color-surface: var(--color-surface);
     --sj-color-border: var(--color-border);
     --sj-color-focus: var(--color-focus);
