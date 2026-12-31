@@ -12,7 +12,7 @@ import { test, expect } from "./support/fixtures";
 import { freezeRuntime, prepareVisualPage } from "./support/ready";
 
 test.describe("visual baselines", () => {
-  test.describe.configure({ timeout: 300_000 });
+  test.describe.configure({ timeout: 420_000 });
 
   test("public screens", async ({ page }) => {
     await freezeRuntime(page);

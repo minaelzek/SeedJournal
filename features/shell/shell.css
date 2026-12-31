@@ -384,6 +384,16 @@
   padding-top: var(--sj-space-3, 0.75rem);
 }
 
+@media (max-width: 40rem) {
+  .sj-app-frame:has(.sj-preview-banner) .sj-header {
+    top: calc(2.5rem + env(safe-area-inset-top));
+  }
+
+  .sj-app-frame:has(.sj-preview-banner) .sj-home {
+    padding-top: calc(8.25rem + env(safe-area-inset-top));
+  }
+}
+
 .sj-header::before {
   content: "";
   position: absolute;

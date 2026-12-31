@@ -570,6 +570,23 @@
   text-overflow: ellipsis;
 }
 
+@media (max-width: 40rem) {
+  .sj-preview-banner {
+    height: auto;
+    min-height: calc(2.5rem + env(safe-area-inset-top));
+    padding:
+      max(var(--space-1), env(safe-area-inset-top))
+      max(var(--space-3), env(safe-area-inset-right))
+      var(--space-1)
+      max(var(--space-3), env(safe-area-inset-left));
+    letter-spacing: 0;
+    line-height: 1.25;
+    white-space: normal;
+    text-overflow: unset;
+  }
+
+}
+
 .sj-settings__actions {
   display: flex;
   flex-wrap: wrap;
@@ -747,6 +764,12 @@
 
 .sj-app-frame:has(.sj-preview-banner) .sj-settings {
   padding-top: calc(7.25rem + env(safe-area-inset-top));
+}
+
+@media (max-width: 40rem) {
+  .sj-app-frame:has(.sj-preview-banner) .sj-settings {
+    padding-top: calc(8rem + env(safe-area-inset-top));
+  }
 }
 
 @media (max-width: 47.99rem) {

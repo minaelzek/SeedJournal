@@ -106,7 +106,7 @@ export async function signOut(page: Page): Promise<void> {
   const welcome = page.getByRole("heading", {
     name: "Write. Be met. Watch it bloom.",
   });
-  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.getByRole("button", { name: "Sign out" }).click({ noWaitAfter: true });
   try {
     await expect(welcome).toBeVisible({ timeout: 20_000 });
   } catch {

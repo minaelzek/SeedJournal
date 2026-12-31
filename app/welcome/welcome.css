@@ -280,11 +280,11 @@
   }
 
   .sj-welcome__garden-fallback {
-    padding-top: min(8vh, 4.25rem);
+    padding-top: max(var(--space-4), env(safe-area-inset-top));
   }
 
   .sj-welcome__seed-scene {
-    width: min(78vw, 17.5rem);
+    width: min(62vw, 13.5rem);
   }
 
   .sj-welcome__garden,
@@ -1080,7 +1080,7 @@
 
   .sj-welcome > main {
     min-height: 0;
-    padding-top: min(22vh, 9.5rem);
+    padding-top: min(30vh, 12.5rem);
     overflow: auto;
     overscroll-behavior: contain;
   }
