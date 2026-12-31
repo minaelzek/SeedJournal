@@ -40,8 +40,15 @@ describe("visual craft — welcome hero, brand, type scale", () => {
       "features/shell/SeedJournalHeader.tsx",
     ];
     for (const surface of surfaces) {
-      expect(read(surface)).toContain("SeedJournalMark");
+      const source = read(surface);
+      expect(
+        source.includes("SeedJournalMark") ||
+          source.includes("SeedJournalWordmark"),
+      ).toBe(true);
     }
+    expect(read("features/brand/SeedJournalWordmark.tsx")).toContain(
+      "SeedJournalMark",
+    );
     expect(read("app/icon.svg")).toContain("#5b3d2d");
     expect(read("public/icon.svg")).toContain("#e8a4b4");
     expect(read("public/og.svg")).toContain("Seed Journal");
@@ -98,5 +105,10 @@ describe("visual craft — welcome hero, brand, type scale", () => {
     expect(globals).toContain("--sj-primary-ink: #2f3b33");
     expect(read("features/archive/archive.css")).toContain("sj-archive__segment");
     expect(read("features/app/app.css")).toContain("sj-settings__links");
+  });
+
+  it("loads the shared primitive stylesheet from the global cascade", () => {
+    expect(read("app/globals.css")).toContain("features/ui/primitives.css");
+    expect(read("app/globals.css")).toContain("--type-body:");
   });
 });

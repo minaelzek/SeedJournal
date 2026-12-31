@@ -179,8 +179,17 @@ export function parseLimit(value: string | null, fallback = 50): number {
   return parsed;
 }
 
-function isUuid(value: unknown): value is string {
+export function isUuid(value: unknown): value is string {
   return typeof value === "string" && UUID_PATTERN.test(value);
+}
+
+export function isSafeTimestamp(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isSafeInteger(value) &&
+    value >= 0 &&
+    value <= 8_640_000_000_000_000
+  );
 }
 
 function isPositiveInteger(value: unknown): value is number {
@@ -188,15 +197,6 @@ function isPositiveInteger(value: unknown): value is number {
     typeof value === "number" &&
     Number.isSafeInteger(value) &&
     value >= 1
-  );
-}
-
-function isSafeTimestamp(value: unknown): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isSafeInteger(value) &&
-    value >= 0 &&
-    value <= 8_640_000_000_000_000
   );
 }
 

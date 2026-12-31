@@ -1,3 +1,4 @@
+import { robotsTagForRequest } from "./crawl-policy";
 import { strictTransportSecurityForHost } from "./request-origin";
 
 // Production source of truth is worker applySecurityHeaders. next.config.ts
@@ -5,12 +6,33 @@ import { strictTransportSecurityForHost } from "./request-origin";
 // vinext reads the nonce from the request Content-Security-Policy header and
 // stamps inline bootstrap scripts. style-src keeps 'unsafe-inline' because the
 // Google sign-in button injects styles that are not nonce-aware.
+// worker-src allows blob: so the garden can start a WebGL worker if needed.
+
+export const PERMISSIONS_POLICY =
+  "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), browsing-topics=()";
 
 export function contentSecurityPolicy(nonce?: string): string {
   const scriptSrc = nonce
     ? `'self' 'nonce-${nonce}' https://accounts.google.com https://appleid.cdn-apple.com`
     : `'self' https://accounts.google.com https://appleid.cdn-apple.com`;
-  return `default-src 'self'; script-src ${scriptSrc}; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'`;
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSrc}`,
+    "script-src-attr 'none'",
+    "style-src 'self' 'unsafe-inline' https://accounts.google.com",
+    "connect-src 'self' https://accounts.google.com https://appleid.apple.com",
+    "img-src 'self' data: blob: https://*.googleusercontent.com",
+    "font-src 'self'",
+    "worker-src 'self' blob:",
+    "manifest-src 'self'",
+    "media-src 'none'",
+    "frame-src https://accounts.google.com https://appleid.apple.com",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "upgrade-insecure-requests",
+  ].join("; ");
 }
 
 export const CONTENT_SECURITY_POLICY = contentSecurityPolicy();
@@ -22,10 +44,7 @@ export function securityHeadersForNonce(
     { key: "Content-Security-Policy", value: contentSecurityPolicy(nonce) },
     { key: "Referrer-Policy", value: "no-referrer" },
     { key: "X-Content-Type-Options", value: "nosniff" },
-    {
-      key: "Permissions-Policy",
-      value: "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
-    },
+    { key: "Permissions-Policy", value: PERMISSIONS_POLICY },
     // same-origin-allow-popups keeps Google and Apple sign-in popups working.
     { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
     { key: "X-Frame-Options", value: "DENY" },
@@ -73,8 +92,14 @@ export function applySecurityHeaders(
     headers.delete("Strict-Transport-Security");
   }
 
-  if (isWorkersDevNoIndexHost(requestUrl.hostname)) {
-    headers.set("X-Robots-Tag", "noindex, nofollow");
+  const robotsTag = robotsTagForRequest(
+    requestUrl.hostname,
+    requestUrl.pathname,
+  );
+  if (robotsTag) {
+    headers.set("X-Robots-Tag", robotsTag);
+  } else {
+    headers.delete("X-Robots-Tag");
   }
 
   const status = response.status;
@@ -85,11 +110,6 @@ export function applySecurityHeaders(
     statusText: response.statusText,
     headers,
   });
-}
-
-function isWorkersDevNoIndexHost(hostname: string): boolean {
-  const host = hostname.trim().toLowerCase().replace(/\.$/u, "");
-  return host === "workers.dev" || host.endsWith(".workers.dev");
 }
 
 function copyResponseHeaders(source: Headers): Headers {

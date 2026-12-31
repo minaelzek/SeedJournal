@@ -26,4 +26,19 @@ describe("fatal error recovery", () => {
     expect(retry).toHaveBeenCalledTimes(1);
     expect(signOut).toHaveBeenCalledTimes(1);
   });
+
+  it("announces a loading skeleton without exposing decorative bars", () => {
+    render(
+      <StatusScreen
+        title="Seed Journal"
+        detail="Opening your journal…"
+        busy
+        skeleton
+      />,
+    );
+    expect(screen.getByRole("status").textContent).toBe("Opening your journal…");
+    expect(document.querySelector(".sj-status-skeleton")?.getAttribute("aria-hidden")).toBe(
+      "true",
+    );
+  });
 });

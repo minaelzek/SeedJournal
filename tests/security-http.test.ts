@@ -35,7 +35,7 @@ import manifest from "../app/manifest";
 import worker from "../worker/index";
 
 const CONTENT_SECURITY_POLICY =
-  "default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+  "default-src 'self'; script-src 'self' https://accounts.google.com https://appleid.cdn-apple.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline' https://accounts.google.com; connect-src 'self' https://accounts.google.com https://appleid.apple.com; img-src 'self' data: blob: https://*.googleusercontent.com; font-src 'self'; worker-src 'self' blob:; manifest-src 'self'; media-src 'none'; frame-src https://accounts.google.com https://appleid.apple.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests";
 
 describe("API request protections", () => {
   it("accepts a same-origin JSON mutation with a matching CSRF token", async () => {
@@ -244,7 +244,7 @@ describe("applySecurityHeaders", () => {
     expect(secured.headers.get("referrer-policy")).toBe("no-referrer");
     expect(secured.headers.get("x-content-type-options")).toBe("nosniff");
     expect(secured.headers.get("permissions-policy")).toBe(
-      "camera=(), microphone=(self), geolocation=(), payment=(), usb=()",
+      "accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(self), midi=(), payment=(), usb=(), browsing-topics=()",
     );
     expect(secured.headers.get("cross-origin-opener-policy")).toBe(
       "same-origin-allow-popups",
@@ -254,7 +254,7 @@ describe("applySecurityHeaders", () => {
       "same-origin",
     );
     expect(secured.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
     expect(secured.headers.getSetCookie()).toEqual([
       "seedjournal-session=abc; HttpOnly; Path=/",
@@ -286,7 +286,7 @@ describe("applySecurityHeaders", () => {
     );
     expect(secured.headers.get("x-content-type-options")).toBe("nosniff");
     expect(secured.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
   });
 
@@ -296,7 +296,7 @@ describe("applySecurityHeaders", () => {
       new Request("https://seed-journal.account.workers.dev/welcome"),
     );
     expect(workers.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000",
+      "max-age=31536000",
     );
 
     const custom = applySecurityHeaders(
@@ -304,7 +304,7 @@ describe("applySecurityHeaders", () => {
       new Request("https://journal.example/welcome"),
     );
     expect(custom.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
   });
 
@@ -345,7 +345,7 @@ describe("worker security headers", () => {
       "script-src 'self' 'unsafe-inline'",
     );
     expect(response.headers.get("strict-transport-security")).toBe(
-      "max-age=15552000; includeSubDomains",
+      "max-age=31536000; includeSubDomains",
     );
     expect(response.headers.get("x-frame-options")).toBe("DENY");
     expect(response.headers.get("cache-control")).toBe("private, no-store");
@@ -388,14 +388,46 @@ describe("worker security headers", () => {
     expect(response.headers.get("link")).toBeNull();
   });
 
-  it("marks workers.dev responses noindex", async () => {
+  it("lets the public welcome page be indexed and keeps private views noindex", async () => {
     vinextMocks.fetch.mockResolvedValueOnce(new Response("ok"));
-    const response = await worker.fetch(
+    const welcome = await worker.fetch(
       new Request("https://seed-journal.account.workers.dev/welcome"),
       {} as never,
       {} as never,
     );
-    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+    expect(welcome.headers.get("x-robots-tag")).toBeNull();
+
+    vinextMocks.fetch.mockResolvedValueOnce(new Response("ok"));
+    const journal = await worker.fetch(
+      new Request("https://seed-journal.account.workers.dev/journal"),
+      {} as never,
+      {} as never,
+    );
+    expect(journal.headers.get("x-robots-tag")).toBe("noindex, nofollow");
+  });
+
+  it("serves the offline shell from ASSETS for /offline and /offline.html", async () => {
+    const assetsFetch = vi.fn().mockImplementation(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path === "/offline.html") {
+        return new Response("<html>offline</html>", {
+          status: 200,
+          headers: { "content-type": "text/html; charset=utf-8" },
+        });
+      }
+      return new Response("missing", { status: 404 });
+    });
+
+    for (const path of ["/offline", "/offline.html"]) {
+      const response = await worker.fetch(
+        new Request(`https://seed.example${path}`),
+        { ASSETS: { fetch: assetsFetch } } as never,
+        {} as never,
+      );
+      expect(response.status).toBe(200);
+      expect(await response.text()).toContain("offline");
+    }
+    expect(assetsFetch).toHaveBeenCalled();
   });
 
   it("does not fetch static assets when the ASSETS binding is missing", async () => {
@@ -440,10 +472,10 @@ describe("worker security headers", () => {
       /^application\/manifest\+json(?:; charset=utf-8)?$/i,
     );
     expect(response.headers.get("x-frame-options")).toBe("DENY");
-    expect(response.headers.get("x-robots-tag")).toBe("noindex, nofollow");
     expect(response.headers.get("content-security-policy")).toContain(
       "default-src 'self'",
     );
+    expect(response.headers.get("x-robots-tag")).toBeNull();
     expect(await response.json()).toEqual(body);
   });
 

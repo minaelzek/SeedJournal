@@ -1,5 +1,6 @@
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { env } from "cloudflare:workers";
+import { oauthNonceMatches } from "./oauth-nonce";
 import {
   isVerifiedEmailClaim,
   type SocialProvider,
@@ -20,10 +21,7 @@ export class SocialAuthError extends Error {
   }
 }
 
-const GOOGLE_ISSUERS = new Set([
-  "accounts.google.com",
-  "https://accounts.google.com",
-]);
+const GOOGLE_ISSUERS = ["https://accounts.google.com", "accounts.google.com"];
 const APPLE_ISSUER = "https://appleid.apple.com";
 const GOOGLE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/oauth2/v3/certs"),
@@ -31,6 +29,7 @@ const GOOGLE_JWKS = createRemoteJWKSet(
 const APPLE_JWKS = createRemoteJWKSet(
   new URL("https://appleid.apple.com/auth/keys"),
 );
+const REQUIRED_CLAIMS = ["exp", "iat", "sub"];
 
 function workerEnv(): {
   GOOGLE_CLIENT_ID?: string;
@@ -53,13 +52,17 @@ export function appleClientId(): string | undefined {
 export async function verifySocialIdToken(
   provider: SocialProvider,
   idToken: string,
+  expectedNonce: string,
 ): Promise<VerifiedSocialIdentity> {
-  if (provider === "google") return verifyGoogleIdToken(idToken);
-  return verifyAppleIdToken(idToken);
+  if (provider === "google") {
+    return verifyGoogleIdToken(idToken, expectedNonce);
+  }
+  return verifyAppleIdToken(idToken, expectedNonce);
 }
 
 async function verifyGoogleIdToken(
   idToken: string,
+  expectedNonce: string,
 ): Promise<VerifiedSocialIdentity> {
   const audience = googleClientId();
   if (!audience) {
@@ -69,14 +72,14 @@ async function verifyGoogleIdToken(
   try {
     ({ payload } = await jwtVerify(idToken, GOOGLE_JWKS, {
       audience,
+      issuer: GOOGLE_ISSUERS,
       clockTolerance: 60,
+      requiredClaims: REQUIRED_CLAIMS,
     }));
   } catch {
     throw new SocialAuthError("The Google sign-in token is invalid.");
   }
-  if (!payload.iss || !GOOGLE_ISSUERS.has(payload.iss)) {
-    throw new SocialAuthError("The Google sign-in token is invalid.");
-  }
+  assertNonce(payload, expectedNonce, "google");
   if (typeof payload.sub !== "string" || !payload.sub.trim()) {
     throw new SocialAuthError("The Google sign-in token is invalid.");
   }
@@ -95,6 +98,7 @@ async function verifyGoogleIdToken(
 
 async function verifyAppleIdToken(
   idToken: string,
+  expectedNonce: string,
 ): Promise<VerifiedSocialIdentity> {
   const audience = appleClientId();
   if (!audience) {
@@ -106,10 +110,12 @@ async function verifyAppleIdToken(
       issuer: APPLE_ISSUER,
       audience,
       clockTolerance: 60,
+      requiredClaims: REQUIRED_CLAIMS,
     }));
   } catch {
     throw new SocialAuthError("The Apple sign-in token is invalid.");
   }
+  assertNonce(payload, expectedNonce, "apple");
   if (typeof payload.sub !== "string" || !payload.sub.trim()) {
     throw new SocialAuthError("The Apple sign-in token is invalid.");
   }
@@ -123,4 +129,15 @@ async function verifyAppleIdToken(
   };
 }
 
-
+function assertNonce(
+  payload: JWTPayload,
+  expectedNonce: string,
+  provider: SocialProvider,
+): void {
+  if (oauthNonceMatches(expectedNonce, payload.nonce)) return;
+  throw new SocialAuthError(
+    provider === "google"
+      ? "The Google sign-in token is invalid."
+      : "The Apple sign-in token is invalid.",
+  );
+}

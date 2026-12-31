@@ -4,7 +4,12 @@ import {
 } from "@/lib/auth/account";
 import { ensureAccountDataKey } from "@/lib/auth/account-key";
 import {
+  oauthNonceClearCookieHeaders,
+  readOauthNonceFromRequest,
+} from "@/lib/auth/oauth-nonce";
+import {
   createAccountSession,
+  rotatePresentedSessions,
   sessionSetCookieHeader,
 } from "@/lib/auth/session";
 import { SocialAuthError, verifySocialIdToken } from "@/lib/auth/social";
@@ -38,9 +43,18 @@ export const POST = withApi(async (request: Request) => {
     );
   }
 
+  const expectedNonce = readOauthNonceFromRequest(request);
+  if (!expectedNonce) {
+    throw new ApiRouteError(
+      401,
+      "invalid_social_token",
+      "The sign-in token could not be verified.",
+    );
+  }
+
   let identity;
   try {
-    identity = await verifySocialIdToken(provider, idToken);
+    identity = await verifySocialIdToken(provider, idToken, expectedNonce);
   } catch (error) {
     if (error instanceof SocialAuthError) {
       throw new ApiRouteError(401, "invalid_social_token", error.message);
@@ -50,7 +64,13 @@ export const POST = withApi(async (request: Request) => {
 
   const account = await resolveSocialAccount(identity);
   await ensureAccountDataKey(account.id);
+  await rotatePresentedSessions(request);
   const token = await createAccountSession(account.id);
+  const headers = new Headers();
+  headers.append("Set-Cookie", sessionSetCookieHeader(token));
+  for (const cookie of oauthNonceClearCookieHeaders()) {
+    headers.append("Set-Cookie", cookie);
+  }
   return apiJson(
     {
       account: {
@@ -59,10 +79,6 @@ export const POST = withApi(async (request: Request) => {
         displayName: account.displayName,
       },
     },
-    {
-      headers: {
-        "Set-Cookie": sessionSetCookieHeader(token),
-      },
-    },
+    { headers },
   );
 });

@@ -1,0 +1,114 @@
+.sj-install-prompt {
+  position: fixed;
+  z-index: 28;
+  right: max(var(--space-4), env(safe-area-inset-right));
+  bottom: max(var(--space-4), env(safe-area-inset-bottom));
+  left: max(var(--space-4), env(safe-area-inset-left));
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3) var(--space-4);
+  width: min(26.5rem, calc(100vw - var(--space-8)));
+  margin-inline: auto 0;
+  padding: var(--space-4);
+  border: 1px solid var(--sj-paper-border);
+  border-radius: var(--radius-surface);
+  color: var(--color-text-primary);
+  background:
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--sj-paper-elevated) 96%, transparent),
+      color-mix(in srgb, var(--sj-paper-elevated) 92%, var(--sj-paper-canvas))
+    );
+  box-shadow: var(--elevation-2);
+  backdrop-filter: blur(0.85rem);
+}
+
+.sj-app-frame__content:has(.sj-home) .sj-install-prompt {
+  bottom: max(8.5rem, calc(env(safe-area-inset-bottom) + 7.5rem));
+}
+
+.sj-install-prompt .sj-mark {
+  margin-top: 0.1rem;
+}
+
+.sj-install-prompt__copy {
+  min-width: 0;
+}
+
+.sj-install-prompt h2 {
+  margin: 0;
+  color: var(--color-text-primary);
+  font: 450 var(--text-md) / 1.25 var(--sj-font-poetic, Georgia, serif);
+  letter-spacing: -0.02em;
+}
+
+.sj-install-prompt p {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-secondary);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.sj-install-prompt__actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+}
+
+.sj-install-prompt__install,
+.sj-install-prompt__dismiss {
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sj-install-prompt__install {
+  border: 1px solid var(--color-primary);
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+}
+
+.sj-install-prompt__install:hover {
+  background: var(--sj-primary-ink-hover);
+}
+
+.sj-install-prompt__install:active,
+.sj-install-prompt__dismiss:active {
+  transform: scale(0.97);
+}
+
+.sj-install-prompt__dismiss {
+  border: 1px solid var(--sj-control-border);
+  color: var(--color-text-primary);
+  background: var(--sj-control-fill);
+}
+
+.sj-install-prompt__dismiss:hover {
+  background: var(--sj-control-fill-hover);
+}
+
+.sj-install-prompt__install:focus-visible,
+.sj-install-prompt__dismiss:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+@media (max-width: 28rem) {
+  .sj-install-prompt {
+    grid-template-columns: auto 1fr;
+    margin-inline: auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sj-install-prompt {
+    backdrop-filter: none;
+  }
+}

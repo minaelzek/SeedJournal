@@ -20,15 +20,19 @@ const CONTENT_TYPES: Record<string, string> = {
 export function isStaticAssetPath(pathname: string): boolean {
   return (
     pathname.startsWith("/assets/") ||
+    pathname.startsWith("/icons/") ||
+    pathname.startsWith("/splash/") ||
+    pathname.startsWith("/screenshots/") ||
+    pathname.startsWith("/brand/") ||
     pathname === "/og.png" ||
     pathname === "/og.svg" ||
     pathname === "/favicon.ico" ||
+    pathname === "/favicon.svg" ||
     pathname === "/icon.svg" ||
     pathname === "/apple-touch-icon.png" ||
-    pathname === "/icons/icon-192.png" ||
-    pathname === "/icons/icon-512.png" ||
     pathname === "/sw.js" ||
-    pathname === "/offline.html"
+    pathname === "/offline.html" ||
+    pathname === "/offline"
   );
 }
 

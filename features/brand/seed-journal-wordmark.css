@@ -1,0 +1,37 @@
+.sj-wordmark-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: inherit;
+  font-family: var(--sj-font-poetic, var(--font-poetic));
+  font-size: var(--text-2xl);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  white-space: nowrap;
+}
+
+.sj-wordmark-lockup .sj-mark {
+  /* Optical: the bloom sits high in the 64 viewBox; nudge the seed onto the type. */
+  width: 2.05rem;
+  height: 2.05rem;
+  transform: translateY(0.06em);
+}
+
+.sj-wordmark-lockup__name {
+  /* Newsreader’s visual center sits a hair above the em-box midline. */
+  transform: translateY(0.04em);
+}
+
+@media (max-width: 40rem) {
+  .sj-wordmark-lockup {
+    gap: var(--space-2);
+    font-size: var(--text-xl);
+  }
+
+  .sj-wordmark-lockup .sj-mark {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
+}

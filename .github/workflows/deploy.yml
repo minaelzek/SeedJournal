@@ -1,0 +1,108 @@
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: deploy-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.13.0"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Verify
+        run: npm run verify
+
+      - name: Check Cloudflare credentials
+        id: creds
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are not set; skipping Cloudflare upload."
+          fi
+
+      - name: Apply D1 migrations
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.creds.outputs.ready == 'true'
+        run: npx wrangler d1 migrations apply seedjournal --remote
+
+      - name: Deploy production Worker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.creds.outputs.ready == 'true'
+        run: npx wrangler deploy --config dist/server/wrangler.json
+
+      - name: Upload pull request preview version
+        id: preview
+        if: github.event_name == 'pull_request' && steps.creds.outputs.ready == 'true'
+        run: |
+          ALIAS="pr-${{ github.event.pull_request.number }}"
+          npx wrangler versions upload \
+            --config dist/server/wrangler.json \
+            --preview-alias "$ALIAS" \
+            --tag "$ALIAS" \
+            --message "PR #${{ github.event.pull_request.number }} ${GITHUB_SHA}" \
+            | tee /tmp/preview-upload.log
+          echo "alias=$ALIAS" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview URL
+        if: github.event_name == 'pull_request' && steps.creds.outputs.ready == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const alias = `${{ steps.preview.outputs.alias }}`;
+            const body = [
+              `Preview version uploaded for this pull request.`,
+              ``,
+              `- Alias: \`${alias}\``,
+              `- Version URL pattern: \`https://${alias}-seed-journal.<account-subdomain>.workers.dev\``,
+              `- Production traffic is unchanged until this pull request merges to \`main\`.`,
+              `- Worker secrets \`ACCOUNT_WRAP_KEY\` and \`SEED_JOURNAL_PREVIEW_KEY\` are not overwritten.`,
+            ].join("\n");
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+            });
+            const existing = comments.find((comment) =>
+              comment.body?.includes("Preview version uploaded for this pull request."),
+            );
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

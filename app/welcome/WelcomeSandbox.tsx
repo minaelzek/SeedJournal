@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import {
   canOfferTryFollowUp,
   offerTryReflection,
@@ -30,15 +30,26 @@ export function WelcomeSandbox() {
   const [body, setBody] = useState("");
   const [result, setResult] = useState<ReturnType<typeof offerTryReflection>>(null);
   const [kept, setKept] = useState(false);
+  const followUpRef = useRef<HTMLParagraphElement>(null);
   const ready = useMemo(() => canOfferTryFollowUp(body), [body]);
 
   const reveal = () => {
     const next = offerTryReflection(body);
     setResult(next);
     setKept(false);
+    if (typeof window !== "undefined") {
+      window.scrollTo({
+        top: 0,
+        left: 0,
+        behavior: prefersReducedMotion() ? "auto" : "smooth",
+      });
+    }
     if (next?.petalBloomed && typeof window !== "undefined") {
       window.dispatchEvent(new CustomEvent("seedjournal:welcome-bloom"));
     }
+    window.requestAnimationFrame(() => {
+      followUpRef.current?.focus({ preventScroll: true });
+    });
   };
 
   const keep = () => {
@@ -59,8 +70,8 @@ export function WelcomeSandbox() {
     >
       <h2 id="sj-welcome-try-title">Try one reflection</h2>
       <p className="sj-welcome__sandbox-lede">
-        No account needed. Write one or two honest sentences, meet a gentle
-        follow-up, and watch a memory petal bloom.
+        No account needed. Write a sentence or two, meet a follow-up, and
+        watch a petal open.
       </p>
       <label className="sj-welcome__sandbox-label" htmlFor="sj-welcome-try-body">
         Try a quiet line
@@ -126,7 +137,13 @@ export function WelcomeSandbox() {
                 </defs>
               </svg>
             </div>
-            <p className="sj-welcome__sandbox-follow">{result.followUp}</p>
+            <p
+              ref={followUpRef}
+              className="sj-welcome__sandbox-follow"
+              tabIndex={-1}
+            >
+              {result.followUp}
+            </p>
             <p className="sj-welcome__sandbox-bloom">A memory petal opened.</p>
             <div className="sj-welcome__bloom-actions">
               <button
@@ -134,7 +151,7 @@ export function WelcomeSandbox() {
                 className="sj-welcome__ghost"
                 onClick={keep}
               >
-                {kept ? "This page will come with you" : "Keep this reflection"}
+                {kept ? "Saved on this device" : "Keep this reflection"}
               </button>
               <button
                 type="button"
@@ -146,12 +163,12 @@ export function WelcomeSandbox() {
             </div>
             {kept ? (
               <p className="sj-welcome__footnote">
-                Sign in below and the garden will open this draft. It stays on
+                Sign in below to open this draft in your garden. It stays on
                 this device until then.
               </p>
             ) : (
               <p className="sj-welcome__footnote">
-                Signing in carries this reflection into your garden automatically.
+                Sign in to bring this reflection with you.
               </p>
             )}
           </div>

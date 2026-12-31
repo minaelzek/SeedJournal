@@ -418,7 +418,7 @@ export function TreeFirstHome({
                 the dock's backdrop-filter containing block.
               */}
               <p className="sr-only">
-                Use Explore memory petals to open a journal with the keyboard.
+                Open a memory from the list to read that journal.
               </p>
               <MemoryNavigator
                 memories={memories}
@@ -465,7 +465,7 @@ function ReturnBudMoment({
   return (
     <section className="sj-return-bud" aria-label="A reflection has returned">
       <p className="sj-return-bud__kicker">
-        <FlowerLotusIcon aria-hidden size={14} weight="regular" />
+        <FlowerLotusIcon aria-hidden size={16} weight="regular" />
         A memory returned
       </p>
       <blockquote>“{bud.seedInsight}”</blockquote>

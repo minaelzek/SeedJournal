@@ -26,9 +26,11 @@ import {
   type JournalRitualDraft,
 } from "@/features/journal";
 import { weatherForEntry, type GardenWeather } from "@/features/reflection";
+import { InstallPrompt } from "@/features/brand/InstallPrompt";
 import { AppFrame, TreeFirstHome } from "@/features/shell";
 import { ViewErrorBoundary } from "@/features/shell/ViewErrorBoundary";
 import { welcomePathFor } from "@/lib/auth/safe-next";
+import { formatJournalDate } from "@/lib/locale";
 import {
   completeInactivityLock,
   rememberLockSignOutWarning,
@@ -155,7 +157,7 @@ export function SeedJournalApp({
   const entryMutationQueuesRef = useRef(new Map<string, Promise<unknown>>());
   const sessionEpochRef = useRef(0);
   const flushInFlightRef = useRef<Promise<void> | null>(null);
-  const [loadingMessage, setLoadingMessage] = useState("Opening your garden…");
+  const [loadingMessage, setLoadingMessage] = useState("Opening your journal…");
   const [error, setError] = useState<string>();
   const [authFailure, setAuthFailure] = useState(false);
   const [syncState, setSyncState] = useState<SyncState>("idle");
@@ -323,12 +325,12 @@ export function SeedJournalApp({
         `${window.location.pathname}${window.location.search}`,
       );
       if (reason === "lock") {
-        setError("You have been signed out. Sign in to open the garden again.");
+        setError("You’re signed out. Sign in to open your journal.");
         window.location.replace(welcome);
         return;
       }
       if (reason === "timeout") {
-        setError("You were signed out after a quiet stretch. Sign in to open the garden again.");
+        setError("You were signed out after a quiet stretch. Sign in to continue.");
         window.location.replace(welcome);
         return;
       }
@@ -336,7 +338,7 @@ export function SeedJournalApp({
         setError(
           reason === "logout"
             ? undefined
-            : "Your sign-in session has expired. Please sign in again.",
+            : "Your session ended. Sign in to open your journal.",
         );
         window.location.replace(welcome);
         return;
@@ -351,6 +353,12 @@ export function SeedJournalApp({
     window.addEventListener("popstate", onPopState);
     return () => window.removeEventListener("popstate", onPopState);
   }, []);
+
+  useEffect(() => {
+    document.title = `${titleForRoute(route)} · Seed Journal`;
+    const canonical = document.querySelector('link[rel="canonical"]');
+    if (canonical) canonical.setAttribute("href", pathForRoute(route));
+  }, [route]);
 
   useEffect(() => {
     if (route.name === "new") return;
@@ -397,7 +405,11 @@ export function SeedJournalApp({
           const status = getSyncStatusForFailure(caught);
           setSyncState(status.state);
           setSyncMessage(status.message);
-          setError("Your private garden could not be opened. Please try again.");
+          setError(
+            caught instanceof ApiClientError && caught.status === 429
+              ? "Too many requests. Wait a moment, then try again."
+              : "Your journal could not open. Try again.",
+          );
         }
       }
     })();
@@ -530,7 +542,7 @@ export function SeedJournalApp({
       if (!bootstrap) return;
       const sessionEpoch = sessionEpochRef.current;
       const accountId = bootstrap.account.id;
-      setLoadingMessage("Restoring your memories…");
+      setLoadingMessage("Opening your pages…");
       const allEnvelopes: EncryptedEntryEnvelope[] = [];
       const events: TreeGrowthEvent[] = [];
       try {
@@ -672,7 +684,7 @@ export function SeedJournalApp({
     const timer = window.setTimeout(() => {
       void loadJournal(vaultKey).catch((caught: unknown) => {
         if (isAuthenticationFailure(caught)) return;
-        setError("Your memories could not be restored. Please try again.");
+        setError("Your pages could not be restored. Try again.");
       });
     }, 0);
     return () => window.clearTimeout(timer);
@@ -697,6 +709,13 @@ export function SeedJournalApp({
       const isCurrentSession = () =>
         sessionEpoch === sessionEpochRef.current;
       const existing = envelopeRef.current.get(entryId);
+      // A late autosave must never rewrite a completed page as a draft.
+      // The complete request and the 2s ritual autosave share one queue, so
+      // the save can land after nurture and would otherwise 400 and strip
+      // completedAt from the in-memory archive row.
+      if (existing?.state === "complete" || existing?.completedAt) {
+        return;
+      }
       const now = Date.now();
       const envelope = await encryptEntryPayload(
         vaultKey,
@@ -999,7 +1018,7 @@ export function SeedJournalApp({
       const sessionEpoch = sessionEpochRef.current;
       const accountId = session.account.id;
       setSyncState("syncing");
-      setSyncMessage("Syncing your changes…");
+      setSyncMessage("Saving your latest changes…");
 
       let operations: EncryptedOutboxOperation[];
       try {
@@ -1129,7 +1148,7 @@ export function SeedJournalApp({
     if (!bootstrap || !vaultKey || loadingMessage) return;
     const markOffline = () => {
       setSyncState("offline");
-      setSyncMessage("Offline. Changes will sync when you reconnect.");
+      setSyncMessage("You’re offline. Changes will sync when you reconnect.");
     };
     const flush = () => void flushEncryptedOutbox();
     window.addEventListener("offline", markOffline);
@@ -1497,9 +1516,7 @@ export function SeedJournalApp({
         {
           entryId: entry.id,
           eventId: event.id,
-          dateLabel: new Intl.DateTimeFormat(undefined, {
-            dateStyle: "medium",
-          }).format(event.occurredAt),
+          dateLabel: formatJournalDate(event.occurredAt),
           localDay: entry.localDay,
           title: entry.payload.title || entry.payload.prompt.renderedText,
           seedInsight: entry.payload.seedInsight,
@@ -1534,7 +1551,7 @@ export function SeedJournalApp({
   if (error) {
     return (
       <StatusScreen
-        title="The garden is resting"
+        title={authFailure ? "Sign in to continue" : "Your journal is resting"}
         detail={error}
         action={
           authFailure
@@ -1550,7 +1567,7 @@ export function SeedJournalApp({
                 setBootstrap(undefined);
                 setVault(undefined);
                 setVaultKey(null);
-                setLoadingMessage("Opening your garden…");
+                setLoadingMessage("Opening your journal…");
                 setBootNonce((value) => value + 1);
               }
         }
@@ -1564,8 +1581,9 @@ export function SeedJournalApp({
     return (
       <StatusScreen
         title="Seed Journal"
-        detail={loadingMessage || "Opening your garden…"}
+        detail={loadingMessage || "Opening your journal…"}
         busy
+        skeleton
       />
     );
   }
@@ -1717,9 +1735,9 @@ export function SeedJournalApp({
       routeContent = (
         <StatusScreen
           title="Memory unavailable"
-          detail="This memory may have been removed."
+          detail="This page may have been removed."
           action={() => navigate({ name: "home" })}
-          actionLabel="Return to your sakura"
+          actionLabel="Return home"
         />
       );
     } else {
@@ -1899,7 +1917,7 @@ export function SeedJournalApp({
         <div role="region" aria-label="Garden status">
           {bootstrap.preview ? (
             <p className="sj-preview-banner" role="status">
-              Preview mode is on. Shared test garden, not a private journal.
+              Preview mode is on. This is a shared test journal, not a private one.
             </p>
           ) : null}
           <SyncStatus
@@ -1911,7 +1929,7 @@ export function SeedJournalApp({
       ) : null}
       {sessionWarning ? (
         <div className="sj-session-warning" role="status">
-          <p>You’ll be signed out in a minute if the garden stays quiet.</p>
+          <p>You’ll be signed out in a minute if you stay idle.</p>
           <button
             type="button"
             onClick={() => staySignedInRef.current()}
@@ -1933,6 +1951,10 @@ export function SeedJournalApp({
       <ViewErrorBoundary>
         <Suspense fallback={<ViewFallback />}>{routeContent}</Suspense>
       </ViewErrorBoundary>
+      <InstallPrompt
+        savedReflectionCount={snapshot.totalEntries}
+        paused={showGrowthReveal || route.name === "new"}
+      />
     </AppFrame>
   );
 }
@@ -2165,7 +2187,7 @@ function getSyncStatusForFailure(caught: unknown): {
   if (typeof navigator !== "undefined" && !navigator.onLine) {
     return {
       state: "offline",
-      message: "Offline. Changes will sync when you reconnect.",
+      message: "You’re offline. Changes will sync when you reconnect.",
     };
   }
   if (
@@ -2174,12 +2196,18 @@ function getSyncStatusForFailure(caught: unknown): {
   ) {
     return {
       state: "error",
-      message: "Sync is taking longer than expected. We’ll try again.",
+      message: "Saving is taking longer than expected. Try again.",
+    };
+  }
+  if (caught instanceof ApiClientError && caught.status === 429) {
+    return {
+      state: "error",
+      message: "Too many requests. Wait a moment, then try again.",
     };
   }
   return {
     state: "error",
-    message: "Some changes are waiting to sync. Try again.",
+    message: "Some changes are waiting to save. Try again.",
   };
 }
 
@@ -2313,6 +2341,14 @@ function routeFromPath(path: string): Route {
   const match = path.match(/^\/journal\/([0-9a-f-]+)$/iu);
   if (match) return { name: "entry", entryId: match[1] };
   return { name: "home" };
+}
+
+function titleForRoute(route: Route) {
+  if (route.name === "new") return "New reflection";
+  if (route.name === "archive") return "Journal";
+  if (route.name === "entry") return "Memory";
+  if (route.name === "settings") return "Settings";
+  return "Home";
 }
 
 function pathForRoute(route: Route) {

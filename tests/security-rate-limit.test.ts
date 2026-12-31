@@ -91,6 +91,14 @@ describe("D1-backed rate limiting", () => {
       new Request("https://seed.example/api/health"),
     );
     expect(health).toBeNull();
+    const nonce = rateLimitRuleForRequest(
+      new Request("https://seed.example/api/auth/nonce"),
+    );
+    expect(nonce).toMatchObject({ limit: 20, windowMs: 60_000 });
+    const vault = rateLimitRuleForRequest(
+      new Request("https://seed.example/api/vault", { method: "PUT" }),
+    );
+    expect(vault).toMatchObject({ bucket: "mutate:unknown", limit: 60 });
   });
 
   it("allows traffic under the limit and returns 429 with Retry-After after it", async () => {

@@ -123,8 +123,10 @@ function rendererDescription(
   branches: number,
   memories: number,
 ) {
-  if (stage === "seed") return "Seed, resting in the earth.";
-  return `${stage.replace("-", " ")} with ${branches} ${branches === 1 ? "branch" : "branches"} and ${memories} ${memories === 1 ? "memory" : "memories"}.`;
+  if (stage === "seed") {
+    return "A still garden: a cherry stone resting in the soil. The living tree needs a browser that can draw it.";
+  }
+  return `A still garden: ${stage.replace("-", " ")} with ${branches} ${branches === 1 ? "branch" : "branches"} and ${memories} ${memories === 1 ? "memory" : "memories"}. The living tree needs a browser that can draw it.`;
 }
 
 export function GardenFallback({

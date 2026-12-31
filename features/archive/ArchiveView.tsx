@@ -7,7 +7,14 @@ import {
   Trash,
   X,
 } from "@phosphor-icons/react";
-import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useDeferredValue,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+} from "react";
 import type { PromptCategory } from "@/lib/contracts";
 import type { DecryptedJournalEntry } from "@/features/journal";
 import { journalMoodLabel } from "@/features/journal/mood";
@@ -21,6 +28,10 @@ import {
   entryExcerpt,
   searchEntries,
 } from "./search";
+import {
+  formatJournalLongDate,
+  formatJournalShortDate,
+} from "@/lib/locale";
 import "./archive.css";
 
 const CATEGORIES: ReadonlyArray<{
@@ -143,9 +154,8 @@ export function ArchiveView({
           <p className="sj-archive__eyebrow">Held with the sakura</p>
           <h1>Journal</h1>
           <p className="sj-archive__lede">
-            Every page remains private to your signed-in session. Each one is an
-            equal memory petal on your sakura — return when one wants another
-            breath.
+            Every page stays private to your signed-in session. Return when one
+            wants another look.
           </p>
         </div>
 
@@ -350,11 +360,7 @@ function EntryRow({
           aria-hidden="true"
         />
         <time dateTime={new Date(timestamp).toISOString()}>
-          {new Intl.DateTimeFormat(undefined, {
-            month: "short",
-            day: "numeric",
-            year: "numeric",
-          }).format(timestamp)}
+          {formatJournalShortDate(timestamp)}
         </time>
         <span>
           <span className="sj-archive__row-title">{title}</span>
@@ -425,9 +431,7 @@ function EntryRow({
 function formatArchiveDay(localDay: string): string {
   const [year, month, day] = localDay.split("-").map(Number);
   if (!year || !month || !day) return localDay;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(
-    new Date(year, month - 1, day, 12),
-  );
+  return formatJournalLongDate(new Date(year, month - 1, day, 12));
 }
 
 function ArchiveCalendar({
@@ -447,6 +451,33 @@ function ArchiveCalendar({
   onOpenEntry: (entryId: string) => void;
   onDeleteDraft?: (entryId: string) => Promise<void> | void;
 }) {
+  const days = calendar.weeks.flat();
+  const focusedDay =
+    selectedDay && days.some((day) => day.localDay === selectedDay)
+      ? selectedDay
+      : (days.find((day) => day.isToday)?.localDay ?? days[0]?.localDay ?? "");
+
+  const moveFocus = (event: KeyboardEvent<HTMLDivElement>, localDay: string) => {
+    const index = days.findIndex((day) => day.localDay === localDay);
+    if (index < 0) return;
+    const key = event.key;
+    let next = index;
+    if (key === "ArrowRight") next = Math.min(days.length - 1, index + 1);
+    else if (key === "ArrowLeft") next = Math.max(0, index - 1);
+    else if (key === "ArrowDown") next = Math.min(days.length - 1, index + 7);
+    else if (key === "ArrowUp") next = Math.max(0, index - 7);
+    else if (key === "Home") next = index - (index % 7);
+    else if (key === "End") next = Math.min(days.length - 1, index - (index % 7) + 6);
+    else return;
+    event.preventDefault();
+    const target = days[next];
+    if (!target) return;
+    onSelectDay(target.localDay);
+    event.currentTarget
+      .querySelector<HTMLButtonElement>(`[data-local-day="${target.localDay}"]`)
+      ?.focus();
+  };
+
   return (
     <div className="sj-archive__calendar">
       <div className="sj-archive__calendar-nav">
@@ -471,7 +502,18 @@ function ArchiveCalendar({
           <span key={day}>{day}</span>
         ))}
       </div>
-      <div className="sj-archive__calendar-grid" role="grid" aria-label={calendar.label}>
+      <div
+        className="sj-archive__calendar-grid"
+        role="grid"
+        aria-label={calendar.label}
+        onKeyDown={(event) => {
+          const current = (event.target as HTMLElement).closest<HTMLElement>(
+            "[data-local-day]",
+          );
+          if (!current?.dataset.localDay) return;
+          moveFocus(event, current.dataset.localDay);
+        }}
+      >
         {calendar.weeks.map((week) => (
           <div className="sj-archive__calendar-week" role="row" key={week[0]?.localDay}>
             {week.map((day) => {
@@ -482,13 +524,15 @@ function ArchiveCalendar({
                   type="button"
                   role="gridcell"
                   className="sj-archive__calendar-day"
+                  data-local-day={day.localDay}
                   data-outside={!day.inMonth || undefined}
                   data-today={day.isToday || undefined}
                   data-on-this-day={day.isOnThisDay || undefined}
                   data-return-bud={day.hasReturnBud || undefined}
                   data-selected={selectedDay === day.localDay || undefined}
+                  tabIndex={day.localDay === focusedDay ? 0 : -1}
                   aria-selected={selectedDay === day.localDay}
-                  aria-label={`${day.localDay}${count ? `, ${count} ${count === 1 ? "memory" : "memories"}` : ""}${day.hasReturnBud ? ", return bud" : ""}${day.isOnThisDay ? ", on this day" : ""}`}
+                  aria-label={`${formatArchiveDay(day.localDay)}${count ? `, ${count} ${count === 1 ? "memory" : "memories"}` : ""}${day.hasReturnBud ? ", return bud" : ""}${day.isOnThisDay ? ", on this day" : ""}`}
                   onClick={() => onSelectDay(day.localDay)}
                 >
                   <span>{day.dayOfMonth}</span>
@@ -531,8 +575,8 @@ function ArchiveCalendar({
         </div>
       ) : (
         <p className="sj-archive__on-this-day-note">
-          Choose a day to browse that page. Dots mark memories; a ring marks a
-          waiting return bud; a quieter mark is On this day.
+          Choose a day to see its pages. Use the arrow keys to move through the
+          month.
         </p>
       )}
     </div>
@@ -555,11 +599,11 @@ function EmptyArchive({
       aria-live="polite"
       aria-atomic="true"
     >
-      <h2>{searching ? "No entries found" : "Your first page is waiting"}</h2>
+      <h2>{searching ? "No pages match" : "Your first page is waiting"}</h2>
       <p>
         {searching
-          ? "Try a different word, path, tag, or clear On this day."
-          : "The record will grow quietly as you return to care for the sakura."}
+          ? "Try another word, or clear the filters."
+          : "Write when you’re ready. Each page becomes a memory on your sakura."}
       </p>
       <button
         type="button"

@@ -8,7 +8,7 @@ import {
 } from "@phosphor-icons/react";
 import Link from "next/link";
 import type { GardenWeather } from "@/features/reflection";
-import { SeedJournalMark } from "@/features/brand/SeedJournalMark";
+import { SeedJournalWordmark } from "@/features/brand/SeedJournalWordmark";
 import "./shell.css";
 
 export interface SeedJournalHeaderProps {
@@ -51,8 +51,7 @@ export function SeedJournalHeader({
           </button>
         ) : null}
         <Link className="sj-wordmark" href="/" aria-label="Seed Journal home">
-          <SeedJournalMark size="sm" />
-          <span>Seed Journal</span>
+          <SeedJournalWordmark />
         </Link>
       </div>
       <div className="sj-header__end">

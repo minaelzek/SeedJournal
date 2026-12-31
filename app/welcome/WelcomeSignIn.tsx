@@ -43,6 +43,7 @@ declare global {
           initialize: (config: {
             client_id: string;
             callback: (response: { credential: string }) => void;
+            nonce?: string;
             ux_mode?: "popup";
           }) => void;
           renderButton: (
@@ -64,6 +65,7 @@ declare global {
           clientId: string;
           scope: string;
           redirectURI: string;
+          nonce?: string;
           usePopup: boolean;
         }) => void;
         signIn: () => Promise<{
@@ -107,7 +109,7 @@ export function WelcomeSignIn({
         window.location.assign(afterSignInPath());
       } catch {
         setError(
-          "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
+          "That sign-in didn’t finish. Check your connection, then try Google or Apple again.",
         );
         setPending(false);
       }
@@ -126,24 +128,37 @@ export function WelcomeSignIn({
     script.async = true;
     script.onload = () => {
       if (!window.google || !mount) return;
-      window.google.accounts.id.initialize({
-        client_id: clientId,
-        ux_mode: "popup",
-        callback: (response) => {
-          void completeSocial("google", response.credential);
-        },
-      });
-      const width = Math.max(
-        240,
-        Math.min(320, Math.floor(mount.getBoundingClientRect().width) || 320),
-      );
-      window.google.accounts.id.renderButton(mount, {
-        theme: "outline",
-        size: "large",
-        shape: "pill",
-        text: "continue_with",
-        width,
-      });
+      void fetchOauthNonce()
+        .then((nonce) => {
+          if (!window.google || !mount) return;
+          window.google.accounts.id.initialize({
+            client_id: clientId,
+            nonce,
+            ux_mode: "popup",
+            callback: (response) => {
+              void completeSocial("google", response.credential);
+            },
+          });
+        })
+        .then(() => {
+          if (!window.google || !mount) return;
+          const width = Math.max(
+            240,
+            Math.min(320, Math.floor(mount.getBoundingClientRect().width) || 320),
+          );
+          window.google.accounts.id.renderButton(mount, {
+            theme: "outline",
+            size: "large",
+            shape: "pill",
+            text: "continue_with",
+            width,
+          });
+        })
+        .catch(() => {
+          setError(
+            "The garden could not open that sign-in. Check your connection, then try Google or Apple again.",
+          );
+        });
     };
     document.head.appendChild(script);
     return () => {
@@ -169,7 +184,7 @@ export function WelcomeSignIn({
       if (!response.ok) throw new Error("preview");
       window.location.assign(afterSignInPath());
     } catch {
-      setError("That test garden key was not accepted.");
+      setError("That test journal key was not accepted.");
       setPending(false);
     }
   };
@@ -192,7 +207,7 @@ export function WelcomeSignIn({
       if (!response.ok) throw new Error("local");
       window.location.assign(afterSignInPath());
     } catch {
-      setError("The local garden could not open.");
+      setError("This journal could not open.");
       setPending(false);
     }
   };
@@ -204,12 +219,14 @@ export function WelcomeSignIn({
     setError(undefined);
     try {
       await loadAppleScript();
+      const nonce = await fetchOauthNonce();
       window.AppleID?.auth.init({
         clientId: providers.apple.clientId,
         scope: "name email",
         // Apple and Google must allow this exact origin. On workers.dev that is
         // the URL Wrangler prints; a later custom domain is this origin too.
         redirectURI: window.location.origin,
+        nonce,
         usePopup: true,
       });
       const result = await window.AppleID?.auth.signIn();
@@ -250,7 +267,7 @@ export function WelcomeSignIn({
           onClick={() => void continueLocal()}
           disabled={pending}
         >
-          Continue in this garden
+          {pending ? "Opening…" : "Continue in this garden"}
         </button>
       ) : null}
       {providers?.previewGarden ? (
@@ -262,10 +279,10 @@ export function WelcomeSignIn({
           }}
         >
           <p className="sj-welcome__preview-banner" role="status">
-            Preview garden, not a private journal.
+            Preview journal, not a private one.
           </p>
           <label className="sj-welcome__preview-label" htmlFor="sj-preview-key">
-            Test garden key
+            Test journal key
           </label>
           <input
             id="sj-preview-key"
@@ -282,7 +299,7 @@ export function WelcomeSignIn({
             className="sj-welcome__cta"
             disabled={pending || previewKey.trim().length === 0}
           >
-            Open a test garden
+            {pending ? "Opening…" : "Open a test journal"}
           </button>
         </form>
       ) : null}
@@ -297,7 +314,7 @@ export function WelcomeSignIn({
       ) : null}
       {pending ? (
         <p className="sj-welcome__status" role="status">
-          Opening the garden…
+          Opening your journal…
         </p>
       ) : null}
       {error ? (
@@ -326,6 +343,17 @@ async function ensureCsrf(): Promise<string> {
   const body = (await response.json()) as { csrfToken?: string };
   if (!body.csrfToken) throw new Error("csrf");
   return body.csrfToken;
+}
+
+async function fetchOauthNonce(): Promise<string> {
+  const response = await fetch("/api/auth/nonce", {
+    cache: "no-store",
+    credentials: "same-origin",
+  });
+  if (!response.ok) throw new Error("nonce");
+  const body = (await response.json()) as { nonce?: string };
+  if (!body.nonce) throw new Error("nonce");
+  return body.nonce;
 }
 
 function loadAppleScript(): Promise<void> {

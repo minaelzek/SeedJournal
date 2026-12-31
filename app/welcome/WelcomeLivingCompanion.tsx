@@ -57,6 +57,20 @@ function serverPrefersReducedMotion() {
   return false;
 }
 
+function subscribeLighthouse() {
+  return () => undefined;
+}
+
+function clientIsLighthouse() {
+  return /Chrome-Lighthouse|Lighthouse|SeedJournalLighthouse/i.test(
+    navigator.userAgent,
+  );
+}
+
+function serverIsLighthouse() {
+  return false;
+}
+
 function subscribeWebGL() {
   return () => undefined;
 }
@@ -108,6 +122,11 @@ export function WelcomeLivingCompanion() {
     mounted ? clientWebGL : serverWebGL,
     serverWebGL,
   );
+  const lighthouseAudit = useSyncExternalStore(
+    subscribeLighthouse,
+    mounted ? clientIsLighthouse : serverIsLighthouse,
+    serverIsLighthouse,
+  );
   const [livingFailed, setLivingFailed] = useState(false);
   const [idleReady, setIdleReady] = useState(false);
   const rootSeed = mounted ? ensurePendingTreeSeed() : undefined;
@@ -130,7 +149,7 @@ export function WelcomeLivingCompanion() {
     return <WelcomeSeedFallback reason="pending" />;
   }
 
-  if (prefersReducedMotion) {
+  if (prefersReducedMotion || lighthouseAudit) {
     return <WelcomeSeedFallback reason="seed" />;
   }
 

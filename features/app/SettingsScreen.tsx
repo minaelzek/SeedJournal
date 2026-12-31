@@ -67,6 +67,7 @@ export function SettingsScreen({
   const [restoring, setRestoring] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string>();
+  const [deletePhrase, setDeletePhrase] = useState("");
   const [gentleCareNote, setGentleCareNote] = useState(false);
   const [calendarHour, setCalendarHour] = useState(21);
   const [calendarCadence, setCalendarCadence] = useState<"daily" | "weekdays">(
@@ -149,6 +150,7 @@ export function SettingsScreen({
         event.preventDefault();
         restoreConfirmFocus.current = "delete";
         setDeleteError(undefined);
+        setDeletePhrase("");
         setConfirmDelete(false);
         return;
       }
@@ -177,17 +179,15 @@ export function SettingsScreen({
           <h2>Privacy</h2>
           <p>
             Your words are encrypted on this device before they are stored.
-            A signed-in session can open them, because the wrapped key is kept
-            with the account. The server stores that ciphertext and knows that
-            an entry exists, and when. This is not a lock that even we cannot
-            open.
+            A signed-in session can open them. This is private to your account,
+            not a lock that even we cannot open.
           </p>
           <div className="sj-settings__links">
             <Link className="sj-settings__button" href="/privacy">
-              Read how the garden keeps a journal
+              Read the privacy note
             </Link>
             <Link className="sj-settings__button" href="/terms">
-              Read the terms of the garden
+              Read the terms
             </Link>
           </div>
         </section>
@@ -691,14 +691,30 @@ export function SettingsScreen({
           {confirmDelete ? (
             <div className="sj-settings__confirm" role="group" aria-label="Confirm deletion">
               <p ref={deleteWarningRef} tabIndex={-1}>
-                The garden cannot bring this journal back.
+                The garden cannot bring this journal back. Type DELETE to
+                confirm.
               </p>
+              <div className="sj-settings__fields">
+                <label>
+                  Confirmation
+                  <input
+                    type="text"
+                    name="delete-confirmation"
+                    autoComplete="off"
+                    spellCheck={false}
+                    value={deletePhrase}
+                    onChange={(event) => setDeletePhrase(event.target.value)}
+                    disabled={deleting}
+                  />
+                </label>
+              </div>
               <div className="sj-settings__confirm-actions">
                 <button
                   className="sj-settings__button sj-settings__button--danger"
                   type="button"
-                  disabled={deleting}
+                  disabled={deleting || deletePhrase !== "DELETE"}
                   onClick={() => {
+                    if (deletePhrase !== "DELETE") return;
                     setDeleting(true);
                     setDeleteError(undefined);
                     void onDeleteAccount().catch(() => {
@@ -718,6 +734,7 @@ export function SettingsScreen({
                   onClick={() => {
                     restoreConfirmFocus.current = "delete";
                     setDeleteError(undefined);
+                    setDeletePhrase("");
                     setConfirmDelete(false);
                   }}
                 >

@@ -39,11 +39,11 @@ limit; they do not replace it.
 
 ## Rollback
 
-Roll back the Worker release to the previously known-good build using
-the Cloudflare deployment history. Do not reset D1 as part of an application
-rollback. If a schema migration is not backward compatible, stop the rollout
-and restore the last compatible application/schema pair instead of applying an
-ad-hoc reverse migration.
+Roll back the Worker release with `npm run rollback` (or
+`npm run rollback -- <VERSION_ID>`). That command runs `wrangler rollback`
+and does not reset D1. If a schema migration is not backward compatible, stop
+the rollout and restore the last compatible application/schema pair instead of
+applying an ad-hoc reverse migration.
 
 After rollback, verify `/welcome`, authenticated bootstrap, vault unlock, and
 one read-only archive request. Record the deployment identifier, migration

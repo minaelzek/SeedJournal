@@ -3,26 +3,47 @@
  * never caches API responses or private HTML. Care notices share this worker
  * so a reminder registration cannot replace the offline shell. */
 
-const SHELL_CACHE = "seedjournal-shell-v2";
-const ASSET_CACHE = "seedjournal-assets-v1";
-const SHELL_URLS = ["/offline.html", "/icon.svg", "/icons/icon-192.png"];
+const SHELL_CACHE = "seedjournal-shell-v3";
+const ASSET_CACHE = "seedjournal-assets-v2";
+const SHELL_URLS = ["/offline", "/offline.html", "/icon.svg", "/icons/icon-192.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_URLS)).then(() => self.skipWaiting()),
+    caches.open(SHELL_CACHE).then(async (cache) => {
+      await Promise.all(
+        SHELL_URLS.map(async (url) => {
+          try {
+            const response = await fetch(url, { redirect: "follow" });
+            if (response.ok) await cache.put(url, response);
+          } catch {
+            // A missing shell URL must not block service worker install.
+          }
+        }),
+      );
+      await self.skipWaiting();
+    }),
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((key) => key !== SHELL_CACHE && key !== ASSET_CACHE)
-          .map((key) => caches.delete(key)),
-      ),
-    ).then(() => self.clients.claim()),
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== SHELL_CACHE && key !== ASSET_CACHE)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data === "SKIP_WAITING") {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener("fetch", (event) => {
@@ -96,7 +117,8 @@ async function networkFirstNavigate(request) {
     return await fetch(request);
   } catch {
     const cache = await caches.open(SHELL_CACHE);
-    const offline = await cache.match("/offline.html");
+    const offline =
+      (await cache.match("/offline")) || (await cache.match("/offline.html"));
     if (offline) return offline;
     return new Response("The garden is offline. Reconnect to open your journal.", {
       status: 503,

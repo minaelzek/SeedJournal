@@ -1,9 +1,10 @@
 @import "tailwindcss";
+@import "../features/ui/primitives.css";
 
 :root {
   color-scheme: light;
 
-  /* Primitive palette */
+  /* Primitive palette — warm paper, botanical ink, blush */
   --primitive-void: #f8f4ee;
   --primitive-indigo: #f3ebe3;
   --primitive-wash: #efe4da;
@@ -41,20 +42,30 @@
   --sj-primary-text: #fffdf9;
   --sj-ink-warm: #3a2e28;
 
-  /* Semantic tokens */
+  /* Semantic colour — WCAG 2.2 AA on paper and raised surfaces */
   --color-background: var(--sj-paper-canvas);
   --color-background-elevated: var(--sj-paper-elevated);
   --color-surface: var(--sj-paper-elevated-glass);
   --color-surface-raised: var(--sj-paper-elevated);
+  --color-on-surface: #2f3b33;
   --color-text-primary: #2f3b33;
   --color-text-secondary: #4e5953;
   --color-border: var(--sj-control-border);
   --color-border-strong: rgb(58 46 40 / 16%);
-  --color-focus: #7a3b37;
+  --color-hairline: rgb(58 46 40 / 10%);
+  --color-primary: var(--sj-primary-ink);
+  --color-on-primary: var(--sj-primary-text);
+  --color-accent: #8a3d48;
+  --color-accent-soft: var(--sj-pill-active-fill);
   --color-blossom: var(--primitive-blossom);
   --color-blossom-light: var(--primitive-blossom-light);
   --color-leaf: var(--primitive-leaf);
+  --color-success: #2f5a40;
+  --color-warning: #7a4e10;
+  --color-danger: var(--primitive-destructive);
   --color-destructive: var(--primitive-destructive);
+  --color-focus: #7a3b37;
+  --color-scrim: rgb(47 59 51 / 42%);
   --background: var(--color-background);
   --foreground: var(--color-text-primary);
 
@@ -66,6 +77,7 @@
   /*
    * Eight-step type scale. Floor is 12px (`--text-xs`) so labels never drop
    * below a readable size. Display sizes stay fluid for welcome / legal titles.
+   * Modular companion ratio is 1.2 from the 12px floor.
    */
   --text-xs: 0.75rem;
   --text-sm: 0.875rem;
@@ -76,19 +88,75 @@
   --text-title: clamp(1.75rem, 4.2vw, 2.5rem);
   --text-display: clamp(2.5rem, 6.5vw, 4rem);
 
-  /* Spatial and component tokens */
+  /* Named roles — Apple HIG text styles × Material 3 type roles */
+  --type-display: var(--text-display);
+  --type-title-1: var(--text-title);
+  --type-title-2: var(--text-2xl);
+  --type-title-3: var(--text-xl);
+  --type-headline: var(--text-md);
+  --type-body: var(--text-md);
+  --type-callout: var(--text-md);
+  --type-footnote: var(--text-sm);
+  --type-caption: var(--text-xs);
+  --leading-caption: 1rem;
+  --leading-footnote: 1.25rem;
+  --leading-body: 1.5rem;
+  --leading-headline: 1.25rem;
+  --leading-title-3: 1.5rem;
+  --leading-title-2: 2rem;
+  --leading-title-1: 2.5rem;
+  --leading-display: 1.1;
+  --measure-prose: 68ch;
+  --measure-tight: 60ch;
+
+  /* 4pt base / 8pt grid */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-5: 1.25rem;
   --space-6: 1.5rem;
+  --space-7: 1.75rem;
   --space-8: 2rem;
   --space-10: 2.5rem;
   --space-12: 3rem;
+  --space-16: 4rem;
+  --gutter-mobile: 1.25rem;
+  --gutter-desktop: 3rem;
+  --content-narrow: 40rem;
+  --content-default: 48rem;
+  --content-wide: 54rem;
+
+  /* Shape */
+  --radius-xs: 0.5rem;
+  --radius-sm: 0.75rem;
   --radius-control: 0.875rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.25rem;
   --radius-surface: 1.5rem;
-  --shadow-surface: var(--sj-paper-shadow);
+  --radius-pill: 999px;
+  --hairline: 1px solid var(--color-hairline);
+
+  /* Elevation — three levels */
+  --elevation-1:
+    0 1px 2px rgb(45 34 28 / 4%),
+    0 4px 12px rgb(45 34 28 / 5%);
+  --elevation-2: var(--sj-paper-shadow);
+  --elevation-3:
+    0 2px 4px rgb(45 34 28 / 6%),
+    0 16px 40px rgb(45 34 28 / 12%);
+  --shadow-surface: var(--elevation-2);
+
+  /* Sizing */
+  --touch-min: 2.75rem;
+  --control-height-sm: 2.25rem;
+  --control-height-md: 2.75rem;
+  --control-height-lg: 3.25rem;
+  --icon-sm: 1rem;
+  --icon-md: 1.25rem;
+  --icon-lg: 1.5rem;
+  --icon-stroke: 1.5;
+
   --motion-press: 100ms;
   --motion-interface: 180ms;
   --motion-surface: 320ms;
@@ -96,10 +164,12 @@
   --motion-stage: 320ms;
   --ease-enter: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-exit: cubic-bezier(0.4, 0, 1, 1);
-  /* Apple-like press spring (ease-out with slight overshoot feel via multi-step CSS) */
   --ease-press: cubic-bezier(0.2, 0.9, 0.3, 1);
   --ease-spring: cubic-bezier(0.22, 1.2, 0.36, 1);
   --press-scale: 0.97;
+  --focus-ring: 2px solid var(--color-focus);
+  --focus-offset: 2px;
+  --disabled-opacity: 0.48;
 
   /* Garden feature aliases */
   --sj-color-void: var(--primitive-void);
@@ -109,7 +179,6 @@
   --sj-color-moon-muted: var(--primitive-moon-muted);
   --sj-color-trunk: #6a5a4e;
   --sj-color-trunk-highlight: #8f7a68;
-  /* Greyer sakura bark — less chocolate, more cherry-tree. */
   --sj-color-bark: #7a6a5c;
   --sj-color-bark-lenticel: #9a8878;
   --sj-color-soil: var(--primitive-soil);
@@ -131,20 +200,23 @@
   --sj-color-material-neutral: #fffdfa;
   --sj-color-text: var(--color-text-primary);
   --sj-color-text-muted: var(--color-text-secondary);
+  /* Living garden stays dawn-lit in both schemes; on-canvas type keeps light-scene ink. */
+  --sj-garden-ink: #2f3b33;
+  --sj-garden-ink-muted: #4e5953;
   --sj-color-surface: var(--color-surface);
   --sj-color-border: var(--color-border);
   --sj-color-focus: var(--color-focus);
   --sj-font-poetic: var(--font-poetic);
   --sj-font-ui: var(--font-ui);
-  --sj-page-gutter: 3rem;
-  --sj-page-gutter-mobile: 1.25rem;
+  --sj-page-gutter: var(--gutter-desktop);
+  --sj-page-gutter-mobile: var(--gutter-mobile);
   --sj-space-1: var(--space-1);
   --sj-space-2: var(--space-2);
   --sj-space-3: var(--space-3);
   --sj-space-4: var(--space-4);
   --sj-space-5: var(--space-5);
   --sj-space-6: var(--space-6);
-  --sj-space-7: 1.75rem;
+  --sj-space-7: var(--space-7);
   --sj-space-8: var(--space-8);
   --sj-motion-garden: var(--motion-garden);
   --sj-motion-stage: var(--motion-stage);
@@ -162,6 +234,89 @@
   --sj-ease-exit: var(--ease-exit);
 }
 
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+
+    --primitive-void: #1c221e;
+    --primitive-indigo: #232a26;
+    --primitive-wash: #2a322d;
+    --primitive-moon: #f3ede4;
+    --primitive-moon-muted: #c5cdc6;
+    --primitive-blossom-light: #2a2422;
+    --primitive-destructive: #f0a0a6;
+
+    --sj-paper-canvas: #1c221e;
+    --sj-paper-canvas-deep: #171c19;
+    --sj-paper-elevated: #262e29;
+    --sj-paper-elevated-glass: rgb(38 46 41 / 88%);
+    --sj-paper-border: rgb(243 237 228 / 12%);
+    --sj-paper-shadow:
+      0 1px 2px rgb(0 0 0 / 28%),
+      0 12px 32px rgb(0 0 0 / 32%);
+    --sj-control-fill: rgb(243 237 228 / 6%);
+    --sj-control-fill-hover: rgb(243 237 228 / 10%);
+    --sj-control-border: rgb(243 237 228 / 14%);
+    --sj-search-fill: rgb(28 34 30 / 92%);
+    --sj-pill-active-fill: rgb(232 164 180 / 18%);
+    --sj-pill-active-text: #f7d4de;
+    --sj-pill-active-border: rgb(232 164 180 / 36%);
+    --sj-primary-ink: #e8d5c4;
+    --sj-primary-ink-hover: #f3ede4;
+    --sj-primary-text: #1c221e;
+    --sj-ink-warm: #e8d5c4;
+
+    --color-background: var(--sj-paper-canvas);
+    --color-background-elevated: var(--sj-paper-elevated);
+    --color-surface: var(--sj-paper-elevated-glass);
+    --color-surface-raised: var(--sj-paper-elevated);
+    --color-on-surface: #f3ede4;
+    --color-text-primary: #f3ede4;
+    --color-text-secondary: #c5cdc6;
+    --color-border: var(--sj-control-border);
+    --color-border-strong: rgb(243 237 228 / 22%);
+    --color-hairline: rgb(243 237 228 / 14%);
+    --color-primary: var(--sj-primary-ink);
+    --color-on-primary: var(--sj-primary-text);
+    --color-accent: #f0b4b0;
+    --color-accent-soft: var(--sj-pill-active-fill);
+    --color-blossom: #e8a4b4;
+    --color-blossom-light: #3a2c2e;
+    --color-leaf: #8fbf9a;
+    --color-success: #8fbf9a;
+    --color-warning: #e0b15a;
+    --color-danger: #f0a0a6;
+    --color-destructive: #f0a0a6;
+    --color-focus: #f0b4b0;
+    --color-scrim: rgb(8 10 9 / 62%);
+    --background: var(--color-background);
+    --foreground: var(--color-text-primary);
+
+    --elevation-1:
+      0 1px 2px rgb(0 0 0 / 28%),
+      0 4px 12px rgb(0 0 0 / 24%);
+    --elevation-2: var(--sj-paper-shadow);
+    --elevation-3:
+      0 2px 6px rgb(0 0 0 / 32%),
+      0 18px 44px rgb(0 0 0 / 40%);
+
+    --sj-color-void: var(--sj-paper-canvas);
+    --sj-color-indigo: var(--primitive-indigo);
+    --sj-color-wash: var(--primitive-wash);
+    --sj-color-moon: var(--primitive-moon);
+    --sj-color-moon-muted: var(--primitive-moon-muted);
+    --sj-color-material-neutral: #262e29;
+    --sj-color-blossom-selected: #3a2c2e;
+    --sj-color-text: var(--color-text-primary);
+    --sj-color-text-muted: var(--color-text-secondary);
+    --sj-garden-ink: #2f3b33;
+    --sj-garden-ink-muted: #4e5953;
+    --sj-color-surface: var(--color-surface);
+    --sj-color-border: var(--color-border);
+    --sj-color-focus: var(--color-focus);
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -176,22 +331,30 @@
 html {
   min-width: 20rem;
   min-height: 100%;
+  min-height: 100svh;
+  min-height: 100dvh;
+  overscroll-behavior: none;
   background:
-    radial-gradient(circle at 50% -10%, rgb(255 253 249 / 92%), transparent 36rem),
+    radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--sj-paper-elevated) 92%, transparent), transparent 36rem),
     radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 12%), transparent 48%),
     var(--sj-paper-canvas);
   text-rendering: optimizeLegibility;
+  font-optical-sizing: auto;
 }
 
 body {
   min-height: 100svh;
+  min-height: 100dvh;
   margin: 0;
+  overscroll-behavior: none;
   background:
-    radial-gradient(circle at 50% -10%, rgb(255 253 249 / 88%), transparent 36rem),
+    radial-gradient(circle at 50% -10%, color-mix(in srgb, var(--sj-paper-elevated) 88%, transparent), transparent 36rem),
     radial-gradient(ellipse 78% 46% at 50% 108%, rgb(232 180 176 / 10%), transparent 48%),
     var(--background);
   color: var(--foreground);
   font-family: var(--font-ui);
+  font-size: var(--type-body);
+  line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
@@ -204,19 +367,32 @@ select {
 }
 
 button,
-a {
+a,
+input,
+textarea,
+select,
+summary,
+label,
+[role="button"] {
   -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  font-size: max(16px, 1em);
 }
 
 .sj-skip-link {
   position: fixed;
   z-index: 100;
-  top: 0.75rem;
-  left: 0.75rem;
-  padding: 0.75rem 1rem;
-  border-radius: 0.875rem;
-  color: #f5f3ed;
-  background: #8a3f3b;
+  top: max(var(--space-3), env(safe-area-inset-top));
+  left: max(var(--space-3), env(safe-area-inset-left));
+  min-height: var(--touch-min);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-control);
+  color: var(--color-on-primary);
+  background: var(--color-focus);
   transform: translateY(-180%);
   transition: transform 160ms ease;
 }
@@ -227,7 +403,7 @@ a {
 }
 
 /**
- * Shared 100k control craft — press / hover / focus physics for product CTAs.
+ * Shared control craft — press / hover / focus physics for product CTAs.
  * Feature sheets opt in via .sj-control or semantic button classes.
  */
 .sj-control,
@@ -260,36 +436,123 @@ a {
 .sj-welcome__cta:focus-visible,
 .sj-archive__new:focus-visible,
 .sj-header-icon-button:focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
 }
 
 ::selection {
-  color: #26332d;
-  background: #e8a4b4;
+  color: var(--color-text-primary);
+  background: color-mix(in srgb, var(--color-blossom) 55%, var(--sj-paper-elevated));
 }
 
-/* Shared eyebrow — welcome, privacy, terms, and home use one label dialect. */
 .sj-eyebrow {
-  margin: 0 0 0.8rem;
+  margin: 0 0 var(--space-3);
   color: var(--sj-color-text-muted);
   font-family: var(--sj-font-ui);
-  font-size: var(--text-xs);
+  font-size: var(--type-caption);
   font-weight: 650;
   letter-spacing: 0.14em;
-  line-height: 1.35;
+  line-height: var(--leading-caption);
   text-transform: uppercase;
 }
 
-/* Light blossom tokens sit on paper sheets; pin ink so labels clear 4.5:1. */
+.sj-type-display {
+  font-family: var(--font-poetic);
+  font-size: var(--type-display);
+  font-weight: 450;
+  letter-spacing: -0.04em;
+  line-height: var(--leading-display);
+}
+
+.sj-type-title-1 {
+  font-family: var(--font-poetic);
+  font-size: var(--type-title-1);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+
+.sj-type-title-2 {
+  font-family: var(--font-poetic);
+  font-size: var(--type-title-2);
+  font-weight: 450;
+  letter-spacing: -0.03em;
+  line-height: var(--leading-title-2);
+}
+
+.sj-type-title-3 {
+  font-family: var(--font-poetic);
+  font-size: var(--type-title-3);
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  line-height: var(--leading-title-3);
+}
+
+.sj-type-headline {
+  font-family: var(--font-ui);
+  font-size: var(--type-headline);
+  font-weight: 600;
+  line-height: var(--leading-headline);
+}
+
+.sj-type-body {
+  font-family: var(--font-ui);
+  font-size: var(--type-body);
+  font-weight: 400;
+  line-height: var(--leading-body);
+  max-width: var(--measure-prose);
+}
+
+.sj-type-callout {
+  font-family: var(--font-ui);
+  font-size: var(--type-callout);
+  font-weight: 500;
+  line-height: var(--leading-body);
+}
+
+.sj-type-footnote {
+  font-family: var(--font-ui);
+  font-size: var(--type-footnote);
+  font-weight: 400;
+  line-height: var(--leading-footnote);
+}
+
+.sj-type-caption {
+  font-family: var(--font-ui);
+  font-size: var(--type-caption);
+  font-weight: 560;
+  line-height: var(--leading-caption);
+}
+
+.sj-measure {
+  max-width: var(--measure-prose);
+}
+
+.sj-tabular,
+time {
+  font-variant-numeric: tabular-nums;
+}
+
 .sj-memory-preview .sj-memory-preview__form,
 .sj-growth-reveal .sj-growth-reveal__eyebrow {
   color: var(--color-text-primary);
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 ::placeholder {
@@ -303,20 +566,49 @@ select {
   border-color: var(--sj-control-border);
 }
 
-body:has(.sj-welcome) .sj-site-footer {
+body:has(.sj-welcome) .sj-site-footer,
+body:has(.sj-ds) .sj-site-footer,
+body:has(.sj-privacy) .sj-site-footer,
+body:has(.sj-lost) .sj-site-footer,
+body:has(.sj-app-frame) .sj-site-footer,
+body:has(.sj-status-screen) .sj-site-footer {
   display: none;
+}
+
+textarea:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .sj-site-footer {
   display: flex;
   justify-content: center;
-  gap: 1.25rem;
-  padding: 1.25rem 1rem max(1.25rem, env(safe-area-inset-bottom));
+  gap: var(--space-5);
+  padding:
+    var(--space-5)
+    max(var(--space-4), env(safe-area-inset-right))
+    max(var(--space-5), env(safe-area-inset-bottom))
+    max(var(--space-4), env(safe-area-inset-left));
   color: var(--color-text-secondary);
   font-size: var(--text-sm);
 }
 
+.sj-site-footer nav {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-5);
+}
+
 .sj-site-footer a {
+  display: inline-flex;
+  min-width: var(--touch-min);
+  min-height: var(--touch-min);
+  align-items: center;
+  justify-content: center;
+  padding: 0 var(--space-1);
   color: inherit;
   text-decoration: none;
 }
@@ -331,7 +623,6 @@ body:has(.sj-welcome) .sj-site-footer {
     scroll-behavior: auto;
   }
 
-  /* Stop decorative loops only. Sheet fades stay at their local 150ms opacity. */
   .sj-app-frame__weather,
   .sj-app-frame__weather::before,
   .sj-app-frame__weather::after,
@@ -339,7 +630,44 @@ body:has(.sj-welcome) .sj-site-footer {
   .sj-app-frame__garden,
   .sj-seed-companion__halo,
   .sj-seed-companion__body,
-  .sj-seed-companion__shadow {
+  .sj-seed-companion__shadow,
+  .sj-status-orb,
+  .sj-status-orb--busy,
+  .sj-growth-reveal,
+  .sj-growth-reveal__petal {
     animation: none;
+  }
+
+  .sj-skip-link {
+    transition: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --color-text-secondary: #2a332e;
+    --color-focus: #4a1f1c;
+    --sj-control-border: rgb(38 32 28 / 42%);
+  }
+
+  :focus-visible {
+    outline-width: 3px;
+    outline-offset: 3px;
+  }
+
+  .sj-welcome__sandbox-field,
+  .sj-archive__search input,
+  .sj-converse__field {
+    border-color: rgb(38 32 28 / 55%);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  html,
+  body {
+    background:
+      radial-gradient(circle at 50% -10%, rgb(232 164 180 / 8%), transparent 36rem),
+      radial-gradient(ellipse 78% 46% at 50% 108%, rgb(122 145 125 / 10%), transparent 48%),
+      var(--background);
   }
 }

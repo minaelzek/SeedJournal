@@ -13,6 +13,10 @@ const eslintConfig = defineConfig([
     "build/**",
     "next-env.d.ts",
     "scripts/**",
+    "test-results/**",
+    "playwright-report/**",
+    "tests/e2e/__screenshots__/**",
+    ".lighthouseci/**",
   ]),
   {
     files: ["scripts/**/*.cjs"],
