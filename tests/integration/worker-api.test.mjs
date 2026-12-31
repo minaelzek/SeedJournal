@@ -23,6 +23,11 @@ test.after(async () => {
   await worker?.stop();
 });
 
+async function drain(response) {
+  await response.arrayBuffer();
+  return response;
+}
+
 async function csrfSession() {
   const response = await fetch(`${worker.origin}/api/auth/csrf`);
   assert.equal(response.status, 200);
@@ -46,7 +51,9 @@ async function signIn(previewKey = worker.previewKey) {
     },
     body: JSON.stringify({ previewKey }),
   });
-  return { response, cookies: mergeCookies(csrf.cookies, response), csrf: csrf.token };
+  const cookies = mergeCookies(csrf.cookies, response);
+  await drain(response);
+  return { response, cookies, csrf: csrf.token };
 }
 
 test("health reports the local D1 database", async () => {
@@ -58,8 +65,10 @@ test("health reports the local D1 database", async () => {
 test("unauthenticated journal routes stay closed", async () => {
   const bootstrap = await fetch(`${worker.origin}/api/bootstrap`);
   assert.equal(bootstrap.status, 401);
+  await drain(bootstrap);
   const entries = await fetch(`${worker.origin}/api/entries`);
   assert.equal(entries.status, 401);
+  await drain(entries);
 });
 
 test("preview sign-in, encrypted entry round-trip, complete, and delete", async () => {
@@ -159,6 +168,7 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
     }),
   });
   assert.equal(completed.status, 201);
+  await drain(completed);
 
   const growth = await fetch(`${worker.origin}/api/growth`, {
     headers: { cookie: cookies },
@@ -173,6 +183,7 @@ test("preview sign-in, encrypted entry round-trip, complete, and delete", async 
     body: JSON.stringify({ expectedRevision: 2 }),
   });
   assert.equal(deleted.status, 200);
+  await drain(deleted);
 });
 
 test("golden AAD fixture remains decryptable after a D1 round-trip", async () => {
@@ -191,6 +202,7 @@ test("golden AAD fixture remains decryptable after a D1 round-trip", async () =>
   });
   // The golden entry id may already exist if a previous assertion stored it.
   assert.ok([201, 200, 409].includes(stored.status));
+  await drain(stored);
 
   const fetched = await fetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
     headers: { cookie: cookies },
@@ -213,11 +225,12 @@ test("golden AAD fixture remains decryptable after a D1 round-trip", async () =>
   });
   assert.deepEqual(decrypted, golden.payload);
 
-  await fetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
+  const removed = await fetch(`${worker.origin}/api/entries/${golden.envelope.id}`, {
     method: "DELETE",
     headers: mutationHeaders(worker.origin, cookies, bootstrap.csrfToken),
     body: JSON.stringify({ expectedRevision: golden.envelope.revision }),
   });
+  await drain(removed);
 });
 
 test("logout revokes the session cookie", async () => {
@@ -233,10 +246,13 @@ test("logout revokes the session cookie", async () => {
     body: JSON.stringify({}),
   });
   assert.equal(logout.status, 200);
+  const afterCookies = mergeCookies(cookies, logout);
+  await drain(logout);
   const after = await fetch(`${worker.origin}/api/bootstrap`, {
-    headers: { cookie: mergeCookies(cookies, logout) },
+    headers: { cookie: afterCookies },
   });
   assert.equal(after.status, 401);
+  await drain(after);
 });
 
 test("preview session rate limit returns 429", async () => {
@@ -257,6 +273,7 @@ test("preview session rate limit returns 429", async () => {
       body: JSON.stringify({ previewKey: "wrong-preview-key-value-000" }),
     });
     last = response.status;
+    await drain(response);
   }
   assert.equal(last, 429);
 });
