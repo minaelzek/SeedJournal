@@ -32,7 +32,11 @@ export async function completeWelcomeSandbox(page: Page): Promise<void> {
     "Today I noticed a quieter hour after the rain.",
     "See the follow-up",
   );
-  await page.getByRole("button", { name: "See the follow-up" }).click();
+  // This control reveals in-page copy. Do not wait for a navigation that
+  // the service worker can leave pending after the click.
+  await page.getByRole("button", { name: "See the follow-up" }).click({
+    noWaitAfter: true,
+  });
   await expect(page.getByText("A memory petal opened.")).toBeVisible();
 }
 
