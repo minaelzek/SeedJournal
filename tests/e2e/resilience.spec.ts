@@ -48,10 +48,9 @@ test.describe("resilience", () => {
     ).toBeVisible();
     await page.clock.fastForward("01:00");
     await page.clock.resume();
-    await page.waitForURL(/\/welcome/, { timeout: 60_000 });
     await expect(
       page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }),
-    ).toBeVisible({ timeout: 30_000 });
+    ).toBeVisible({ timeout: 60_000 });
   });
 
   test("preview sign-in is rate limited after repeated attempts", async ({

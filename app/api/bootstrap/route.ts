@@ -1,6 +1,6 @@
 import { and, count, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/db";
-import { entries } from "@/db/schema";
+import { entries, growthEvents } from "@/db/schema";
 import { resolveApiAccount } from "@/lib/auth/account";
 import { ensureAccountDataKey } from "@/lib/auth/account-key";
 import { PREVIEW_SUBJECT_ID } from "@/lib/auth/preview";
@@ -14,6 +14,11 @@ export const GET = withApi(async (request: Request) => {
     .select({ value: count() })
     .from(entries)
     .where(and(eq(entries.accountId, account.id), isNull(entries.deletedAt)))
+    .then((rows) => rows[0]?.value ?? 0);
+  const growthCount = await db
+    .select({ value: count() })
+    .from(growthEvents)
+    .where(eq(growthEvents.accountId, account.id))
     .then((rows) => rows[0]?.value ?? 0);
   const csrf = issueCsrf(request);
   const headers = csrf.setCookie
@@ -31,7 +36,7 @@ export const GET = withApi(async (request: Request) => {
       },
       vault: { configured: true, wrap: "session" },
       dataKey,
-      journal: { entryCount },
+      journal: { entryCount, growthCount },
       csrfToken: csrf.token,
       preview: account.authSubjectId === PREVIEW_SUBJECT_ID,
     },

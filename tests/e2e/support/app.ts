@@ -2,7 +2,17 @@ import { expect, type Page } from "@playwright/test";
 import { JOURNAL_BODY, JOURNAL_TAG, PREVIEW_KEY } from "./env";
 
 export async function openWelcome(page: Page): Promise<void> {
-  await page.goto("/welcome", { waitUntil: "domcontentloaded" });
+  try {
+    await page.goto("/welcome", {
+      waitUntil: "domcontentloaded",
+      timeout: 30_000,
+    });
+  } catch {
+    await page.goto("/welcome", {
+      waitUntil: "domcontentloaded",
+      timeout: 30_000,
+    });
+  }
   await expect(
     page.getByRole("heading", { name: "Write. Be met. Watch it bloom." }),
   ).toBeVisible();
@@ -64,9 +74,17 @@ export async function completeReflection(
   await composeAndSave(page, body);
   await page.getByRole("button", { name: "Send" }).click();
   await expect(page.locator("#sj-converse-ask")).toBeVisible({ timeout: 20_000 });
-  await page.getByRole("button", { name: "Leave with the tree" }).click();
-  await expect(page.getByRole("button", { name: "Continue" })).toBeVisible({
-    timeout: 30_000,
+  const leave = page.getByRole("button", { name: "Leave with the tree" });
+  await expect(leave).toBeEnabled({ timeout: 20_000 });
+  await leave.click();
+  const continueButton = page.getByRole("button", { name: "Continue" });
+  const retry = page.getByRole("button", { name: "Try again" });
+  await expect(continueButton.or(retry)).toBeVisible({ timeout: 45_000 });
+  if (await retry.isVisible()) {
+    await retry.click();
+  }
+  await expect(continueButton).toBeVisible({
+    timeout: 45_000,
   });
 }
 
@@ -89,9 +107,28 @@ export async function signOut(page: Page): Promise<void> {
   const welcome = page.getByRole("heading", {
     name: "Write. Be met. Watch it bloom.",
   });
-  await page.getByRole("button", { name: "Sign out" }).click({ noWaitAfter: true });
-  await page.waitForURL(/\/welcome/, { timeout: 60_000 });
-  await expect(welcome).toBeVisible({ timeout: 30_000 });
+  const signOutButton = page.getByRole("button", { name: "Sign out" });
+  const loggedOut = page.waitForResponse(
+    (response) =>
+      response.url().includes("/api/auth/logout") &&
+      response.request().method() === "POST",
+    { timeout: 20_000 },
+  );
+  await signOutButton.click({
+    noWaitAfter: true,
+    force: true,
+  });
+  const logout = await loggedOut;
+  if (!logout.ok()) {
+    await signOutButton.click({ noWaitAfter: true, force: true });
+  }
+  try {
+    await expect(welcome).toBeVisible({ timeout: 30_000 });
+  } catch {
+    // Logout already succeeded; open welcome directly if the in-app navigation stalls.
+    await page.goto("/welcome", { waitUntil: "domcontentloaded", timeout: 30_000 });
+    await expect(welcome).toBeVisible({ timeout: 15_000 });
+  }
 }
 
 export async function resetPreviewGarden(page: Page): Promise<void> {

@@ -109,7 +109,7 @@ interface BootstrapResponse {
   };
   vault: { configured: boolean; wrap?: "session" | "passphrase" };
   dataKey?: string;
-  journal: { entryCount: number };
+  journal: { entryCount: number; growthCount?: number };
   csrfToken: string;
   preview?: boolean;
 }
@@ -697,6 +697,7 @@ export function SeedJournalApp({
       const isCurrentSession = () =>
         sessionEpoch === sessionEpochRef.current;
       const existing = envelopeRef.current.get(entryId);
+      if (existing?.state === "complete" || existing?.completedAt) return;
       const now = Date.now();
       const envelope = await encryptEntryPayload(
         vaultKey,
@@ -2016,7 +2017,7 @@ async function adoptPendingTreeSeed(
     clearPendingTreeSeed();
     return session;
   }
-  if (session.journal.entryCount > 0) {
+  if (session.journal.entryCount > 0 || (session.journal.growthCount ?? 0) > 0) {
     clearPendingTreeSeed();
     return session;
   }
@@ -2041,7 +2042,8 @@ async function adoptPendingTreeSeed(
       current = await fetchJson<BootstrapResponse>("/api/bootstrap");
       if (
         pending === current.account.treeSeed ||
-        current.journal.entryCount > 0
+        current.journal.entryCount > 0 ||
+        (current.journal.growthCount ?? 0) > 0
       ) {
         clearPendingTreeSeed();
         return current;
@@ -2279,6 +2281,7 @@ async function requestServerSignOut(token: string | undefined): Promise<boolean>
         "x-seedjournal-csrf": token,
       },
       body: JSON.stringify({}),
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     return response.ok;
   } catch {
